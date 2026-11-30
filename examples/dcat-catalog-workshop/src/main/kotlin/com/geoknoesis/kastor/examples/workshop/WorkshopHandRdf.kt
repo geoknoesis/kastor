@@ -8,9 +8,9 @@ import com.geoknoesis.kastor.rdf.bnode
 import com.geoknoesis.kastor.rdf.dsl.dcat
 import com.geoknoesis.kastor.rdf.dsl.dcterms
 import com.geoknoesis.kastor.rdf.dsl.voidMeta
-import com.geoknoesis.kastor.rdf.sparql.asFlow
-import com.geoknoesis.kastor.rdf.sparql.getAs
-import com.geoknoesis.kastor.rdf.sparql.select
+import com.geoknoesis.kastor.rdf.sparql.lang.asFlow
+import com.geoknoesis.kastor.rdf.sparql.lang.getAs
+import com.geoknoesis.kastor.rdf.sparql.lang.select
 import com.geoknoesis.kastor.rdf.var_
 import com.geoknoesis.kastor.rdf.vocab.DCAT
 import com.geoknoesis.kastor.rdf.vocab.DCTERMS

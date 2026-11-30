@@ -9,7 +9,6 @@ com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.22.4=dokkaHtmlGenerato
 com.fasterxml.jackson.module:jackson-module-kotlin:2.22.4=dokkaHtmlGeneratorRuntimeResolver~internal
 com.fasterxml.jackson:jackson-bom:2.22.4=compileClasspath,cyclonedxBom,dokkaHtmlGeneratorRuntimeResolver~internal,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 com.fasterxml.woodstox:woodstox-core:7.2.0=dokkaHtmlGeneratorRuntimeResolver~internal
-com.google.re2j:re2j:1.8=runtimeClasspath,sbomRuntimeClasspath,testRuntimeClasspath
 io.github.java-diff-utils:java-diff-utils:4.12=kotlinInternalAbiValidation
 io.netty:netty-bom:4.2.19.Final=compileClasspath,cyclonedxBom,runtimeClasspath,testCompileClasspath,testRuntimeClasspath
 io.opentelemetry:opentelemetry-bom:1.67.0=compileClasspath,cyclonedxBom,runtimeClasspath,testCompileClasspath,testRuntimeClasspath

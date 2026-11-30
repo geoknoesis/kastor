@@ -14,6 +14,7 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").co
 }
 
 dependencies {
+  implementation(libs.agents.tools)
   implementation(libs.prompt.executor.anthropic.client)
   implementation(libs.prompt.executor.clients)
   implementation(libs.prompt.executor.ollama.client)
@@ -23,6 +24,7 @@ dependencies {
   implementation(libs.prompt.model)
   runtimeOnly(libs.ktor.client.apache5)
   implementation(libs.ktor.client.core)
+  implementation(libs.ktor.http)
   runtimeOnly(libs.ktor.serialization.kotlinx.json)
   implementation(libs.kotlinx.serialization.core)
   implementation(project(":rdf:core"))

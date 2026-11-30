@@ -5,6 +5,7 @@
     "benchmarks/shacl-era-cli": 11,
     "examples/dcat-catalog-workshop": 2,
     "examples/dcat-us": 2,
+    "examples/hello-world": 1,
     "kastor-gen/gradle-plugin": 23,
     "kastor-gen/processor": 344,
     "kastor-gen/runtime": 186,

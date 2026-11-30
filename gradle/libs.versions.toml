@@ -151,6 +151,7 @@ owlapi-impl = { module = "net.sourceforge.owlapi:owlapi-impl", version.ref = "ow
 clikt-core = { module = "com.github.ajalt.clikt:clikt-core", version.ref = "clikt" }
 mordant-core = { module = "com.github.ajalt.mordant:mordant-core", version.ref = "mordantcore" }
 kotlinx-serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core", version.ref = "kotlinxSerializationJson" }
+agents-tools = { module = "ai.koog:agents-tools", version.ref = "koog" }
 prompt-executor-anthropic-client = { module = "ai.koog:prompt-executor-anthropic-client", version.ref = "koog" }
 prompt-executor-clients = { module = "ai.koog:prompt-executor-clients", version.ref = "koog" }
 prompt-executor-ollama-client = { module = "ai.koog:prompt-executor-ollama-client", version.ref = "koog" }
@@ -160,6 +161,7 @@ prompt-llm = { module = "ai.koog:prompt-llm", version.ref = "koog" }
 prompt-model = { module = "ai.koog:prompt-model", version.ref = "koog" }
 ktor-client-apache5 = { module = "io.ktor:ktor-client-apache5", version.ref = "ktorclientapache5" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktorclientcore" }
+ktor-http = { module = "io.ktor:ktor-http", version.ref = "ktorclientcore" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorserializationkotlinxjson" }
 junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
 junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }

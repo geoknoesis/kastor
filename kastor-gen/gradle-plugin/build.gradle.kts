@@ -32,7 +32,6 @@ dependencies {
     // Testing
     testImplementation(libs.kotlin.test)
     testImplementation(gradleTestKit())
-    testImplementation(project(":rdf:sparql-contract"))
 }
 
 gradlePlugin {

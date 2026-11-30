@@ -5,7 +5,6 @@ plugins {
 dependencies {
   api(project(":rdf:core"))
   api(project(":rdf:shacl-validation"))
-  implementation(project(":rdf:sparql-contract"))
   testImplementation(libs.kotlinx.serialization.json)
   testRuntimeOnly(project(":rdf:jena"))
 }

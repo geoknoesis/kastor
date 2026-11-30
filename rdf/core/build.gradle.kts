@@ -7,7 +7,6 @@ dependencies {
   // JsonLdExpandedCheck reads the expanded JSON-LD of the providers, which bring the jakarta.json API at runtime.
   compileOnly(libs.jakarta.json)
 
-  implementation(project(":rdf:sparql-contract"))
   api(libs.kotlinx.coroutines.core)
   // Core has no other main-source deps beyond those declared at root.
   // For tests we add a real provider so calls to `Rdf.memory()` resolve to a
