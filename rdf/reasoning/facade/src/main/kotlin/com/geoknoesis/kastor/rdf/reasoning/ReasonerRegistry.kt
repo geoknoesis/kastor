@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.reasoning
 
 import java.util.concurrent.ConcurrentHashMap
@@ -8,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap
  * Provider selection is deterministic: among the providers supporting a [ReasonerType], the one with
  * the highest [RdfReasonerProvider.priority] wins (ties broken by [RdfReasonerProvider.getType]).
  */
-object ReasonerRegistry {
+public object ReasonerRegistry {
 
     private val providers = ConcurrentHashMap<String, RdfReasonerProvider>()
 
@@ -27,7 +28,8 @@ object ReasonerRegistry {
     /**
      * Register a reasoner provider.
      */
-    fun register(provider: RdfReasonerProvider) {
+    @JvmStatic
+    public fun register(provider: RdfReasonerProvider) {
         providers[provider.getType()] = provider
     }
 
@@ -39,7 +41,8 @@ object ReasonerRegistry {
     /**
      * Create a reasoner with the given configuration.
      */
-    fun createReasoner(config: ReasonerConfig): RdfReasoner {
+    @JvmStatic
+    public fun createReasoner(config: ReasonerConfig): RdfReasoner {
         val provider = findProviderForType(config.reasonerType)
             ?: throw IllegalArgumentException("No provider found for reasoner type: ${config.reasonerType}")
 
@@ -49,7 +52,8 @@ object ReasonerRegistry {
     /**
      * Create a reasoner by type with that type's recommended configuration ([ReasonerConfig.forType]).
      */
-    fun createReasoner(type: ReasonerType): RdfReasoner {
+    @JvmStatic
+    public fun createReasoner(type: ReasonerType): RdfReasoner {
         return createReasoner(ReasonerConfig.forType(type))
     }
 
@@ -57,15 +61,27 @@ object ReasonerRegistry {
      * Discover available reasoner providers. A provider that fails to load is recorded in [getDiscoveryErrors] and
      * skipped, and a provider already registered for a type (for example by [register]) is not replaced.
      */
-    fun discoverProviders(): List<RdfReasonerProvider> {
-        val iterator = try {
-            java.util.ServiceLoader.load(RdfReasonerProvider::class.java).iterator()
-        } catch (e: Throwable) {
-            if (e is VirtualMachineError) throw e
-            discoveryErrors = listOf(e)
-            return getProviders()
+    @JvmStatic
+    public fun discoverProviders(): List<RdfReasonerProvider> {
+        val tccl = Thread.currentThread().contextClassLoader
+        val apiLoader = RdfReasonerProvider::class.java.classLoader
+        val loaders = if (tccl != null && tccl !== apiLoader) listOf(tccl, apiLoader) else listOf(tccl ?: apiLoader)
+        val errors = ArrayList<Throwable>()
+        val seenClasses = HashSet<Class<*>>()
+        try {
+            for (loader in loaders) {
+                val iterator = try {
+                    java.util.ServiceLoader.load(RdfReasonerProvider::class.java, loader).iterator()
+                } catch (e: Throwable) {
+                    if (e is VirtualMachineError) throw e
+                    errors.add(e)
+                    continue
+                }
+                discoverFrom(iterator, errors, seenClasses)
+            }
+        } finally {
+            discoveryErrors = errors.toList()
         }
-        discoverFrom(iterator)
         return getProviders()
     }
 
@@ -73,53 +89,70 @@ object ReasonerRegistry {
      * Failures hit by the most recent discovery run ([discoverProviders]); the providers that did load are registered
      * regardless. Each run replaces the list.
      */
-    fun getDiscoveryErrors(): List<Throwable> = discoveryErrors
+    @JvmStatic
+    public fun getDiscoveryErrors(): List<Throwable> = discoveryErrors
 
     internal fun discoverFrom(iterator: Iterator<RdfReasonerProvider>) {
         val errors = ArrayList<Throwable>()
-        var consecutiveFailures = 0
         try {
-            while (true) {
-                try {
-                    if (!iterator.hasNext()) return
-                    val provider = iterator.next()
-                    providers.putIfAbsent(provider.getType(), provider)
-                } catch (e: Throwable) {
-                    if (e is VirtualMachineError) throw e
-                    errors.add(e)
-                    if (++consecutiveFailures > 100) return
-                    continue
-                }
-                consecutiveFailures = 0
-            }
+            discoverFrom(iterator, errors, null)
         } finally {
             discoveryErrors = errors.toList()
+        }
+    }
+
+    private fun discoverFrom(
+        iterator: Iterator<RdfReasonerProvider>,
+        errors: MutableList<Throwable>,
+        seenClasses: MutableSet<Class<*>>?,
+    ) {
+        var consecutiveFailures = 0
+        while (true) {
+            try {
+                if (!iterator.hasNext()) return
+                val provider = iterator.next()
+                if (seenClasses != null && !seenClasses.add(provider.javaClass)) {
+                    consecutiveFailures = 0
+                    continue
+                }
+                providers.putIfAbsent(provider.getType(), provider)
+            } catch (e: Throwable) {
+                if (e is VirtualMachineError) throw e
+                errors.add(e)
+                if (++consecutiveFailures > 100) return
+                continue
+            }
+            consecutiveFailures = 0
         }
     }
 
     /**
      * Get all registered providers, in selection order (highest priority first).
      */
-    fun getProviders(): List<RdfReasonerProvider> {
+    @JvmStatic
+    public fun getProviders(): List<RdfReasonerProvider> {
         return providers.values.sortedWith(selectionOrder)
     }
 
     /**
      * Get supported reasoner types.
      */
-    fun getSupportedTypes(): List<ReasonerType> {
+    @JvmStatic
+    public fun getSupportedTypes(): List<ReasonerType> {
         return getProviders().flatMap { it.getSupportedTypes() }.distinct()
     }
 
     /**
      * Check if a reasoner type is supported.
      */
-    fun isSupported(type: ReasonerType): Boolean {
+    @JvmStatic
+    public fun isSupported(type: ReasonerType): Boolean {
         return providers.values.any { it.isSupported(type) }
     }
 
     /** The provider that [createReasoner] uses for [type], or null. */
-    fun findProviderForType(type: ReasonerType): RdfReasonerProvider? {
+    @JvmStatic
+    public fun findProviderForType(type: ReasonerType): RdfReasonerProvider? {
         return getProviders().firstOrNull { it.isSupported(type) }
     }
 }

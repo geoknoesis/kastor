@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.holon.get
 import com.geoknoesis.kastor.rdf.holon.holons

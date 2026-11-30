@@ -1,0 +1,243 @@
+/* Kastor Starlight Theme — Teal (#0d9488) brand tokens + bespoke splash home styles */
+
+:root {
+  --sl-color-accent-low: #042f2e;
+  --sl-color-accent: #14b8a6;
+  --sl-color-accent-high: #99f6e4;
+  --sl-font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #ccfbf1;
+  --sl-color-accent: #0d9488;
+  --sl-color-accent-high: #115e59;
+  --sl-color-bg: #f8fafc;
+}
+
+/* Splash home page enhancements — keep #_top visually hidden so skip-to-content remains focusable */
+[data-template='splash'] .content-panel:first-of-type {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.kastor-hero-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.15fr);
+  gap: clamp(1.75rem, 4vw, 3rem);
+  align-items: center;
+  padding: clamp(0.5rem, 2vw, 1.5rem) 0 clamp(1.5rem, 3vw, 2.25rem);
+}
+
+.kastor-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0.3rem 0.85rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--sl-color-accent-high);
+  background: var(--sl-color-accent-low);
+  border: 1px solid color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+  border-radius: 999px;
+}
+
+.kastor-eyebrow-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sl-color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-color-accent) 25%, transparent);
+}
+
+.kastor-hero-title {
+  font-size: clamp(2.1rem, 4.2vw, 3.1rem) !important;
+  font-weight: 800 !important;
+  line-height: 1.1 !important;
+  letter-spacing: -0.03em;
+  margin: 0 0 1rem !important;
+  color: var(--sl-color-white);
+}
+
+.kastor-gradient {
+  background: linear-gradient(125deg, #0d9488 0%, #14b8a6 55%, #0284c7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.kastor-hero-lead {
+  font-size: 1.05rem;
+  line-height: 1.65;
+  color: var(--sl-color-gray-2);
+  margin: 0 0 1.4rem;
+}
+
+.kastor-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.35rem;
+}
+
+.kastor-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.2rem;
+  border-radius: 0.6rem;
+  font-weight: 700;
+  font-size: 0.93rem;
+  text-decoration: none !important;
+  border: 1.5px solid transparent;
+  transition: transform 0.15s ease, filter 0.15s ease, border-color 0.15s ease;
+}
+
+.kastor-btn:hover {
+  transform: translateY(-1px);
+}
+
+.kastor-btn-primary {
+  background: linear-gradient(135deg, #0d9488, #0f766e);
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.3);
+}
+
+.kastor-btn-primary:hover {
+  filter: brightness(1.08);
+}
+
+.kastor-btn-secondary {
+  background: var(--sl-color-bg-nav);
+  color: var(--sl-color-white) !important;
+  border-color: var(--sl-color-gray-5);
+}
+
+.kastor-btn-secondary:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.kastor-btn-banner-secondary {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.kastor-btn-banner-secondary:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* Trust strip */
+.kastor-trust-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0 2.75rem;
+}
+
+.kastor-stat {
+  background: var(--sl-color-bg-nav);
+  border: 1px solid var(--sl-color-hairline-light);
+  border-radius: 0.75rem;
+  padding: 1rem 1.15rem;
+}
+
+.kastor-stat strong {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--sl-color-white);
+  margin-bottom: 0.2rem;
+}
+
+.kastor-stat span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--sl-color-gray-3);
+  line-height: 1.45;
+}
+
+/* Comparison table highlight */
+.kastor-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.kastor-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.92rem;
+}
+
+.kastor-compare-table th,
+.kastor-compare-table td {
+  padding: 0.8rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--sl-color-hairline-light);
+}
+
+.kastor-compare-table th.kastor-col {
+  color: var(--sl-color-accent-high);
+  background: color-mix(in srgb, var(--sl-color-accent) 14%, transparent);
+}
+
+.kastor-compare-table td.kastor-col {
+  background: color-mix(in srgb, var(--sl-color-accent) 6%, transparent);
+  color: var(--sl-color-white);
+  font-weight: 500;
+}
+
+/* Closing CTA Banner */
+.kastor-cta-banner {
+  margin-top: 3rem;
+  padding: clamp(1.75rem, 4vw, 2.75rem);
+  border-radius: 1rem;
+  text-align: center;
+  background: linear-gradient(135deg, #0f172a 0%, #113a3a 60%, #0f172a 100%);
+  border: 1px solid rgba(45, 212, 191, 0.28);
+  color: #f8fafc;
+}
+
+.kastor-cta-banner h2 {
+  color: #ffffff !important;
+  margin: 0 0 0.5rem !important;
+}
+
+.kastor-cta-banner p {
+  color: #cbd5e1;
+  max-width: 34rem;
+  margin: 0 auto 1.35rem;
+}
+
+.kastor-cta-banner .kastor-cta-row {
+  justify-content: center;
+  margin-bottom: 0;
+}
+
+@media (max-width: 960px) {
+  .kastor-hero-wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .kastor-trust-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .kastor-trust-strip {
+    grid-template-columns: 1fr;
+  }
+}

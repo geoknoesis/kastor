@@ -1,23 +1,24 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.catalog
 
 import com.geoknoesis.kastor.ontoquality.QualityChecker
 
-object BundledCatalogs {
-    val OWL_QUALITY: ShapeCatalog =
+public object BundledCatalogs {
+    public val OWL_QUALITY: ShapeCatalog =
         ResourceCatalog(
             id = "owl-quality",
             name = "OWL Ontology Quality",
             version = "0.1.0",
             resourcePath = "/shapes/owl-quality-shacl.ttl",
         )
-    val SKOS_VALIDATION: ShapeCatalog =
+    public val SKOS_VALIDATION: ShapeCatalog =
         ResourceCatalog(
             id = "skos-validation",
             name = "SKOS Taxonomy Validation",
             version = "0.1.0",
             resourcePath = "/shapes/skos-validation-shacl.ttl",
         )
-    val DATA_QUALITY: ShapeCatalog =
+    public val DATA_QUALITY: ShapeCatalog =
         ResourceCatalog(
             id = "data-quality",
             name = "Data Quality Constraints",
@@ -25,7 +26,7 @@ object BundledCatalogs {
             resourcePath = "/shapes/dq-constraints-shacl.ttl",
         )
 
-    val EMBEDDING_QUALITY: ShapeCatalog =
+    public val EMBEDDING_QUALITY: ShapeCatalog =
         ResourceCatalog(
             id = "embedding-quality",
             name = "Embedding-based Ontology Quality",
@@ -33,7 +34,7 @@ object BundledCatalogs {
             resourcePath = "/shapes/embedding-quality-shacl.ttl",
         )
 
-    val MODERN_ENGINEERING: ShapeCatalog =
+    public val MODERN_ENGINEERING: ShapeCatalog =
         ResourceCatalog(
             id = "modern-engineering",
             name = "Modern Ontology Engineering",
@@ -41,7 +42,7 @@ object BundledCatalogs {
             resourcePath = "/shapes/modern-engineering-shacl.ttl",
         )
 
-    val RDF12_QUALITY: ShapeCatalog =
+    public val RDF12_QUALITY: ShapeCatalog =
         ResourceCatalog(
             id = "rdf12-quality",
             name = "RDF 1.2 Conformance",
@@ -57,7 +58,7 @@ object BundledCatalogs {
      * Every shape has **`sh:deactivated true`** so it never validates domain data.
      * Not included in [all] or [SKOS_VOCABULARY_QC]; load explicitly for registries or tooling.
      */
-    val SHACL_QC_DESIGN: ShapeCatalog =
+    public val SHACL_QC_DESIGN: ShapeCatalog =
         ResourceCatalog(
             id = "shacl-qc-design",
             name = "SHACL QC methodology (documentation shapes)",
@@ -71,7 +72,7 @@ object BundledCatalogs {
      * they produce **no** validation results — use for portals, LLM context, or merged shape metadata.
      * Pair with [all] for active checks plus full pitfall discovery.
      */
-    val OOPS_PITFALL_REGISTRY: ShapeCatalog =
+    public val OOPS_PITFALL_REGISTRY: ShapeCatalog =
         ResourceCatalog(
             id = "oops-pitfall-registry",
             name = "OOPS! pitfall registry (P01–P41 + Kastor K01–K07)",
@@ -79,7 +80,7 @@ object BundledCatalogs {
             resourcePath = "/shapes/oops-pitfall-registry-shacl.ttl",
         )
 
-    val all: List<ShapeCatalog> =
+    public val all: List<ShapeCatalog> =
         listOf(
             OWL_QUALITY,
             SKOS_VALIDATION,
@@ -90,7 +91,7 @@ object BundledCatalogs {
         )
 
     /** Active validation bundles plus machine-readable OOPS! definitions (no extra violations). Same composition as [QualityChecker]'s [QualityChecker.Builder.withAllBundledCatalogs]. */
-    val allWithOopsRegistry: List<ShapeCatalog> = all + OOPS_PITFALL_REGISTRY
+    public val allWithOopsRegistry: List<ShapeCatalog> = all + OOPS_PITFALL_REGISTRY
 
     /**
      * Recommended stack for **published SKOS vocabularies** and lightweight RDF datasets:
@@ -100,7 +101,7 @@ object BundledCatalogs {
      * For semantic-similarity shapes, use [SKOS_VOCABULARY_QC_WITH_EMBEDDING] after
      * `SemanticEnricher` from the `onto-quality-embed` module.
      */
-    val SKOS_VOCABULARY_QC: List<ShapeCatalog> =
+    public val SKOS_VOCABULARY_QC: List<ShapeCatalog> =
         listOf(
             SKOS_VALIDATION,
             DATA_QUALITY,
@@ -108,6 +109,6 @@ object BundledCatalogs {
             RDF12_QUALITY,
         )
 
-    val SKOS_VOCABULARY_QC_WITH_EMBEDDING: List<ShapeCatalog> =
+    public val SKOS_VOCABULARY_QC_WITH_EMBEDDING: List<ShapeCatalog> =
         SKOS_VOCABULARY_QC + EMBEDDING_QUALITY
 }

@@ -65,7 +65,7 @@ fun get(s: String): List<RdfResource>
 
 #### Package Structure
 
-```kotlin
+```text
 // ✅ Good: Organize by domain
 package com.example.app.person
 package com.example.app.company
@@ -120,6 +120,9 @@ person has PersonVocab.age with 30  // Inconsistent
 #### Vocabulary Organization
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.add
+import com.geoknoesis.kastor.rdf.vocab.FOAF
+
 // ✅ Good: Organize vocabularies by domain
 object PersonVocab {
     val name = iri("http://example.org/person/name")
@@ -135,7 +138,6 @@ object CompanyVocab {
 }
 
 // ✅ Good: Use standard vocabularies when possible
-import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 val name = FOAF.name
 val mbox = FOAF.mbox

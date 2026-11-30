@@ -10,9 +10,9 @@
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 @prefix dct:  <http://purl.org/dc/terms/> .
-@prefix oqsh: <http://example.org/owl-quality-shacl#> .
+@prefix oqsh: <https://w3id.org/kastor/onto-quality#> .
 
-<http://example.org/oops-pitfall-registry>
+<https://w3id.org/kastor/onto-quality/oops-pitfall-registry>
     a            owl:Ontology ;
     rdfs:label   "OOPS! pitfall registry (documentation)"@en ;
     rdfs:comment "Deactivated SHACL NodeShapes listing the full OntOlogy Pitfall Scanner catalogue P01–P41 for tooling and portals. See https://oops.linkeddata.es/catalogue.jsp"@en ;
@@ -23,7 +23,7 @@
                  [ sh:prefix "owl" ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
                  [ sh:prefix "sh" ; sh:namespace "http://www.w3.org/ns/shacl#"^^xsd:anyURI ] ,
                  [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
-                 [ sh:prefix "oqsh" ; sh:namespace "http://example.org/owl-quality-shacl#"^^xsd:anyURI ] .
+                 [ sh:prefix "oqsh" ; sh:namespace "https://w3id.org/kastor/onto-quality#"^^xsd:anyURI ] .
 
 oqsh:OopsDoc_P01 a sh:NodeShape ; sh:deactivated true ; oqsh:category oqsh:Metadata ; oqsh:pitfall "P01" ;
   rdfs:label "OOPS! P01 — Creating polysemous elements"@en ;

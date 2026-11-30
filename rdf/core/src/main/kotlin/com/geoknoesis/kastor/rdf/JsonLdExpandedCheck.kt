@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import jakarta.json.JsonArray
@@ -27,12 +28,12 @@ import jakarta.json.JsonValue
  * object (with no subject) has no statement, by the JSON-LD specification's design.
  */
 @InternalKastorApi
-object JsonLdExpandedCheck {
+public object JsonLdExpandedCheck {
     /** What the JSON-LD processor that converts the document accepts; its toRdf step drops anything else. */
     @InternalKastorApi
-    interface Processor {
-        fun isAbsoluteIri(iri: String): Boolean
-        fun isWellFormedLanguageTag(tag: String): Boolean
+    public interface Processor {
+        public fun isAbsoluteIri(iri: String): Boolean
+        public fun isWellFormedLanguageTag(tag: String): Boolean
     }
 
     private enum class Role(val label: String) {
@@ -48,7 +49,7 @@ object JsonLdExpandedCheck {
      * The first term of [expanded] that toRdf would drop, described for a parse error, or null when there is none.
      * The walk is iterative, so the nesting depth of the document does not matter.
      */
-    fun problem(expanded: JsonValue, processor: Processor): String? {
+    public fun problem(expanded: JsonValue, processor: Processor): String? {
         val pending = ArrayDeque<JsonValue>().apply { add(expanded) }
         while (pending.isNotEmpty()) {
             when (val item = pending.removeLast()) {
@@ -112,7 +113,7 @@ object JsonLdExpandedCheck {
      * The parse error for a key that expands to no IRI, from the message of Titanium's `UNDEFINED_TERM` error
      * (`An undefined term has been found [<key>]. ...`).
      */
-    fun undefinedTermProblem(processorMessage: String?): String {
+    public fun undefinedTermProblem(processorMessage: String?): String {
         val key = processorMessage?.substringAfter('[', "")?.substringBefore(']', "").orEmpty()
         return "the JSON-LD document uses the key '$key', which its context does not map to an absolute IRI: it has " +
             "no term definition, and \"@vocab\" is not set or is a relative IRI that no base IRI resolves. JSON-LD " +

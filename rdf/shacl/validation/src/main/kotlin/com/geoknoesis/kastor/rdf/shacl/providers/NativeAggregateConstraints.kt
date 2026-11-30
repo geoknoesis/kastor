@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.providers
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -105,22 +106,15 @@ private fun collectClosedByTypesProperties(focus: RdfResource, ctx: NativeValida
         if (visited.add(node)) pending.addLast(node)
     }
     ctx.data.typesOf(focus).forEach(::visit)
-    // Shapes by the classes they target, built once per walk (a scan of every shape per class would be quadratic).
-    val shapesByTargetClass: Map<Iri, List<RdfResource>> by lazy {
-        val byClass = HashMap<Iri, MutableList<RdfResource>>()
-        for (cn in compiled.orderedNodeShapes) for (c in cn.targets.targetClasses) byClass.getOrPut(c) { ArrayList() }.add(cn.shapeNode)
-        byClass
-    }
     while (pending.isNotEmpty()) {
         ctx.budget.tick("closed by types")
         val s = pending.removeFirst()
         compiled.shapesByNode[s]?.let { out.addAll(it.closedAllowedPredicates) }
-        val types = shapesIdx.objects(s, RDF.type)
-        if (s is Iri && types.contains(RDFS.Class)) {
-            for (sup in shapesIdx.objects(s, RDFS.subClassOf)) if (sup is Iri) visit(sup)
-            shapesByTargetClass[s]?.forEach(::visit)
+        if (shapesIdx.isInstanceOf(s, RDFS.Class)) {
+            for (sup in shapesIdx.objects(s, RDFS.subClassOf)) if (sup is RdfResource) visit(sup)
+            if (s is Iri) ctx.closedShapesByTargetClass[s]?.forEach(::visit)
         }
-        if (types.contains(SHACL.NodeShape)) {
+        if (shapesIdx.isInstanceOf(s, SHACL.NodeShape)) {
             for (nr in shapesIdx.objects(s, SHACL.node)) if (nr is RdfResource) visit(nr)
         }
     }

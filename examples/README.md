@@ -29,7 +29,7 @@ A minimal example demonstrating Kastor Gen code generation:
 
 **To enable code generation:**
 ```bash
-# Uncomment the @GenerateFromOntology annotation in HelloCodegen.kt
+# Uncomment the @Rdf / @file:Rdf annotation in HelloCodegen.kt
 # Then run:
 ./gradlew :examples:hello-codegen:kspKotlin
 ./gradlew helloCodegen
@@ -47,22 +47,33 @@ Demonstrates how to use Kastor Gen to generate interfaces, wrappers, and vocabul
 
 **Key Files:**
 - `DCAT_US_Example.kt` - Main example implementation
-- `build.gradle.kts` - Kastor Gen configuration
-- Custom Mustache templates for code generation
+- `DCAT_US_Generated_Example.kt` - Example using interfaces generated from SHACL shapes
+- `build.gradle.kts` - Kastor Gen KSP configuration
 
-**Usage:**
+**Usage (from repository root):**
 ```bash
-cd examples/dcat-us
-./gradlew generateKastorGenCode
-./gradlew run
+./gradlew :examples:dcat-us:runGeneratedExample
+./gradlew :examples:dcat-us:run
+```
+
+### 4. **DCAT Catalog Workshop** (`dcat-catalog-workshop/`)
+Runnable hands-on workshop teaching Kastor RDF and Kastor Gen on a DCAT catalog → dataset → distribution workflow:
+- Part A: Hand-written RDF DSL (`dcat`, `dcterms`, `voidMeta`) and Kotlin SPARQL query DSL
+- Part B: `@Rdf` / `@file:Rdf` domain interfaces, KSP-generated wrappers, and `materialize<WorkshopCatalog>()`
+
+**Usage (from repository root):**
+```bash
+./gradlew :examples:dcat-catalog-workshop:run
+./gradlew :examples:dcat-catalog-workshop:runHandRdf
+./gradlew :examples:dcat-catalog-workshop:runGenDemo
 ```
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Java 11 or higher
-- Gradle 7.0 or higher
-- Kotlin 1.9.20 or higher
+- Java 21
+- Gradle 9
+- Kotlin 2.4 or higher
 
 ### Running Examples
 
@@ -204,7 +215,7 @@ For questions about examples or the Kastor framework:
 
 - **Email**: stephanef@geoknoesis.com
 - **Issues**: GitHub Issues
-- **Documentation**: [Kastor Docs](https://docs.kastor.org)
+- **Documentation**: [Kastor Docs](../docs/README.md)
 
 ## 📄 License
 

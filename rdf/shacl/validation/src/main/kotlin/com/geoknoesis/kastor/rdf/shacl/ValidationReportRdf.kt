@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -42,7 +43,7 @@ import com.geoknoesis.kastor.rdf.vocab.SHACL
  * in this serialization.
  */
 @JvmOverloads
-fun ValidationReport.toShaclValidationReportRdf(
+public fun ValidationReport.toShaclValidationReportRdf(
     reportNode: RdfResource = bnode("ValidationReport"),
 ): RdfGraph =
     Rdf.graph {

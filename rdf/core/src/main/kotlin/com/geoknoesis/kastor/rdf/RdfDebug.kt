@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import org.slf4j.LoggerFactory
@@ -34,7 +35,7 @@ import org.slf4j.LoggerFactory
  * <Logger name="com.geoknoesis.kastor.rdf" level="DEBUG"/>
  * ```
  */
-object RdfDebug {
+public object RdfDebug {
     
     private val logger = LoggerFactory.getLogger(RdfDebug::class.java)
     
@@ -43,7 +44,7 @@ object RdfDebug {
      * Default: false
      */
     @Volatile
-    var showPrefixExpansion: Boolean = false
+    public var showPrefixExpansion: Boolean = false
         private set
 
     /**
@@ -51,13 +52,13 @@ object RdfDebug {
      * Default: false
      */
     @Volatile
-    var showQueryTrace: Boolean = false
+    public var showQueryTrace: Boolean = false
         private set
     
     /**
      * Whether debug mode is enabled (at least one debug option is enabled).
      */
-    val isEnabled: Boolean
+    public val isEnabled: Boolean
         get() = showPrefixExpansion || showQueryTrace
     
     /**
@@ -65,7 +66,7 @@ object RdfDebug {
      * 
      * @param configure Configuration block for debug options
      */
-    fun enable(configure: Config.() -> Unit = {}) {
+    public fun enable(configure: Config.() -> Unit = {}): Unit {
         val config = Config().apply(configure)
         showPrefixExpansion = config.showPrefixExpansion
         showQueryTrace = config.showQueryTrace
@@ -78,7 +79,7 @@ object RdfDebug {
     /**
      * Disable all debug options.
      */
-    fun disable() {
+    public fun disable(): Unit {
         showPrefixExpansion = false
         showQueryTrace = false
         logger.debug("RdfDebug disabled")
@@ -87,16 +88,16 @@ object RdfDebug {
     /**
      * Configuration builder for debug options.
      */
-    class Config {
+    public class Config {
         /**
          * Whether to log prefix expansion (QName to IRI resolution).
          */
-        var showPrefixExpansion: Boolean = false
+        public var showPrefixExpansion: Boolean = false
         
         /**
          * Whether to log SPARQL query execution details.
          */
-        var showQueryTrace: Boolean = false
+        public var showQueryTrace: Boolean = false
     }
     
     /**
@@ -106,7 +107,7 @@ object RdfDebug {
      * @param iri The resolved IRI (e.g., "http://xmlns.com/foaf/0.1/name")
      * @param prefixMappings The prefix mappings used for resolution
      */
-    fun logPrefixExpansion(qname: String, iri: String, prefixMappings: Map<String, String>) {
+    public fun logPrefixExpansion(qname: String, iri: String, prefixMappings: Map<String, String>): Unit {
         if (showPrefixExpansion) {
             logger.debug("Prefix expansion: '$qname' → '$iri' (prefix mappings: $prefixMappings)")
         }
@@ -121,13 +122,13 @@ object RdfDebug {
      * @param executionTimeMs Optional query execution time in milliseconds
      * @param resultCount Optional result count (for SELECT queries)
      */
-    fun logQueryTrace(
+    public fun logQueryTrace(
         queryType: String,
         query: String,
         bindings: Map<String, RdfTerm>? = null,
         executionTimeMs: Long? = null,
         resultCount: Int? = null
-    ) {
+    ): Unit {
         if (showQueryTrace) {
             val parts = mutableListOf<String>()
             parts.add("Query trace: $queryType")
@@ -156,7 +157,7 @@ object RdfDebug {
      * @param query The SPARQL query string
      * @param error The error message
      */
-    fun logQueryError(queryType: String, query: String, error: String) {
+    public fun logQueryError(queryType: String, query: String, error: String): Unit {
         if (showQueryTrace) {
             logger.debug("Query error: $queryType | Query: $query | Error: $error")
         }

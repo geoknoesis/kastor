@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.*
@@ -17,13 +18,13 @@ import com.geoknoesis.kastor.rdf.*
  * **Configuration options** ([RdfConfig.options]): `location` (native variants, default `data`) and `lenientRead`
  * (`"true"` to skip statements that are not valid Kastor terms on graph reads, see [Rdf4jRepository]).
  */
-class Rdf4jProvider : RdfProvider {
+public class Rdf4jProvider : RdfProvider {
     
-    override val id: String = "rdf4j"
-    override val name: String = "RDF4J Repository"
-    override val version: String = org.eclipse.rdf4j.model.impl.SimpleValueFactory::class.java.`package`.implementationVersion ?: "unknown"
+    public override val id: String = "rdf4j"
+    public override val name: String = "RDF4J Repository"
+    public override val version: String = org.eclipse.rdf4j.model.impl.SimpleValueFactory::class.java.`package`.implementationVersion ?: "unknown"
     
-    override fun variants(): List<RdfVariant> {
+    public override fun variants(): List<RdfVariant> {
         return listOf(
             RdfVariant("memory", "In-memory store"),
             RdfVariant("native", "Native persistent store"),
@@ -36,7 +37,7 @@ class Rdf4jProvider : RdfProvider {
         )
     }
     
-    override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
+    public override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
         val repository = createVariant(variantId, config)
         return if (config.options["lenientRead"]?.toBoolean() == true) repository.lenient() else repository
     }
@@ -67,7 +68,7 @@ class Rdf4jProvider : RdfProvider {
         }
     }
     
-    override fun getCapabilities(variantId: String?): ProviderCapabilities {
+    public override fun getCapabilities(variantId: String?): ProviderCapabilities {
         val formats = Rdf4jFormatSupport.ADVERTISED_FORMATS
 
         // Variant-specific capability flags. The plain `memory`/`native` variants
@@ -110,21 +111,21 @@ class Rdf4jProvider : RdfProvider {
     }
     
     /** Ranked below Jena (50) and above the in-core memory store (-100) for format-based selection. */
-    override val priority: Int = 40
+    public override val priority: Int = 40
     
-    override fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions): String {
+    public override fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions): String {
         return Rdf4jFormatSupport.serializeGraph(graph, format, options)
     }
     
-    override fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions): String {
+    public override fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions): String {
         return Rdf4jFormatSupport.serializeDataset(repository, format, options)
     }
     
-    override fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph {
+    public override fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph {
         return Rdf4jFormatSupport.parseGraph(inputStream, format)
     }
 
-    override fun parseGraph(
+    public override fun parseGraph(
         inputStream: java.io.InputStream,
         format: String,
         baseIri: String?,
@@ -133,17 +134,17 @@ class Rdf4jProvider : RdfProvider {
         else Rdf4jFormatSupport.parseGraph(inputStream, format, baseIri)
 
     /** Streaming parse: Rio runs on a background thread and hands triples over through a bounded queue. */
-    override fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream =
+    public override fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream =
         openTripleStreamWithBase(inputStream, format, null)
 
     /** Compatibility API is eager so abandoning an ordinary Sequence cannot leak a producer thread. */
-    override fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> =
+    public override fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> =
         parseStreamingWithBase(inputStream, format, null)
 
-    override fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream =
+    public override fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream =
         openTripleStreamWithBase(inputStream, format, baseIri)
 
-    override fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> =
+    public override fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> =
         parseStreamingWithBase(inputStream, format, baseIri)
 
     /**
@@ -161,11 +162,11 @@ class Rdf4jProvider : RdfProvider {
         openTripleStreamWithBase(object : java.io.FilterInputStream(inputStream) { override fun close() = Unit }, format, baseIri)
             .use { it.toList().asSequence() }
 
-    override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String) {
+    public override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String) {
         Rdf4jFormatSupport.parseDataset(repository, inputStream, format)
     }
 
-    override fun parseDataset(
+    public override fun parseDataset(
         repository: RdfRepository,
         inputStream: java.io.InputStream,
         format: String,

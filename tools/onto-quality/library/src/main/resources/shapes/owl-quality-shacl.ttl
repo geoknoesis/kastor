@@ -25,7 +25,7 @@
 #  evaluate the asserted graph.
 #
 #  Namespace:
-#    oqsh:  http://example.org/owl-quality-shacl#
+#    oqsh:  https://w3id.org/kastor/onto-quality#
 # ============================================================================
 
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -35,13 +35,13 @@
 @prefix sh:     <http://www.w3.org/ns/shacl#> .
 @prefix dct:    <http://purl.org/dc/terms/> .
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
-@prefix oqsh:   <http://example.org/owl-quality-shacl#> .
+@prefix oqsh:   <https://w3id.org/kastor/onto-quality#> .
 
 # ----------------------------------------------------------------------------
 #  Ontology header
 # ----------------------------------------------------------------------------
 
-<http://example.org/owl-quality-shacl>
+<https://w3id.org/kastor/onto-quality>
     a               owl:Ontology ;
     rdfs:label      "OWL Ontology Quality SHACL Library" ;
     rdfs:comment    "SHACL 1.2 shapes for checking the quality of OWL TBox files: annotation coverage, declaration hygiene, hierarchy cleanliness, naming conventions, and deprecation discipline. Numbered checks (P04, P08, etc.) follow the OOPS! ontology-pitfall catalogue." ;
@@ -53,7 +53,7 @@
                     [ sh:prefix "sh"   ; sh:namespace "http://www.w3.org/ns/shacl#"^^xsd:anyURI ] ,
                     [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
                     [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
-                    [ sh:prefix "oqsh" ; sh:namespace "http://example.org/owl-quality-shacl#"^^xsd:anyURI ] .
+                    [ sh:prefix "oqsh" ; sh:namespace "https://w3id.org/kastor/onto-quality#"^^xsd:anyURI ] .
 
 oqsh:tier_Semantic a rdfs:Resource ; rdfs:label "semantic tier"@en .
 oqsh:tier_Reasoning a rdfs:Resource ;
@@ -95,7 +95,7 @@ oqsh:EntailedGraph a rdfs:Resource ;
 oqsh:QualityShapeCategoryScheme a skos:ConceptScheme ;
     rdfs:label      "Ontology quality — shape categories"@en ;
     skos:prefLabel  "Ontology quality — shape categories"@en ;
-    skos:definition "Controlled vocabulary of category IRIs used as objects of oqsh:category on shapes in onto-quality catalogues tied to namespace http://example.org/owl-quality-shacl#."@en ;
+    skos:definition "Controlled vocabulary of category IRIs used as objects of oqsh:category on shapes in onto-quality catalogues tied to namespace https://w3id.org/kastor/onto-quality#."@en ;
     skos:scopeNote  "Categories are pairwise disjoint groupings at the catalogue level (no skos:narrower / skos:broader). The embedding-assisted tier reuses concepts in this scheme."@en ;
     skos:hasTopConcept
         oqsh:Annotations , oqsh:Deprecation , oqsh:Hierarchy ,
@@ -208,7 +208,7 @@ oqsh:StandardVocabularyTerm
     a               sh:NodeShape ;
     rdfs:label      "term of a standard vocabulary (target membership)" ;
     rdfs:comment    "IRIs of the W3C, DCMI and other standard vocabularies that ontologies reuse and the bundled catalogues recommend (RDF, RDFS, OWL, XSD, SKOS, SKOS-XL, vCard, the www.w3.org/ns/ family such as DCAT, PROV and SHACL, DCMI terms and elements, VANN, PAV, FOAF, Creative Commons, schema.org), and the vocabulary of this tool itself (oqsh:, which onto-qa enrich adds: oqsh:semanticallyCloseTo, oqsh:Enrichment and its provenance properties). They are documented where they are defined: an ontology that reuses them, or declares them as Protege does, is not asked to label, define, declare or name them. The same list is exempt from P34 and P35 (oqsh:UntypedClassShape, oqsh:UntypedPropertyShape)." ;
-    sh:pattern      "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)" .
+    sh:pattern      "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)" .
 
 # =============================================================================
 #                          A. ONTOLOGY METADATA  (P09)
@@ -458,7 +458,7 @@ oqsh:DomainIsClassShape
     sh:targetSubjectsOf rdfs:domain ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "rdfs:domain {?value} of {$this} is not a class: it is declared as something else, or is a blank node that is no class expression." ;
-                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?value WHERE { $this rdfs:domain ?value . FILTER NOT EXISTS { ?value rdf:type ?classType . FILTER ( ?classType IN ( owl:Class, rdfs:Class, owl:Restriction, owl:DeprecatedClass ) ) } FILTER NOT EXISTS { ?value owl:unionOf|owl:intersectionOf|owl:complementOf|owl:oneOf|owl:onProperty ?expression } FILTER ( isBlank(?value) || EXISTS { ?value rdf:type ?anyType } ) FILTER ( isBlank(?value) || !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)") ) }""" ] ;
+                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?value WHERE { $this rdfs:domain ?value . FILTER NOT EXISTS { ?value rdf:type ?classType . FILTER ( ?classType IN ( owl:Class, rdfs:Class, owl:Restriction, owl:DeprecatedClass ) ) } FILTER NOT EXISTS { ?value owl:unionOf|owl:intersectionOf|owl:complementOf|owl:oneOf|owl:onProperty ?expression } FILTER ( isBlank(?value) || EXISTS { ?value rdf:type ?anyType } ) FILTER ( isBlank(?value) || !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)") ) }""" ] ;
     sh:severity     sh:Warning .
 
 oqsh:ObjectPropertyRangeIsClassShape
@@ -475,7 +475,7 @@ oqsh:ObjectPropertyRangeIsClassShape
                       sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?value WHERE { $this rdfs:range ?value . FILTER ( ?value IN ( rdfs:Literal, rdf:langString, rdf:dirLangString, rdf:PlainLiteral, rdf:XMLLiteral, rdf:HTML, rdf:JSON, owl:real, owl:rational ) || ( isIRI(?value) && strstarts(str(?value), "http://www.w3.org/2001/XMLSchema#") ) || EXISTS { ?value rdf:type rdfs:Datatype } || EXISTS { ?value rdf:type owl:DataRange } || EXISTS { ?value owl:onDatatype|owl:datatypeComplementOf ?base } ) }""" ] ,
                     [ a sh:SPARQLConstraint ;
                       sh:message "rdfs:range {?value} of object property {$this} is not a class: it is declared as something else, or is a blank node that is no class expression." ;
-                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?value WHERE { $this rdfs:range ?value . FILTER NOT EXISTS { ?value rdf:type ?classType . FILTER ( ?classType IN ( owl:Class, rdfs:Class, owl:Restriction, owl:DeprecatedClass, rdfs:Datatype, owl:DataRange ) ) } FILTER NOT EXISTS { ?value owl:unionOf|owl:intersectionOf|owl:complementOf|owl:oneOf|owl:onProperty|owl:onDatatype|owl:datatypeComplementOf ?expression } FILTER ( isBlank(?value) || EXISTS { ?value rdf:type ?anyType } ) FILTER ( isBlank(?value) || !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)") ) }""" ] ;
+                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?value WHERE { $this rdfs:range ?value . FILTER NOT EXISTS { ?value rdf:type ?classType . FILTER ( ?classType IN ( owl:Class, rdfs:Class, owl:Restriction, owl:DeprecatedClass, rdfs:Datatype, owl:DataRange ) ) } FILTER NOT EXISTS { ?value owl:unionOf|owl:intersectionOf|owl:complementOf|owl:oneOf|owl:onProperty|owl:onDatatype|owl:datatypeComplementOf ?expression } FILTER ( isBlank(?value) || EXISTS { ?value rdf:type ?anyType } ) FILTER ( isBlank(?value) || !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)") ) }""" ] ;
     sh:severity     sh:Warning .
 
 oqsh:NonTrivialDomainShape
@@ -555,7 +555,7 @@ oqsh:UntypedClassShape
     sh:targetSubjectsOf rdfs:subClassOf , owl:equivalentClass , owl:disjointWith ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "IRI {$this} is used as a class but is not declared as owl:Class or rdfs:Class." ;
-                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?v WHERE { FILTER ( isIRI($this) ) FILTER NOT EXISTS { $this rdf:type owl:Class } FILTER NOT EXISTS { $this rdf:type rdfs:Class } FILTER NOT EXISTS { $this rdf:type owl:DeprecatedClass } FILTER NOT EXISTS { $this rdf:type rdfs:Datatype } FILTER NOT EXISTS { $this rdf:type owl:DataRange } FILTER ( !regex(str($this), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)") ) BIND(1 AS ?v) }""" ] ;
+                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?v WHERE { FILTER ( isIRI($this) ) FILTER NOT EXISTS { $this rdf:type owl:Class } FILTER NOT EXISTS { $this rdf:type rdfs:Class } FILTER NOT EXISTS { $this rdf:type owl:DeprecatedClass } FILTER NOT EXISTS { $this rdf:type rdfs:Datatype } FILTER NOT EXISTS { $this rdf:type owl:DataRange } FILTER ( !regex(str($this), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)") ) BIND(1 AS ?v) }""" ] ;
     sh:severity     sh:Warning .
 
 oqsh:UntypedPropertyShape
@@ -569,7 +569,7 @@ oqsh:UntypedPropertyShape
     sh:targetNode   owl:Thing ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "IRI {?value} is used as a predicate but is not declared as a property." ;
-                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX skos: <http://www.w3.org/2004/02/skos/core#> PREFIX dct: <http://purl.org/dc/terms/> PREFIX sh: <http://www.w3.org/ns/shacl#> SELECT DISTINCT ?value WHERE { ?s ?value ?o . FILTER NOT EXISTS { ?value rdf:type owl:ObjectProperty } FILTER NOT EXISTS { ?value rdf:type owl:DatatypeProperty } FILTER NOT EXISTS { ?value rdf:type owl:AnnotationProperty } FILTER NOT EXISTS { ?value rdf:type rdf:Property } FILTER NOT EXISTS { ?value rdf:type owl:DeprecatedProperty } FILTER NOT EXISTS { ?value rdf:type ?characteristic . FILTER ( ?characteristic IN ( owl:FunctionalProperty, owl:InverseFunctionalProperty, owl:TransitiveProperty, owl:SymmetricProperty, owl:AsymmetricProperty, owl:ReflexiveProperty, owl:IrreflexiveProperty, owl:OntologyProperty ) ) } FILTER ( !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)") ) }""" ] ;
+                      sh:select """PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX skos: <http://www.w3.org/2004/02/skos/core#> PREFIX dct: <http://purl.org/dc/terms/> PREFIX sh: <http://www.w3.org/ns/shacl#> SELECT DISTINCT ?value WHERE { ?s ?value ?o . FILTER NOT EXISTS { ?value rdf:type owl:ObjectProperty } FILTER NOT EXISTS { ?value rdf:type owl:DatatypeProperty } FILTER NOT EXISTS { ?value rdf:type owl:AnnotationProperty } FILTER NOT EXISTS { ?value rdf:type rdf:Property } FILTER NOT EXISTS { ?value rdf:type owl:DeprecatedProperty } FILTER NOT EXISTS { ?value rdf:type ?characteristic . FILTER ( ?characteristic IN ( owl:FunctionalProperty, owl:InverseFunctionalProperty, owl:TransitiveProperty, owl:SymmetricProperty, owl:AsymmetricProperty, owl:ReflexiveProperty, owl:IrreflexiveProperty, owl:OntologyProperty ) ) } FILTER ( !regex(str(?value), "^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)") ) }""" ] ;
     sh:severity     sh:Warning .
 
 oqsh:OrphanClassShape
@@ -666,7 +666,7 @@ oqsh:PropertyNameLowerCamelShape
     sh:targetClass  owl:ObjectProperty , owl:DatatypeProperty , owl:AnnotationProperty , rdf:Property ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Property local name does not follow lowerCamelCase convention." ;
-                      sh:select "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?v WHERE { { $this rdf:type owl:ObjectProperty } UNION { $this rdf:type owl:DatatypeProperty } UNION { $this rdf:type owl:AnnotationProperty } UNION { $this rdf:type rdf:Property } FILTER ( isIRI($this) ) FILTER ( !regex(str($this), \"^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|http://example[.]org/owl-quality-shacl#)\") ) BIND ( REPLACE(str($this), \"^.*[#/:]\", \"\") AS ?local ) FILTER ( strlen(?local) > 0 ) FILTER ( !regex(?local, \"^[\\\\p{Ll}\\\\p{Lo}][\\\\p{L}\\\\p{M}\\\\p{N}]*$\") ) FILTER ( !regex(?local, \"^[A-Za-z]+_[0-9]+$\") ) FILTER ( !regex(?local, \"^_\") ) BIND(1 AS ?v) }" ] ;
+                      sh:select "PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> PREFIX owl: <http://www.w3.org/2002/07/owl#> SELECT ?v WHERE { { $this rdf:type owl:ObjectProperty } UNION { $this rdf:type owl:DatatypeProperty } UNION { $this rdf:type owl:AnnotationProperty } UNION { $this rdf:type rdf:Property } FILTER ( isIRI($this) ) FILTER ( !regex(str($this), \"^(http://www[.]w3[.]org/(1999/02/22-rdf-syntax-ns#|2000/01/rdf-schema#|2002/07/owl#|2001/XMLSchema#|2004/02/skos/core#|2008/05/skos-xl#|2006/vcard/ns#|ns/)|http://purl[.]org/(dc/terms/|dc/elements/1[.]1/|vocab/vann/|pav/)|http://xmlns[.]com/foaf/0[.]1/|http://creativecommons[.]org/ns#|https?://schema[.]org/|https://w3id[.]org/kastor/onto-quality#)\") ) BIND ( REPLACE(str($this), \"^.*[#/:]\", \"\") AS ?local ) FILTER ( strlen(?local) > 0 ) FILTER ( !regex(?local, \"^[\\\\p{Ll}\\\\p{Lo}][\\\\p{L}\\\\p{M}\\\\p{N}]*$\") ) FILTER ( !regex(?local, \"^[A-Za-z]+_[0-9]+$\") ) FILTER ( !regex(?local, \"^_\") ) BIND(1 AS ?v) }" ] ;
     sh:severity     sh:Info .
 
 # =============================================================================
@@ -876,8 +876,8 @@ oqsh:OntologyDeclarationShape
                           FILTER NOT EXISTS {
                             ?userOnt rdf:type owl:Ontology .
                             FILTER ( ?userOnt NOT IN (
-                              <http://example.org/owl-quality-shacl> ,
-                              <http://example.org/oops-pitfall-registry>
+                              <https://w3id.org/kastor/onto-quality> ,
+                              <https://w3id.org/kastor/onto-quality/oops-pitfall-registry>
                             ) )
                           }
                           FILTER EXISTS {

@@ -34,19 +34,42 @@ public final class com/geoknoesis/kastor/ontoquality/embed/LabelExtractor {
 	public static synthetic fun extractLabelTexts$default (Lcom/geoknoesis/kastor/ontoquality/embed/LabelExtractor;Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Ljava/util/Map;
 }
 
+public final class com/geoknoesis/kastor/ontoquality/embed/MiniLmFiles {
+	public fun <init> (Ljava/nio/file/Path;Ljava/nio/file/Path;)V
+	public final fun copy (Ljava/nio/file/Path;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;Ljava/nio/file/Path;Ljava/nio/file/Path;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getModelPath ()Ljava/nio/file/Path;
+	public final fun getTokenizerPath ()Ljava/nio/file/Path;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class com/geoknoesis/kastor/ontoquality/embed/ModelDownloader {
 	public static final field EXPECTED_MODEL_SHA256 Ljava/lang/String;
 	public static final field EXPECTED_TOKENIZER_SHA256 Ljava/lang/String;
 	public static final field INSTANCE Lcom/geoknoesis/kastor/ontoquality/embed/ModelDownloader;
 	public static final field MODEL_CACHE_ENV Ljava/lang/String;
 	public static final field MODEL_CACHE_PROPERTY Ljava/lang/String;
+	public static final field MODEL_MIRROR_ENV Ljava/lang/String;
+	public static final field MODEL_MIRROR_PROPERTY Ljava/lang/String;
+	public static final field OFFLINE_ENV Ljava/lang/String;
+	public static final field OFFLINE_PROPERTY Ljava/lang/String;
+	public static final fun ensureMiniLm ()Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public static final fun ensureMiniLm (Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public static final fun ensureMiniLm (Ljava/nio/file/Path;Ljava/time/Duration;)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public static final fun ensureMiniLm (Ljava/nio/file/Path;Ljava/time/Duration;Z)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
+	public static synthetic fun ensureMiniLm$default (Ljava/nio/file/Path;Ljava/time/Duration;ZILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/MiniLmFiles;
 	public final fun ensureMiniLmFiles (Ljava/nio/file/Path;)Lkotlin/Pair;
 	public final fun ensureMiniLmFiles (Ljava/nio/file/Path;Ljava/time/Duration;)Lkotlin/Pair;
+	public final fun ensureMiniLmFiles (Ljava/nio/file/Path;Ljava/time/Duration;Z)Lkotlin/Pair;
 	public static synthetic fun ensureMiniLmFiles$default (Lcom/geoknoesis/kastor/ontoquality/embed/ModelDownloader;Ljava/nio/file/Path;ILjava/lang/Object;)Lkotlin/Pair;
-	public final fun resolveCacheRoot (Ljava/nio/file/Path;)Ljava/nio/file/Path;
-	public static synthetic fun resolveCacheRoot$default (Lcom/geoknoesis/kastor/ontoquality/embed/ModelDownloader;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
-	public final fun resolveMiniLmDir (Ljava/nio/file/Path;)Ljava/nio/file/Path;
-	public static synthetic fun resolveMiniLmDir$default (Lcom/geoknoesis/kastor/ontoquality/embed/ModelDownloader;Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public static final fun isOffline ()Z
+	public static final fun resolveCacheRoot (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public static synthetic fun resolveCacheRoot$default (Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public static final fun resolveMiniLmDir (Ljava/nio/file/Path;)Ljava/nio/file/Path;
+	public static synthetic fun resolveMiniLmDir$default (Ljava/nio/file/Path;ILjava/lang/Object;)Ljava/nio/file/Path;
+	public static final fun resolveMirrorBaseUrl ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel : com/geoknoesis/kastor/ontoquality/embed/EmbeddingModel, java/lang/AutoCloseable {
@@ -55,22 +78,70 @@ public final class com/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel : 
 	public static final field MODEL_ID_MINILM Ljava/lang/String;
 	public fun close ()V
 	public fun embed (Ljava/util/List;)Ljava/util/List;
+	public static final fun fromCliOptions (Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromMiniLm ()Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromMiniLm (Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromMiniLm (Ljava/nio/file/Path;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromMiniLm (Ljava/nio/file/Path;IZ)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static final fun fromMiniLm (Ljava/nio/file/Path;IZII)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public fun getDimension ()I
 	public fun getMaxTokens ()I
 	public final fun getModelSha256 ()Ljava/lang/String;
 	public fun getName ()Ljava/lang/String;
 	public final fun getOnnxModelPath ()Ljava/nio/file/Path;
 	public fun getTokenizerDescription ()Ljava/lang/String;
+	public static final fun validateCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;I)V
+	public static final fun validateCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;)V
 }
 
 public final class com/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion {
+	public final fun fromCliOptions (Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
-	public static synthetic fun fromCliOptions$default (Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static synthetic fun fromCliOptions$default (Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion;Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
-	public static synthetic fun fromLocalFiles$default (Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromLocalFiles (Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;II)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public static synthetic fun fromLocalFiles$default (Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;Ljava/lang/String;IIILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromMiniLm ()Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromMiniLm (Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public final fun fromMiniLm (Ljava/nio/file/Path;I)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromMiniLm (Ljava/nio/file/Path;IZ)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
+	public final fun fromMiniLm (Ljava/nio/file/Path;IZII)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public static synthetic fun fromMiniLm$default (Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel$Companion;Ljava/nio/file/Path;IILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/OnnxEmbeddingModel;
 	public final fun validateCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;I)V
+	public final fun validateCliOptions (Ljava/lang/String;Ljava/nio/file/Path;Ljava/nio/file/Path;Ljava/lang/Integer;ILjava/lang/String;Ljava/lang/String;)V
 }
 
 public final class com/geoknoesis/kastor/ontoquality/embed/SemanticEnricher : java/lang/AutoCloseable {
@@ -79,7 +150,11 @@ public final class com/geoknoesis/kastor/ontoquality/embed/SemanticEnricher : ja
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLcom/geoknoesis/kastor/ontoquality/embed/SimilarityLimitsPolicy;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;)V
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLcom/geoknoesis/kastor/ontoquality/embed/SimilarityLimitsPolicy;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;Ljava/lang/String;)V
+	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLcom/geoknoesis/kastor/ontoquality/embed/SimilarityLimitsPolicy;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;Ljava/lang/String;Ljava/time/Clock;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLcom/geoknoesis/kastor/ontoquality/embed/SimilarityLimitsPolicy;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;Ljava/lang/String;Ljava/time/Clock;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;)V
+	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLjava/time/Clock;Lkotlin/jvm/functions/Function0;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/embed/EmbeddingModel;DLjava/time/Clock;Lkotlin/jvm/functions/Function0;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun close ()V
 	public final fun enrich (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public final fun enrichmentOnly (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
@@ -96,6 +171,9 @@ public final class com/geoknoesis/kastor/ontoquality/embed/SimilarityIndex {
 	public final fun pairsAboveThreshold (D)Lkotlin/sequences/Sequence;
 	public final fun pairsAboveThreshold (DLcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;)Lkotlin/sequences/Sequence;
 	public final fun pairsAboveThreshold (DLcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;)Lkotlin/sequences/Sequence;
+	public final fun pairsAboveThresholdList (D)Ljava/util/List;
+	public final fun pairsAboveThresholdList (DLcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;)Ljava/util/List;
+	public final fun pairsAboveThresholdList (DLcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode;)Ljava/util/List;
 }
 
 public abstract interface class com/geoknoesis/kastor/ontoquality/embed/SimilarityLimitsPolicy {
@@ -140,11 +218,10 @@ public final class com/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimit
 	public static final field MAX_SCALED_DISTANCE_EVALUATIONS J
 	public static final field MAX_SCALED_TIMEOUT Ljava/time/Duration;
 	public fun <init> ()V
+	public fun <init> (J)V
+	public fun <init> (JI)V
 	public fun <init> (JILjava/time/Duration;)V
 	public synthetic fun <init> (JILjava/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()J
-	public final fun component2 ()I
-	public final fun component3 ()Ljava/time/Duration;
 	public final fun copy (JILjava/time/Duration;)Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;JILjava/time/Duration;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchLimits;
 	public fun equals (Ljava/lang/Object;)Z
@@ -165,11 +242,10 @@ public abstract class com/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMo
 
 public final class com/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode$ApproximateLsh : com/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode {
 	public fun <init> ()V
+	public fun <init> (I)V
+	public fun <init> (II)V
 	public fun <init> (IIJ)V
 	public synthetic fun <init> (IIJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun component3 ()J
 	public final fun copy (IIJ)Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode$ApproximateLsh;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode$ApproximateLsh;IIJILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/embed/SimilaritySearchMode$ApproximateLsh;
 	public fun equals (Ljava/lang/Object;)Z

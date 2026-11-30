@@ -106,7 +106,7 @@ blank-node graph names. See [RDF-H usage](../guides/how-to-use-datasets.md#rdf-h
 **Stores vs reasoning SPI**
 
 - **`rdf:jena`** and **`rdf:rdf4j`** focus on **repository / graph adapters** and **`RdfProvider`** wiring. They **do not** depend on **`rdf:reasoning`** so embedders avoid pulling the reasoning API and its graph unless they opt in.
-- Optional **`com.geoknoesis.kastor.rdf.reasoning.RdfReasonerProvider`** implementations ship in **`rdf:jena-reasoning`** (Jena rule engines) and **`rdf:rdf4j-reasoning`** (RDF4J-oriented stub reasoner). Add one or both when you need **`ReasonerRegistry`** discovery or direct **`JenaReasonerProvider`** / **`Rdf4jReasonerProvider`** types.
+- Optional **`com.geoknoesis.kastor.rdf.reasoning.RdfReasonerProvider`** implementations ship in **`rdf:jena-reasoning`** (Jena RDFS / OWL Micro / OWL RL / custom rule engines) and **`rdf:rdf4j-reasoning`** (RDF4J `SchemaCachingRDFSInferencer` forward-chaining RDFS reasoner). Add one or both when you need **`ReasonerRegistry`** discovery or direct **`JenaReasonerProvider`** / **`Rdf4jReasonerProvider`** types. For OWL 2 DL, **`rdf:reasoning-hermit`** is an explicit opt-in artifact excluded from `kastor-bom` because its runtime dependencies carry LGPL-3.0 / LGPL-2.1(+).
 
 **RDF4J “fat” stack**
 
@@ -129,15 +129,15 @@ Typical combinations (coordinates use the Kastor BOM or matching versions):
 
 ## Modularity roadmap (`rdf:core`)
 
-**Implemented:** **`rdf:sparql-contract`** holds **SPARQL query marker types** (`SparqlSelect`, `SparqlSelectQuery`, `UpdateQuery`, …) with **no** dependency on the rest of the stack. **`rdf:core`** depends on it with **`api`**, so ordinary **`rdf:core`** consumers still compile **`repository.select(SparqlSelectQuery("…"))`** without extra coordinates.
+**Implemented:** **`rdf:core`** declares the public **SPARQL query marker types** (`SparqlSelect`, `SparqlSelectQuery`, `UpdateQuery`, …) directly so ordinary **`rdf:core`** consumers compile **`repository.select(SparqlSelectQuery("…"))`** without extra coordinates. **`rdf:sparql-contract`** is an internal-only **`implementation`** dependency of **`rdf:core`** holding **`com.geoknoesis.kastor.rdf.sparql.internal`**.
 
-**Implemented:** **`rdf:sparql-lang`** holds **`com.geoknoesis.kastor.rdf.sparql`** (AST, renderer, **`select {}`** DSL, flows). It **`api`**-depends on **`rdf:core`**.
+**Implemented:** **`rdf:sparql-lang`** holds **`com.geoknoesis.kastor.rdf.sparql.lang`** (AST, renderer, **`select {}`** DSL, flows). It **`api`**-depends on **`rdf:core`**.
 
 **Implemented:** **`rdf:shacl-dsl`** holds **`ShaclDsl`**, top-level **`shacl {}`**, and **`Rdf.shacl`**. It **`api`**-depends on **`rdf:core`** and **`rdf:sparql-lang`**. **`rdf:shacl-validation`** stays independent (validators consume RDF graphs only).
 
 There is **no** Gradle cycle among **`core`**, **`sparql-contract`**, **`sparql-lang`**, and **`shacl-dsl`**.
 
-Embedders that only pass **string** SPARQL through **`SparqlQueryable`** need **`rdf-core`** (which pulls **`rdf-sparql-contract`** on Maven). Code under **`com.geoknoesis.kastor.rdf.sparql.*`** or **`addCommonPrefixes`** needs **`sparql-lang`**. Kotlin **`shacl {}`** / **`Rdf.shacl`** needs **`shacl-dsl`** (which pulls **`sparql-lang`** transitively).
+Embedders that only pass **string** SPARQL through **`SparqlQueryable`** need only **`rdf-core`** (which declares the query marker types directly). Code under **`com.geoknoesis.kastor.rdf.sparql.lang.*`** or **`addCommonPrefixes`** needs **`sparql-lang`**. Kotlin **`shacl {}`** / **`Rdf.shacl`** needs **`shacl-dsl`** (which pulls **`sparql-lang`** transitively).
 
 **`rdf:sparql`** (remote SPARQL endpoint repository) depends only on **`rdf:core`** and HTTP client libraries—no Jena/RDF4J requirement for compilation.
 
@@ -152,8 +152,8 @@ The root build applies the [**Dependency Analysis Gradle plugin**](https://githu
 | Prefix | Role |
 |--------|------|
 | **`bom`** | Maven BOM — pins compatible versions for published artifacts. |
-| **`rdf:sparql-contract`** | Tiny API: SPARQL query marker types (`SparqlSelectQuery`, `UpdateQuery`, …). Maven **`artifactId`**: **`rdf-sparql-contract`**. |
-| **`rdf:core`** | Portable RDF API, graph/RDF DSL, providers SPI; **`api`** **`:rdf:sparql-contract`**; no Jena/RDF4J in **`api`**. Maven **`artifactId`**: **`rdf-core`**. |
+| **`rdf:sparql-contract`** | Internal-only **`implementation`** dependency of **`rdf:core`** holding **`com.geoknoesis.kastor.rdf.sparql.internal`**. Maven **`artifactId`**: **`rdf-sparql-contract`**. |
+| **`rdf:core`** | Portable RDF API, SPARQL query marker types (`SparqlSelectQuery`, `UpdateQuery`, …), graph/RDF DSL, providers SPI; **`implementation`** **`:rdf:sparql-contract`**; no Jena/RDF4J in **`api`**. Maven **`artifactId`**: **`rdf-core`**. |
 | **`rdf:sparql-lang`** | SPARQL AST/renderer/`select {}` DSL, binding flows; **`api`** **`:rdf:core`**. Maven **`artifactId`**: **`rdf-sparql-lang`**. |
 | **`rdf:shacl-dsl`** | SHACL shapes DSL (**`shacl {}`**, **`Rdf.shacl`**); **`api`** **`:rdf:core`**, **`api`** **`:rdf:sparql-lang`**. Maven **`artifactId`**: **`rdf-shacl-dsl`**. |
 | **`rdf:jena`**, **`rdf:rdf4j`** | Backend adapters and repositories (no **`rdf:reasoning`** transitively). Maven **`artifactId`**: **`rdf-jena`**, **`rdf-rdf4j`**. |

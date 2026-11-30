@@ -33,6 +33,7 @@ Each guide is scoped, reproducible, and includes prerequisites and expected outp
 - [How to Use Datasets](how-to-use-datasets.md) - Query across named graphs
 - [How to Work with Named Graphs](how-to-named-graphs.md) - Manage datasets
 - [How to Use Transactions](how-to-transactions.md) - Atomic write operations
+- [Migrating from 0.2.x to the 0.3 Line](migrating-to-0.3.md) - Package moves, removed fields, non-`data` value classes, priority ordering, exceptions, BOM changes
 - [Migrating from 0.1.x to 0.2 (RDF 1.2)](migrating-to-rdf-1.2.md) - Triple terms, LangString, AST, persistence notes
 
 ### **Tutorials and Examples**

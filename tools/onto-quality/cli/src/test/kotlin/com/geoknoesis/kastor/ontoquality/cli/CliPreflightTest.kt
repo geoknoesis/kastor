@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.explanation.ExplainedQualityReport
@@ -125,12 +126,31 @@ class CliPreflightTest {
             assertTrue(blank.err.contains("--llm-model must not be blank"), blank.err)
         }
         // A Docker Compose service name has an underscore: java.net.URI finds no host in it, the Ollama client does.
-        for (good in listOf("http://ollama_server:11434", "https://user:pw@my_ollama.lan:8443/", "http://ollama_box")) {
-            assertEquals(good, validatedOllamaBase(" $good "))
-            val result = cli(checkArgs("--explain-dry-run", "--llm-provider", "ollama", "--ollama-base", good), environment)
-            assertFalse(result.err.contains("--ollama-base must be"), "'$good': ${result.err}")
-            assertTrue(result.status != EXIT_USAGE, "'$good': ${result.err}")
+        assertEquals("https://my_ollama.lan:8443/", validatedOllamaBase(" https://my_ollama.lan:8443/ "))
+        val httpsUnderscore = cli(checkArgs("--explain-dry-run", "--llm-provider", "ollama", "--ollama-base", "https://my_ollama.lan:8443/"), environment)
+        assertTrue(httpsUnderscore.status != EXIT_USAGE, httpsUnderscore.err)
+
+        // Plaintext HTTP on non-loopback hosts requires explicit --llm-allow-insecure-base-url.
+        for (plainRemote in listOf("http://ollama_server:11434", "http://ollama_box")) {
+            val refused = cli(checkArgs("--explain-dry-run", "--llm-provider", "ollama", "--ollama-base", plainRemote), environment)
+            assertEquals(EXIT_USAGE, refused.status, "'$plainRemote': ${refused.err}")
+            assertTrue(refused.err.contains("must use https"), refused.err)
+
+            assertEquals(plainRemote, validatedOllamaBase(" $plainRemote ", allowInsecure = true))
+            val allowed =
+                cli(
+                    checkArgs("--explain-dry-run", "--llm-provider", "ollama", "--ollama-base", plainRemote, "--llm-allow-insecure-base-url"),
+                    environment,
+                )
+            assertTrue(allowed.status != EXIT_USAGE, "'$plainRemote': ${allowed.err}")
         }
+
+        // Embedded credentials (userInfo) are refused and never echoed.
+        val withCreds = cli(checkArgs("--explain-dry-run", "--llm-provider", "ollama", "--ollama-base", "https://user:pw@my_ollama.lan:8443/"), environment)
+        assertEquals(EXIT_USAGE, withCreds.status, withCreds.err)
+        assertTrue(withCreds.err.contains("must not contain embedded credentials"), withCreds.err)
+        assertFalse(withCreds.err.contains("user:pw") || withCreds.err.contains("pw"), withCreds.err)
+
         for (bad in listOf("http://bad host:1", "http://:11434", "http://under_score:port", "http://a..b:1")) {
             assertTrue(runCatching { validatedOllamaBase(bad) }.isFailure, bad)
         }

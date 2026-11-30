@@ -14,16 +14,24 @@ public final class com/geoknoesis/kastor/gen/gradle/OntoMapperPlugin : org/gradl
 public abstract class com/geoknoesis/kastor/gen/gradle/OntologyConfig : org/gradle/api/Named {
 	public fun <init> (Ljava/lang/String;)V
 	public abstract fun getContextPath ()Lorg/gradle/api/provider/Property;
+	public abstract fun getDataClassImplementsInterface ()Lorg/gradle/api/provider/Property;
+	public abstract fun getDataClassSuffix ()Lorg/gradle/api/provider/Property;
 	public abstract fun getDslName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getDslPackage ()Lorg/gradle/api/provider/Property;
+	public abstract fun getExternalValidatorClass ()Lorg/gradle/api/provider/Property;
+	public abstract fun getGenerateDataClass ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateDsl ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateInterfaces ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateVocabulary ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateWrappers ()Lorg/gradle/api/provider/Property;
+	public abstract fun getGenerateWriteSupport ()Lorg/gradle/api/provider/Property;
 	public abstract fun getInterfacePackage ()Lorg/gradle/api/provider/Property;
 	public fun getName ()Ljava/lang/String;
+	public abstract fun getNestedMode ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOutputDirectory ()Lorg/gradle/api/file/DirectoryProperty;
 	public abstract fun getShaclPath ()Lorg/gradle/api/provider/Property;
+	public abstract fun getValidationAnnotations ()Lorg/gradle/api/provider/Property;
+	public abstract fun getValidationMode ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyNamespace ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyPackage ()Lorg/gradle/api/provider/Property;
@@ -31,57 +39,36 @@ public abstract class com/geoknoesis/kastor/gen/gradle/OntologyConfig : org/grad
 	public abstract fun getWrapperPackage ()Lorg/gradle/api/provider/Property;
 }
 
-public final class com/geoknoesis/kastor/gen/gradle/TermType : java/lang/Enum {
-	public static final field CLASS Lcom/geoknoesis/kastor/gen/gradle/TermType;
-	public static final field PROPERTY Lcom/geoknoesis/kastor/gen/gradle/TermType;
-	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/gradle/TermType;
-	public static fun values ()[Lcom/geoknoesis/kastor/gen/gradle/TermType;
-}
-
-public final class com/geoknoesis/kastor/gen/gradle/VocabularyGenerator {
-	public fun <init> (Lcom/google/devtools/ksp/processing/KSPLogger;)V
-	public final fun generateVocabulary (Ljava/io/File;Ljava/io/File;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-	public final fun generateVocabularyFile (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/squareup/kotlinpoet/FileSpec;
-}
-
-public final class com/geoknoesis/kastor/gen/gradle/VocabularyTerm {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/gradle/TermType;Ljava/lang/String;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Lcom/geoknoesis/kastor/gen/gradle/TermType;
-	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/gradle/TermType;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/gradle/VocabularyTerm;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/gradle/VocabularyTerm;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/gradle/TermType;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/gradle/VocabularyTerm;
-	public fun equals (Ljava/lang/Object;)Z
-	public final fun getDescription ()Ljava/lang/String;
-	public final fun getIri ()Ljava/lang/String;
-	public final fun getName ()Ljava/lang/String;
-	public final fun getType ()Lcom/geoknoesis/kastor/gen/gradle/TermType;
-	public fun hashCode ()I
-	public fun toString ()Ljava/lang/String;
-}
-
 public abstract class com/geoknoesis/kastor/gen/gradle/tasks/OntologyGenerationTask : org/gradle/api/DefaultTask {
 	public fun <init> ()V
 	public final fun generateOntology ()V
-	public final fun getContextCandidates ()Lorg/gradle/api/file/ConfigurableFileCollection;
-	public fun getContextFile ()Lorg/gradle/api/file/RegularFileProperty;
+	public abstract fun getContextCandidates ()Lorg/gradle/api/file/ConfigurableFileCollection;
+	public abstract fun getContextFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public final fun getContextInput ()Ljava/io/File;
 	public abstract fun getContextPath ()Lorg/gradle/api/provider/Property;
+	public abstract fun getDataClassImplementsInterface ()Lorg/gradle/api/provider/Property;
+	public abstract fun getDataClassSuffix ()Lorg/gradle/api/provider/Property;
 	public abstract fun getDslName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getDslPackage ()Lorg/gradle/api/provider/Property;
+	public abstract fun getExternalValidatorClass ()Lorg/gradle/api/provider/Property;
+	public abstract fun getGenerateDataClass ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateDsl ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateInterfaces ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateVocabulary ()Lorg/gradle/api/provider/Property;
 	public abstract fun getGenerateWrappers ()Lorg/gradle/api/provider/Property;
+	public abstract fun getGenerateWriteSupport ()Lorg/gradle/api/provider/Property;
 	public abstract fun getInterfacePackage ()Lorg/gradle/api/provider/Property;
+	protected abstract fun getLayout ()Lorg/gradle/api/file/ProjectLayout;
+	public abstract fun getNestedMode ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOntologyName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOutputDirectory ()Lorg/gradle/api/file/DirectoryProperty;
-	public final fun getShaclCandidates ()Lorg/gradle/api/file/ConfigurableFileCollection;
-	public fun getShaclFile ()Lorg/gradle/api/file/RegularFileProperty;
+	protected abstract fun getProviders ()Lorg/gradle/api/provider/ProviderFactory;
+	public abstract fun getShaclCandidates ()Lorg/gradle/api/file/ConfigurableFileCollection;
+	public abstract fun getShaclFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public final fun getShaclInput ()Ljava/io/File;
 	public abstract fun getShaclPath ()Lorg/gradle/api/provider/Property;
+	public abstract fun getValidationAnnotations ()Lorg/gradle/api/provider/Property;
+	public abstract fun getValidationMode ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyNamespace ()Lorg/gradle/api/provider/Property;
 	public abstract fun getVocabularyPackage ()Lorg/gradle/api/provider/Property;

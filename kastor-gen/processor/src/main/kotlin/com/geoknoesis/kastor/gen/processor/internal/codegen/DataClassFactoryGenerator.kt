@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -14,6 +15,7 @@ import com.geoknoesis.kastor.gen.processor.internal.utils.GenerationNames
 import com.geoknoesis.kastor.gen.processor.internal.utils.NamingUtils
 import com.geoknoesis.kastor.gen.processor.internal.utils.TypeMapper
 import com.geoknoesis.kastor.gen.processor.internal.utils.ValueKind
+import com.geoknoesis.kastor.gen.processor.internal.utils.fileCommentText
 import com.geoknoesis.kastor.gen.processor.internal.utils.kdocText
 import com.google.devtools.ksp.processing.KSPLogger
 import com.squareup.kotlinpoet.*
@@ -85,19 +87,7 @@ public class DataClassFactoryGenerator(
         val dcClassName = ClassName(packageName, dcName)
 
         val file = FileSpec.builder(packageName, fName)
-            .addFileComment("GENERATED FILE - DO NOT EDIT")
-            .addFileComment("Generated factory for %L from SHACL shape: %L", dcName, shape.shapeIri)
-            .addImport(CodegenConstants.RUNTIME_PACKAGE, "RdfHandle", "OntoMapper", "KastorGraphOps", "RdfRef")
-            .addImport(CodegenConstants.RDF_PACKAGE, "Iri")
-
-        // Additional imports required by toTriples()
-        if (writerGenerator != null) {
-            file.addImport(CodegenConstants.RDF_PACKAGE, "RdfTriple", "Literal")
-                .addImport(CodegenConstants.VOCAB_PACKAGE, "RDF")
-            if (nestedMode == NestedMode.INTERFACE) {
-                file.addImport(CodegenConstants.RUNTIME_PACKAGE, "RdfBacked")
-            }
-        }
+            .addFileComment("GENERATED FILE - DO NOT EDIT\nGenerated factory for %L from SHACL shape: %L", fileCommentText(dcName), fileCommentText(shape.shapeIri))
 
         val objectBuilder = TypeSpec.objectBuilder(fName)
             .addKdoc(
@@ -150,9 +140,25 @@ public class DataClassFactoryGenerator(
             .addParameter("handle", handleType)
             .returns(dcClassName)
 
+        val types = properties.map {
+            TypeMapper.toKotlinType(it, context, nestedMode, suffix, objectPackage = packageName, knownTypes = knownTypes)
+        }
+        if (BuilderDataClassSupport.needsBuilderFallback(types)) {
+            fn.addStatement("val builder = %T.builder()", dcClassName)
+            properties.forEach { property ->
+                val name = NamingUtils.propertyName(property)
+                val expr = buildPropertyLoadExpression(property, context, packageName, enumsByName, knownTypes, shapeIri)
+                fn.addStatement("builder.%N(%L)", name, expr)
+            }
+            fn.addStatement("return builder.build()")
+            return fn.build()
+        }
+
         // One local val per property, then the constructor call
         properties.forEach { property ->
-            fn.addCode(buildPropertyLoad(property, context, packageName, enumsByName, knownTypes, shapeIri))
+            val name = NamingUtils.propertyName(property)
+            val expr = buildPropertyLoadExpression(property, context, packageName, enumsByName, knownTypes, shapeIri)
+            fn.addStatement("val %N = %L", "_$name", expr)
         }
 
         // Constructor call: DataClass(prop1 = _prop1, ...). Local names derive from the unescaped identifier.
@@ -165,7 +171,7 @@ public class DataClassFactoryGenerator(
                 .add("return %T(\n", dcClassName).indent()
                 .apply { args.forEach { add("%L,\n", it) } }
                 .unindent().add(")\n")
-                .build()
+                .build(),
         )
 
         return fn.build()
@@ -173,7 +179,7 @@ public class DataClassFactoryGenerator(
 
     // ── Per-property eager load ───────────────────────────────────────────────
 
-    private fun buildPropertyLoad(
+    private fun buildPropertyLoadExpression(
         property: ShaclProperty,
         context: JsonLdContext,
         packageName: String,
@@ -233,16 +239,13 @@ public class DataClassFactoryGenerator(
         }
 
         // Same cardinality rule as the live wrappers: a required member without a value throws MaterializationException.
-        val local = "_$name"
         return when {
-            Cardinality.isList(property) && Cardinality.isRequired(property) -> CodeBlock.builder()
-                .addStatement("val %N = %L.ifEmpty { %T.missingRequired(%S) }", local, listExpr, policy, label)
-                .build()
-            Cardinality.isList(property) -> CodeBlock.builder().addStatement("val %N = %L", local, listExpr).build()
-            Cardinality.isRequiredSingle(property) -> CodeBlock.builder()
-                .addStatement("val %N = %L.firstOrNull() ?: %T.missingRequired(%S)", local, listExpr, policy, label)
-                .build()
-            else -> CodeBlock.builder().addStatement("val %N = %L.firstOrNull()", local, listExpr).build()
+            Cardinality.isList(property) && Cardinality.isRequired(property) ->
+                CodeBlock.of("%L.ifEmpty { %T.missingRequired(%S) }", listExpr, policy, label)
+            Cardinality.isList(property) -> listExpr
+            Cardinality.isRequiredSingle(property) ->
+                CodeBlock.of("%L.firstOrNull() ?: %T.missingRequired(%S)", listExpr, policy, label)
+            else -> CodeBlock.of("%L.firstOrNull()", listExpr)
         }
     }
 }

@@ -6,8 +6,8 @@ SHACL validation API ([`ShaclValidator`](src/main/kotlin/com/geoknoesis/kastor/r
 
 | `providerId` | Gradle module | Notes |
 |--------------|---------------|--------|
-| `kastor` | `com.geoknoesis.kastor:shacl-validation` (this module) | Default native SHACL 1.2 Core engine. |
-| `memory` | Same JAR | **Deprecated alias of `kastor`.** Kept so that existing `providerId = "memory"` configurations keep working: validators, capabilities and profiles are those of the native engine. (It used to be a stub that ignored targets and most constraints.) Never preferred over `kastor`, and not a bridge for `EnginePreference.BRIDGE_FIRST`. |
+| `kastor` | `com.geoknoesis.kastor:rdf-shacl-validation` (this module) | Default native SHACL 1.2 Core engine (`NativeShaclValidatorProvider`). |
+| `memory` | Same JAR | **Deprecated alias of `kastor` (`MemoryShaclValidator`).** Kept so that existing `providerId = "memory"` configurations keep working: validators, capabilities and profiles are those of `NativeShaclValidatorProvider`. (It used to be a stub that ignored targets and most constraints.) Never preferred over `kastor`, and not a bridge for `EnginePreference.BRIDGE_FIRST`. |
 | `rdf4j` | Add **`project(":rdf:rdf4j")`** (artifact `com.geoknoesis.kastor:rdf-rdf4j`) | Eclipse RDF4J **`ShaclSail`**; use `validate(data, shapes)` with both as **`RdfGraph`**. |
 
 Resolve a validator:
@@ -25,15 +25,15 @@ ShaclValidation.validator(
 ## API limitations (all engines)
 
 - Prefer **`validate(dataGraph, shapesGraph)`** with both graphs in RDF.
-- **`validate(graph, List<ShaclShape>)`** and **`validateConstraints`** are **not** implemented by any bundled engine (**native**, its `memory` alias, **RDF4J**) when the list is non-empty. The native engine and its `memory` alias throw **`UnsupportedShaclOperationException`** (a `ShaclValidationException`) with a message to use a shapes graph; the RDF4J bridge throws **`UnsupportedOperationException`**.
+- **`validate(graph, List<ShaclShape>)`** and **`validateConstraints`** are **not** implemented by any bundled engine (**native**, its `memory` alias, **RDF4J**) when the list is non-empty. All bundled engines throw **`UnsupportedShaclOperationException`** (a `ShaclValidationException`) with a message to use a shapes graph.
 - **`ValidationConfig.parallelValidation = true`** and **`streamingMode = true`** are rejected by the native engine and its `memory` alias with **`UnsupportedShaclOperationException`** when the validator is created.
-- **`ValidationConfig.includeWarnings = false`** empties `ValidationReport.warnings` (results of severity `sh:Warning` are still reported). **`batchSize`**, **`enableExplanations`**, **`enableSuggestions`**, **`validateInactiveShapes`**, **`customParameters`** and **`streaming`** are deprecated: they never had an effect. **`ShapesDigestMode.SHAPES_RDF_CANONICAL_DIGEST`** (not implemented: every validation fails) and **`ImportConfig.allowImportFetch`** (nothing is fetched; `true` only turns an unresolved import into an exception instead of a warning) are deprecated too.
+- **`ValidationConfig.includeWarnings = false`** empties `ValidationReport.warnings` (results of severity `sh:Warning` are still reported). The 6 previously deprecated no-op `ValidationConfig` fields (`batchSize`, `enableExplanations`, `enableSuggestions`, `validateInactiveShapes`, `customParameters`, `streaming`) have been removed. Only **`ShapesDigestMode.SHAPES_RDF_CANONICAL_DIGEST`** (not implemented: every validation fails) and **`ImportConfig.allowImportFetch`** (nothing is fetched; `true` only turns an unresolved import into an exception instead of a warning) remain `@Deprecated`.
 - **`EnginePreference.BRIDGE_FIRST`** prefers a bridge such as `rdf4j` when one is on the classpath and otherwise resolves to the native engine.
 
 ## Resource limits (all engines)
 
 - **`ValidationConfig.maxCombinedGraphTriples`** — reject `data.size() + shapes.size()` above this value **before** validation (default **`Long.MAX_VALUE`**). Use **`ValidationConfig.rdf4jUntrustedInputLimits()`** for conservative starter values (applies to RDF4J and native).
-- **`ValidationConfig.patternTimeout`** — budget of one `sh:pattern` evaluation (default **1 s**, native engine), counted in steps of the regular expression engine (50,000 per millisecond) so that the outcome does not depend on the machine; the wall clock is a backstop at ten times the duration. Long values are matched on a dedicated thread with a fixed 16 MiB stack. A value on which a pattern exceeds the budget, or on which the regular expression engine runs out of stack, is **reported** as an undecided result naming the pattern (`isPatternTimeout` / `isPatternTooComplex`, `ksh:resultStatus ksh:PatternTimeout` / `ksh:PatternTooComplex` in RDF) that blocks conformance; validation continues with the rest of the data. With `strictMode = true` validation fails instead. Only `timeout` aborts a run.
+- **`ValidationConfig.patternTimeout`** — budget of one `sh:pattern` evaluation (default **1 s**, native engine), evaluated by the linear-time **RE2/J** engine and counted in steps (**200,000 per millisecond**) so that the outcome does not depend on the machine; the wall clock is a backstop at ten times the duration. Because RE2/J is linear-time and iterative, there is no `java.util.regex` translation, no dedicated 16 MiB stack thread, and `isPatternTooComplex` is no longer reported. A value on which a pattern exceeds the budget is **reported** as an undecided result naming the pattern (`isPatternTimeout`, `ksh:resultStatus ksh:PatternTimeout` in RDF) that blocks conformance; validation continues with the rest of the data. With `strictMode = true` validation fails instead. Only `timeout` aborts a run.
 - **`ValidationConfig.maxViolations`** — max violation rows returned; if the engine collects more, **`ValidationReport.violationsTruncated`** is **`true`** and the returned list is capped.
 
 ## SPI registration
@@ -61,10 +61,11 @@ Providers are loaded via `META-INF/services/com.geoknoesis.kastor.rdf.shacl.Shac
 - **Shape parameters.** Repeatable parameters (`sh:pattern`, `sh:hasValue`, `sh:equals`, bounds, …) produce one
   constraint per value; parameters limited to one value (`sh:minCount`, `sh:maxCount`, `sh:minLength`, `sh:flags`,
   `sh:in`, `sh:languageIn`, `sh:qualifiedMinCount`, …) fail compilation when repeated. `sh:pattern` is compiled once
-  (flags `i`, `m`, `s`, `x`, `q`); invalid patterns fail compilation. Patterns have XPath `fn:matches` semantics: they
-  are translated to `java.util.regex` so that `$`, multi-line `^`, `.`, `\d`, `\w` and `\s` mean what XML Schema
-  regular expressions define, with one exception: `\w` is `[_\p{L}\p{M}\p{N}\p{S}]`, i.e. Unicode-aware **and**
-  accepting `_` as `java.util.regex` engines do (`\W` is its complement). A leading inline flag group (`(?i)…`,
+  (flags `i`, `m`, `s`, `x`, `q`) and evaluated with the linear-time **RE2/J** engine (budgeted at **200,000 steps/ms**,
+  with no `java.util.regex` translation and no 16 MiB stack thread); invalid patterns fail compilation. Patterns have
+  XPath `fn:matches` semantics so that `$`, multi-line `^`, `.`, `\d`, `\w` and `\s` mean what XML Schema regular
+  expressions define, with one exception: `\w` is `[_\p{L}\p{M}\p{N}\p{S}]`, i.e. Unicode-aware **and** accepting `_`
+  (`\W` is its complement). A leading inline flag group (`(?i)…`,
   flags `i`, `m`, `s`, `x`), script names (`\p{IsLatin}`) and POSIX bracket expressions (`[[:alpha:]]`) are translated
   with their intended meaning. Idioms that would change meaning (`&&`, nested classes, inline flags elsewhere, a `]`
   right after `[`, `\p{IsX}` for a name that is neither a block nor a script) fail compilation instead of being

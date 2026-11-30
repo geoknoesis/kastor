@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.*
@@ -64,30 +65,33 @@ private val INSECURE_AUTH_WARNED = ConcurrentHashMap.newKeySet<String>()
  *   for an HTTP error status quotes the start of the response body as one printable line of at
  *   most 512 characters, with control characters escaped. Using a closed repository throws [IllegalStateException] from every
  *   operation.
- * - Results are decoded as SPARQL 1.1 JSON, strictly: UTF-8 only (a leading byte order mark is
+ * - Results are decoded as SPARQL 1.1/1.2 JSON, strictly: UTF-8 only (a leading byte order mark is
  *   ignored, malformed bytes are an error), JSON white space only, no unescaped control character
  *   or unpaired surrogate in a string, no repeated member where one is read, string members only
- *   in a binding, and no variable that a preceding `head` does not declare. RDF 1.2 result terms
- *   (triple terms, literals with a base direction) are rejected with a message that says so.
+ *   in a binding (except a SPARQL 1.2 `"type":"triple"` object value), and no variable that a
+ *   preceding `head` does not declare. SPARQL 1.2 triple terms (`"type":"triple"`) and directional
+ *   language literals (`"its:dir": "ltr" | "rtl"`) are decoded into [TripleTerm] and [LangString].
  * - A row with a term the RDF model refuses (an IRI that is relative or holds a space, for example)
  *   fails the query, or is skipped with one logged warning per query when
  *   [SparqlEndpointConfig.malformedTerms] is [MalformedTermPolicy.SKIP_ROW].
- * - No transactions; CONSTRUCT/DESCRIBE are unsupported (this module has no RDF parser).
+ * - No transactions; CONSTRUCT/DESCRIBE request N-Triples/Turtle/RDF-XML/JSON-LD and parse the
+ *   returned graph via [Rdf.parseFromInputStream] when an RDF parsing provider (such as Jena or
+ *   RDF4J) is registered on the classpath, otherwise throwing [UnsupportedOperationException].
  * - A [SandboxedSelectQuery] (an untrusted query, for example from a SHACL shapes graph) is refused with
  *   [UnsupportedOperationException] by [select] and [withSelectRows] before any request: the endpoint evaluates the
  *   query itself, so the adapter cannot keep it from federating (`SERVICE`) to other hosts.
  */
-class SparqlRepository internal constructor(
-    val config: SparqlEndpointConfig,
+public class SparqlRepository internal constructor(
+    public val config: SparqlEndpointConfig,
     transport: HttpTransport?,
     private val watchdog: ReadWatchdog = ReadWatchdog.shared,
     nanoTime: () -> Long = System::nanoTime,
 ) : RdfRepository {
 
-    constructor(config: SparqlEndpointConfig) : this(config, null)
+    public constructor(config: SparqlEndpointConfig) : this(config, null)
 
     @JvmOverloads
-    constructor(
+    public constructor(
         endpoint: String,
         maxResponseBytes: Long = SparqlEndpointConfig.DEFAULT_MAX_RESPONSE_BYTES,
         connectTimeoutMillis: Int = SparqlEndpointConfig.DEFAULT_CONNECT_TIMEOUT_MILLIS,
@@ -108,6 +112,7 @@ class SparqlRepository internal constructor(
         transport ?: HttpTransport { client.sendAsync(it, HttpResponse.BodyHandlers.ofInputStream()) },
         watchdog,
         nanoTime,
+        pinnedTransport = if (transport == null) PinnedUrlConnectionTransport(config.connectTimeout, config.readTimeout) else null,
     )
 
     init {
@@ -120,9 +125,9 @@ class SparqlRepository internal constructor(
         }
     }
 
-    override val defaultGraph: RdfGraph = SparqlGraph(this)
+    public override val defaultGraph: RdfGraph = SparqlGraph(this)
 
-    override fun getGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
+    public override fun getGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
 
     /**
      * Whether the endpoint holds at least one triple in the graph. SPARQL 1.1 has no way to ask
@@ -131,7 +136,7 @@ class SparqlRepository internal constructor(
      * graph reports `false`, as does a graph just made with [createGraph]. [removeGraph] inherits
      * this and returns `false` for such a graph (it is still dropped).
      */
-    override fun hasGraph(name: Iri): Boolean {
+    public override fun hasGraph(name: Iri): Boolean {
         val query = SparqlAskQuery("ASK { GRAPH ${SparqlTermFormat.iriRef(name.value)} { ?s ?p ?o } }")
         return ask(query)
     }
@@ -141,7 +146,7 @@ class SparqlRepository internal constructor(
      * a literal, or a blank node, which some stores use for graphs loaded without a name) fails with
      * [RdfQueryException]: leaving it out would hide that graph's triples from whoever reads the dataset graph by graph.
      */
-    override fun listGraphs(): List<Iri> {
+    public override fun listGraphs(): List<Iri> {
         val query = SparqlSelectQuery("SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } }")
         val result = select(query)
         return result.map { binding ->
@@ -158,21 +163,21 @@ class SparqlRepository internal constructor(
     }
 
     /** A view of the graph; nothing is sent, and the graph does not show in [hasGraph] or [listGraphs] until it holds a triple. */
-    override fun createGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
+    public override fun createGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
 
     /** `DROP SILENT GRAPH`; returns whether the graph held triples beforehand (see [hasGraph]), checked in a separate request. */
-    override fun removeGraph(name: Iri): Boolean {
+    public override fun removeGraph(name: Iri): Boolean {
         val existed = hasGraph(name)
         val updateQuery = UpdateQuery("DROP SILENT GRAPH ${SparqlTermFormat.iriRef(name.value)}")
         update(updateQuery)
         return existed
     }
 
-    override fun editDefaultGraph(): MutableRdfGraph {
+    public override fun editDefaultGraph(): MutableRdfGraph {
         return defaultGraph as MutableRdfGraph
     }
 
-    override fun editGraph(name: Iri): MutableRdfGraph {
+    public override fun editGraph(name: Iri): MutableRdfGraph {
         return getGraph(name) as MutableRdfGraph
     }
 
@@ -181,7 +186,7 @@ class SparqlRepository internal constructor(
      * [SparqlEndpointConfig.maxBufferedResultBytes] (the estimated heap of the decoded rows). A [SandboxedSelectQuery]
      * is refused (see [withSelectRows]).
      */
-    override fun select(query: SparqlSelect): SparqlQueryResult {
+    public override fun select(query: SparqlSelect): SparqlQueryResult {
         refuseSandboxed(query)
         return selectRows(
             query.sparql, config.maxResponseBytes, EndpointHttp.Timeouts.buffered(config.requestTimeout), config.maxBufferedResultBytes,
@@ -193,7 +198,7 @@ class SparqlRepository internal constructor(
      * response headers; time spent consuming rows is only limited by
      * [SparqlEndpointConfig.streamingRequestTimeout] (and the per-read timeout).
      */
-    override fun <T> withSelectRows(query: SparqlSelect, consume: (Sequence<BindingSet>) -> T): T {
+    public override fun <T> withSelectRows(query: SparqlSelect, consume: (Sequence<BindingSet>) -> T): T {
         refuseSandboxed(query)
         return selectRows(query.sparql, config.maxStreamedResponseBytes, EndpointHttp.Timeouts(config.requestTimeout, config.streamingRequestTimeout), null, consume)
     }
@@ -214,7 +219,7 @@ class SparqlRepository internal constructor(
      * predicate or as the name of a GRAPH or SERVICE: only an IRI is legal there (the Jena and RDF4J
      * providers reject it the same way). Blank nodes cannot be used as bindings.
      */
-    override fun <T> withSelectRows(
+    public override fun <T> withSelectRows(
         query: SparqlSelect,
         bindings: Map<String, RdfTerm>,
         timeout: Duration,
@@ -285,7 +290,7 @@ class SparqlRepository internal constructor(
         }
     }
 
-    override fun ask(query: SparqlAsk): Boolean {
+    public override fun ask(query: SparqlAsk): Boolean {
         ensureOpen()
         val startTime = System.currentTimeMillis()
         try {
@@ -312,24 +317,59 @@ class SparqlRepository internal constructor(
     }
 
     /**
-     * CONSTRUCT/DESCRIBE return an RDF graph serialization (Turtle/N-Triples/…),
-     * which requires an RDF parser. This endpoint adapter intentionally has no
-     * parser, so we fail loudly rather than silently returning an empty graph.
-     * Run CONSTRUCT/DESCRIBE through a provider-backed repository (Jena/RDF4J) instead.
+     * Executes a CONSTRUCT query requesting an RDF graph serialization (N-Triples, Turtle, RDF/XML,
+     * or JSON-LD) and parses the response via [Rdf.parseFromInputStream]. Requires an RDF parsing
+     * provider (e.g. `:rdf:jena` or `:rdf:rdf4j`) on the classpath; otherwise throws
+     * [UnsupportedOperationException].
      */
-    override fun construct(query: SparqlConstruct): Sequence<RdfTriple> =
-        throw UnsupportedOperationException(
-            "CONSTRUCT over a remote SPARQL endpoint is not supported by the core-only HTTP adapter; " +
-                "use a Jena/RDF4J-backed repository to parse the returned RDF graph."
-        )
+    public override fun construct(query: SparqlConstruct): Sequence<RdfTriple> =
+        graphQuery("CONSTRUCT", query.sparql)
 
-    override fun describe(query: SparqlDescribe): Sequence<RdfTriple> =
-        throw UnsupportedOperationException(
-            "DESCRIBE over a remote SPARQL endpoint is not supported by the core-only HTTP adapter; " +
-                "use a Jena/RDF4J-backed repository to parse the returned RDF graph."
-        )
+    /**
+     * Executes a DESCRIBE query requesting an RDF graph serialization and parses the response via
+     * [Rdf.parseFromInputStream]. Requires an RDF parsing provider on the classpath; otherwise
+     * throws [UnsupportedOperationException].
+     */
+    public override fun describe(query: SparqlDescribe): Sequence<RdfTriple> =
+        graphQuery("DESCRIBE", query.sparql)
 
-    override fun update(query: UpdateQuery) {
+    private fun graphQuery(operation: String, sparql: String): Sequence<RdfTriple> {
+        ensureOpen()
+        val hasParser = RdfProviderRegistry.discoverProviders().any { provider ->
+            runCatching { provider.getCapabilities(null).supportedInputFormats.isNotEmpty() }.getOrDefault(false)
+        }
+        if (!hasParser) {
+            throw UnsupportedOperationException(
+                "$operation over a remote SPARQL endpoint requires an RDF parsing provider on the classpath " +
+                    "(add 'com.geoknoesis.kastor:rdf-jena' or 'com.geoknoesis.kastor:rdf-rdf4j')."
+            )
+        }
+        val startTime = System.currentTimeMillis()
+        try {
+            val triples = http.exchangeGraph(
+                sparql,
+                byteLimit = config.maxResponseBytes,
+                timeouts = EndpointHttp.Timeouts.buffered(config.requestTimeout),
+            ) { input, format, finalUri, _ ->
+                val baseIri = finalUri.toString().substringBefore('?').substringBefore('#')
+                readResponse(sparql) {
+                    Rdf.parseFromInputStream(input, format, baseIri).getTriples()
+                }
+            }
+            RdfDebug.logQueryTrace(operation, sparql, null, System.currentTimeMillis() - startTime, triples.size)
+            return triples.asSequence()
+        } catch (e: Exception) {
+            RdfDebug.logQueryError(operation, sparql, "Failed to execute: ${e.message}")
+            if (e is RdfQueryException) throw e
+            throw RdfQueryException(
+                message = "Failed to execute SPARQL $operation query: ${e.message}",
+                query = sparql,
+                cause = e,
+            )
+        }
+    }
+
+    public override fun update(query: UpdateQuery): Unit {
         ensureOpen()
         val startTime = System.currentTimeMillis()
         try {
@@ -378,25 +418,25 @@ class SparqlRepository internal constructor(
         )
     }
 
-    override fun transaction(operations: RdfRepository.() -> Unit) {
+    public override fun transaction(operations: RdfRepository.() -> Unit): Unit {
         throw UnsupportedOperationException("The HTTP endpoint does not provide atomic transactions")
     }
 
-    override fun readTransaction(operations: RdfRepository.() -> Unit) {
+    public override fun readTransaction(operations: RdfRepository.() -> Unit): Unit {
         throw UnsupportedOperationException("The HTTP endpoint does not provide atomic transactions")
     }
 
-    override fun clear(): Boolean {
+    public override fun clear(): Boolean {
         val existed = ask(SparqlAskQuery("ASK { { ?s ?p ?o } UNION { GRAPH ?g { ?s ?p ?o } } }"))
         val updateQuery = UpdateQuery("CLEAR ALL")
         update(updateQuery)
         return existed
     }
 
-    override fun isClosed(): Boolean = closed.get()
+    public override fun isClosed(): Boolean = closed.get()
 
     /** What this adapter supports; identical to [SparqlProvider.getCapabilities]. */
-    override fun getCapabilities(): ProviderCapabilities = SPARQL_ENDPOINT_CAPABILITIES
+    public override fun getCapabilities(): ProviderCapabilities = SPARQL_ENDPOINT_CAPABILITIES
 
     /**
      * Marks the repository closed and releases its share of the HTTP client and of the thread that
@@ -404,7 +444,7 @@ class SparqlRepository internal constructor(
      * ends, when no open repository uses them. In-flight requests may complete, and their reads are
      * still timed. Idempotent.
      */
-    override fun close() {
+    public override fun close(): Unit {
         if (closed.compareAndSet(false, true)) {
             SharedHttpClients.release(config.connectTimeout)
             watchdog.release()

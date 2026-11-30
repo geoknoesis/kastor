@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.RdfException
@@ -24,7 +25,7 @@ internal object JenaQueryFailures {
     fun wrap(query: String, failure: Exception, timeLimit: JenaTimeLimit?): RdfQueryException {
         val cancellations = generateSequence<Throwable>(failure) { it.cause }.take(16).filterIsInstance<QueryCancelledException>()
         val timedOut = timeLimit != null && timeLimit.reached() && cancellations.any() && cancellations.none { it is JenaSandboxLimitExceeded }
-        val message = if (timedOut) timeLimitMessage(timeLimit!!.limit) else "SPARQL execution failed: ${failure.message}"
+        val message = if (timedOut) timeLimitMessage(timeLimit.limit) else "SPARQL execution failed: ${failure.message}"
         return RdfQueryException(message, query = query, cause = failure)
     }
 

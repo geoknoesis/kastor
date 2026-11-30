@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -6,8 +7,6 @@ import com.geoknoesis.kastor.rdf.VersionedRdfGraph
 import java.lang.ref.Reference
 import java.lang.ref.SoftReference
 import java.lang.ref.WeakReference
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicIntegerArray
 import java.util.concurrent.locks.ReentrantLock
@@ -17,116 +16,32 @@ import java.util.concurrent.locks.ReentrantLock
  * data), shared by the validation adapters. The state of a graph is rebuilt only when the graph is new to the cache
  * or its content changed.
  *
- * ## What a call costs
- * - **Graphs with a modification stamp** ([VersionedRdfGraph], e.g. `MemoryGraph`, the named graphs of the memory
- *   repository, and the graphs of RDF4J / Jena repositories that Kastor created): O(1) while the stamp the caller
- *   reads is one the state is known for; the triples are not read. When the stamp moved, the graph is read once and
- *   its content digest is compared with the one of the state: a stamp that moved because **another** graph of the
- *   same repository was written (stamps are usually repository-wide) only costs that read - the state is kept and
- *   the new stamp is recorded. The digest is computed on such a (re)load only, never on a hit.
- * - **Graphs without a stamp** (wrapped external stores, SPARQL-endpoint graphs, user-defined graphs): **every call
- *   reads the whole graph** (`getTriples()`, i.e. one full download of a remote graph) and computes a digest of every
- *   triple (one SHA-256 per triple), because nothing cheaper proves that the content is unchanged. Only the rebuild of
- *   the state (conversion, store writes, shape parsing) is saved when the digest is the one the state was built for.
- *   Validating N nodes of such a graph one call at a time therefore costs N full reads. Two ways to avoid that:
- *   - do the N validations inside **one** [use] block (the adapters' `validateAll(data, focuses)`): one read;
- *   - create the cache with [Settings.assumeImmutable]: a graph that is found again by its handle (the same instance,
- *     or an equal handle, see below) is **not read again**, its state is used as it is. The caller thereby promises
- *     that such graphs do not change while the cache lives; a change is not detected.
- *
- * ## Which cached state belongs to a graph
- * 1. **By handle.** The state last used by the same graph instance, or by an *equal handle*. Handle equality is an
- *    explicit contract, not something inferred from a foreign class: only a graph that overrides `equals` and
- *    `hashCode` **and** implements [VersionedRdfGraph] or [HandleEqualGraph], or is one of Kastor's own graph classes
- *    (package `com.geoknoesis.kastor.rdf`, whose `equals` is handle equality by convention), is compared with
- *    `equals`. Every other class (data classes, Java records, collections, ...) is matched by instance only. A state
- *    found by handle is current when the stamp (or the digest) is one it is known for, and is otherwise
- *    **replaced in place**: a changing graph keeps one state, not one per version.
- * 2. **By content** (graphs without a stamp only). A state built for the same digest is reused whichever handle it
- *    was built for, so fresh handles without handle equality of an unchanged graph hit the cache. Under
- *    [Settings.assumeImmutable] the handle is then remembered too, so that the next call finds it without a read.
- *
- * `equals` and `hashCode` of a graph are never called while a lock of this cache is held.
- *
- * A state is never used for content it was not built from (except under [Settings.assumeImmutable]): the stamp (or
- * the triples the digest is computed from) is read before the snapshot the state is built from, so a concurrent
- * change makes the next call rebuild.
- *
- * ## Transactions
- * The stamp, and the content when it is needed, are read **on the calling thread**, and a state is only ever served
- * to a caller whose own stamp it is known for. With stamps that follow the contract of [VersionedRdfGraph] - a stamp
- * identifies the content the calling thread would read now; a thread with uncommitted writes gets stamps that no
- * other thread sees and that are never handed out again; every other thread keeps the committed stamp until the
- * commit - this means:
- * - a writer inside its transaction is never served a state built from the committed content it has changed, and no
- *   other thread is ever served a state built from uncommitted content;
- * - when the provider tells that a stamp is transaction-private ([TransactionScopedGraph] or
- *   [Settings.transactionPrivate]), the state built for it is not cached: the writer uses the cached state when the
- *   content of this graph is the committed one (it wrote other graphs), else a private state that is released when
- *   its use ends. The cached state of the committed content is not touched, so the other threads keep hitting it;
- * - when the provider does not tell, the state of the graph is rebuilt in place for the writer and again for the
- *   next reader (one entry at all times, never one per stamp); a state left behind by a finished transaction is
- *   replaced by the next call;
- * - a failing stamp read (a closed repository) releases the state cached for that handle at once and is rethrown;
- *   a failing [Settings.transactionPrivate] predicate does not: the stamp is treated as private to the transaction.
- *
- * ## Locking and single-flight loads
- * The data graph is read (stamp, triples) only while this cache holds **no** lock, so [use] may be called while the
- * caller holds the graph's repository lock (inside `repository.transaction { }`) without risk of a lock-order
- * deadlock. Callers of the same graph are serialized on its entry while its state is (re)built - and for the whole
- * [use] block when the cache is [exclusive]; callers of different graphs do not wait for each other unless the cache
- * is saturated (see below).
- *
- * Reloads of a stamped graph are **single-flight**: the first caller that finds the state stale reads the graph; the
- * callers that arrive with the **same stamp** meanwhile wait for it and use its result instead of each reading the
- * graph. A caller with another stamp (it reads other content, e.g. inside its own transaction) does not wait: the
- * load in flight is of no use to it, and its owner may be waiting for a repository lock that this very caller holds.
- * For that same reason the wait is bounded by [Settings.loadWaitMillis], after which the caller reads the graph
- * itself: waiting for a load never deadlocks and never fails a caller that holds a repository lock (waiting for a
- * state slot under a strict limit is different, see Bound).
- *
- * ## Bound
- * At most [maxEntries] current generations are cached, plus at most [Settings.maxTemporaryStates] temporary entries.
- * In shared-reader mode, a reader of a replaced generation also retains it until its [use] block ends:
- * - When a new graph arrives and the cache is full, an entry that no caller is using is released: first one whose
- *   handle was garbage collected, then the least recently used one.
- * - When every entry is in use, the new graph gets a private temporary state that is released when its [use] block
- *   ends. The number of temporary states is bounded too. When they are all in use, the call waits for a state to
- *   become free, for at most [Settings.overflowWaitMillis] (a short time: the users of those states may themselves
- *   be waiting for a repository lock that this caller holds), and then builds a private state **beyond** the limit,
- *   in the caller's thread, which is released when its use ends. With `overflowWaitMillis = null` the limit is
- *   strict: the call waits up to [Settings.temporaryWaitMillis] and then fails with
- *   [GraphStateCacheSaturatedException], and at most `maxEntries + maxTemporaryStates` current entries exist.
- *   That wait is the same for a caller inside a transaction, which may hold its repository lock for all of it: it is
- *   long (10 s by default) and ends in a failure, so choose a small [Settings.temporaryWaitMillis] when callers
- *   hold repository locks and the limit is strict.
- *   Temporary states keep their slot until they are released. Evicting an idle entry is best-effort: the victim is
- *   released outside the lock (a release can be slow), so for that short time its replacement may coexist with it.
- * - Entries that can no longer be found by their handle are released without waiting for a cache miss, on the next
- *   call of [use] (or [size]): an entry whose handle was garbage collected and that was found by handle only (stamped
- *   graphs; handles with handle equality, which are softly referenced and so are dropped under memory pressure), and
- *   an entry identified by content whose handle was garbage collected and that has not been used for
- *   [Settings.orphanIdleMillis]. The latter rule bounds, by age, the obsolete versions that a changing graph without
- *   stamp and without handle equality leaves behind (each change creates a new entry: nothing links the new content
- *   to the old entry); until then they count towards [maxEntries] and are the first to be evicted.
+ * - **Stamped graphs** ([VersionedRdfGraph]): O(1) while the caller's stamp matches; on stamp change, reads once and
+ *   compares content digest (keeping the state on unrelated repository writes).
+ * - **Unstamped graphs**: reads once per [use] block and hashes every triple, unless [Settings.assumeImmutable] is set
+ *   (or validations are grouped inside one [use] block via `validateAll`).
+ * - **Handle vs. content identity**: handle equality applies only to [VersionedRdfGraph], [HandleEqualGraph], or
+ *   `com.geoknoesis.kastor.rdf.*` graphs overriding `equals`/`hashCode`; all others match by instance or content.
+ *   Graph `equals`/`hashCode` and reads never run while a cache lock is held.
+ * - **Transactions & single-flight**: transaction-private stamps ([TransactionScopedGraph] or
+ *   [Settings.transactionPrivate]) never pollute shared entries. Stamped reloads are single-flight per stamp, bounded
+ *   by [Settings.loadWaitMillis].
+ * - **Bounds**: at most [maxEntries] cached generations plus [Settings.maxTemporaryStates] temporary entries; idle
+ *   entries (preferring GC'd handles, then LRU) are evicted outside the lock, and orphaned entries are swept on access.
  *
  * @param S the cached state.
  * @param maxEntries maximum number of cached states (at least 1).
- * @param exclusive true when a state supports one user at a time: the [use] block then runs under the entry lock and
- *   a rebuild may update the previous state in place. With false, blocks of the same graph run concurrently, a
- *   rebuild always creates a new state. A replaced state is released after its last reader leaves [use]. Active
- *   readers may therefore retain older generations in addition to the cached and temporary entry limits.
- * @param load builds the state for a snapshot of a graph's triples; `previous` is the state to update in place
- *   (only when [exclusive]) or null. Must leave `previous` usable when it throws. Never called concurrently for one
- *   entry; it must not read the data graph.
+ * @param exclusive true when a state supports one user at a time (runs [use] under entry lock and allows in-place
+ *   updates); false for concurrent readers with generational release.
+ * @param load builds the state for a snapshot of a graph's triples; must not read the data graph.
  * @param release releases a state.
  * @param owner name used in error messages.
  * @param settings optional behaviour, see [Settings].
- * @param native optional loader for graphs that are snapshotted in their provider's own representation.
+ * @param native optional loader for graphs snapshotted in their provider's own representation.
  */
 @KastorGenInternalApi
-class GraphStateCache<S : Any>(
-    val maxEntries: Int,
+public class GraphStateCache<S : Any>(
+    public val maxEntries: Int,
     private val exclusive: Boolean,
     private val load: (triples: List<RdfTriple>, previous: S?) -> S,
     private val release: (S) -> Unit,
@@ -136,7 +51,7 @@ class GraphStateCache<S : Any>(
 ) : AutoCloseable {
 
     /** A cache with the given [Settings] and no native loader. */
-    constructor(
+    public constructor(
         maxEntries: Int,
         exclusive: Boolean,
         load: (triples: List<RdfTriple>, previous: S?) -> S,
@@ -145,37 +60,17 @@ class GraphStateCache<S : Any>(
         settings: Settings = Settings(),
     ) : this(maxEntries, exclusive, load, release, owner, settings, null)
 
-    /**
-     * Optional behaviour of a [GraphStateCache].
-     *
-     * @param assumeImmutable the caller guarantees that graphs without a modification stamp do not change while the
-     *   cache lives: a graph found again by its handle (same instance or equal handle) is not read again. Changes of
-     *   such a graph are **not detected**. Graphs with a stamp are still checked (that is O(1)).
-     * @param maxTemporaryStates maximum number of temporary states in use at a time when every cached entry is in
-     *   use; null (the default) means [GraphStateCache.maxEntries].
-     * @param temporaryWaitMillis with `overflowWaitMillis = null`: how long a call waits for a free state when the
-     *   cache is saturated before it fails with [GraphStateCacheSaturatedException]; 0 fails at once.
-     * @param orphanIdleMillis idle time after which an entry identified by content only, whose handle was garbage
-     *   collected, is released.
-     * @param overflowWaitMillis how long a call waits for a free state when the cache is saturated before it builds
-     *   a private state beyond the limit (0: at once); null never builds one (see [temporaryWaitMillis]).
-     * @param loadWaitMillis how long a call waits for the load that another caller is running for the same graph and
-     *   the same stamp before it reads the graph itself.
-     * @param transactionPrivate tells whether the stamp that a graph returns to the calling thread right now is
-     *   private to its open transaction, for providers whose graphs cannot implement [TransactionScopedGraph]; null
-     *   (the default) asks the graph when it implements that interface. Must be cheap and must not block.
-     * @param probe observer of the cache's events, for tests and diagnostics.
-     */
+    /** Optional behaviour of a [GraphStateCache]. */
     @KastorGenInternalApi
-    class Settings @JvmOverloads constructor(
-        val assumeImmutable: Boolean = false,
-        val maxTemporaryStates: Int? = null,
-        val temporaryWaitMillis: Long = DEFAULT_TEMPORARY_WAIT_MILLIS,
-        val orphanIdleMillis: Long = DEFAULT_ORPHAN_IDLE_MILLIS,
-        val overflowWaitMillis: Long? = DEFAULT_OVERFLOW_WAIT_MILLIS,
-        val loadWaitMillis: Long = DEFAULT_LOAD_WAIT_MILLIS,
-        val transactionPrivate: ((VersionedRdfGraph) -> Boolean)? = null,
-        val probe: Probe? = null,
+    public class Settings @JvmOverloads public constructor(
+        public val assumeImmutable: Boolean = false,
+        public val maxTemporaryStates: Int? = null,
+        public val temporaryWaitMillis: Long = DEFAULT_TEMPORARY_WAIT_MILLIS,
+        public val orphanIdleMillis: Long = DEFAULT_ORPHAN_IDLE_MILLIS,
+        public val overflowWaitMillis: Long? = DEFAULT_OVERFLOW_WAIT_MILLIS,
+        public val loadWaitMillis: Long = DEFAULT_LOAD_WAIT_MILLIS,
+        public val transactionPrivate: ((VersionedRdfGraph) -> Boolean)? = null,
+        public val probe: Probe? = null,
     ) {
         init {
             require(maxTemporaryStates == null || maxTemporaryStates >= 0) { "maxTemporaryStates must not be negative, got $maxTemporaryStates" }
@@ -185,104 +80,61 @@ class GraphStateCache<S : Any>(
             require(loadWaitMillis >= 0) { "loadWaitMillis must not be negative, got $loadWaitMillis" }
         }
 
-        companion object {
-            const val DEFAULT_TEMPORARY_WAIT_MILLIS: Long = 10_000
-            const val DEFAULT_ORPHAN_IDLE_MILLIS: Long = 60_000
-            const val DEFAULT_OVERFLOW_WAIT_MILLIS: Long = 250
-            const val DEFAULT_LOAD_WAIT_MILLIS: Long = 2_000
+        @KastorGenInternalApi
+        public companion object {
+            public const val DEFAULT_TEMPORARY_WAIT_MILLIS: Long = 10_000
+            public const val DEFAULT_ORPHAN_IDLE_MILLIS: Long = 60_000
+            public const val DEFAULT_OVERFLOW_WAIT_MILLIS: Long = 250
+            public const val DEFAULT_LOAD_WAIT_MILLIS: Long = 2_000
         }
     }
 
     /** What a [Probe] is told. */
     @KastorGenInternalApi
-    enum class Event {
-        /** The content of a graph is about to be read (`getTriples()` or a native snapshot). */
+    public enum class Event {
         GRAPH_READ,
-
-        /** A content digest was computed. */
         DIGEST,
-
-        /** A state was built (including rebuilds). */
         LOAD,
-
-        /** A reload found the content unchanged: the state was kept and the new stamp recorded. */
         STAMP_REFRESH,
-
-        /** A call is served by a temporary state (within [Settings.maxTemporaryStates]). */
         TEMPORARY,
-
-        /** A call is served by a private state beyond the limit of temporary states. */
         OVERFLOW,
-
-        /** A call is about to wait for the load that another caller is running. */
         LOAD_WAIT,
-
-        /** A call is about to wait for a free state. Delivered while a cache lock is held. */
         SLOT_WAIT,
     }
 
-    /**
-     * Observer of the events of a cache. It is called on the thread of the [use] call, for [Event.LOAD],
-     * [Event.STAMP_REFRESH] and [Event.SLOT_WAIT] while a lock of the cache is held: it must not call the cache, and
-     * should only block for [Event.GRAPH_READ] and [Event.LOAD_WAIT] (tests do, to order threads without polling).
-     */
+    /** Observer of cache events, for tests and diagnostics. */
     @KastorGenInternalApi
-    fun interface Probe {
-        fun on(event: Event)
+    public fun interface Probe {
+        public fun on(event: Event)
     }
 
-    /**
-     * Loads graphs from a snapshot in their provider's own representation, for graphs whose content cannot (or need
-     * not) go through Kastor's term model - for example the graphs of a store that holds statements Kastor rejects.
-     */
+    /** Loads graphs from a snapshot in their provider's own representation. */
     @KastorGenInternalApi
-    interface NativeLoader<S : Any> {
-        /**
-         * A snapshot of the content of [graph] that the calling thread reads now, or null when the graph is to be
-         * read with `getTriples()`. Called while no lock of the cache is held.
-         */
-        fun snapshot(graph: RdfGraph): Any?
-
-        /**
-         * One string per triple of [snapshot], such that two snapshots have the same content exactly when they yield
-         * the same strings (in any order). Used to find out whether a reload changed anything.
-         */
-        fun encode(snapshot: Any): Iterable<String>
-
-        /** Builds the state for [snapshot]; see the `load` parameter of [GraphStateCache]. */
-        fun load(snapshot: Any, previous: S?): S
+    public interface NativeLoader<S : Any> {
+        public fun snapshot(graph: RdfGraph): Any?
+        public fun encode(snapshot: Any): Iterable<String>
+        public fun load(snapshot: Any, previous: S?): S
     }
 
     init {
         require(maxEntries >= 1) { "maxEntries must be at least 1, got $maxEntries" }
     }
 
-    private val maxTemporaries = settings.maxTemporaryStates ?: maxEntries
-    private val orphanIdleNanos = TimeUnit.MILLISECONDS.toNanos(settings.orphanIdleMillis)
-
-    /**
-     * Guards [entries], [closed], [useCounter], [temporariesInUse] and the fields of entries other than `loaded`. No
-     * code of a graph (`equals`, `hashCode`, reads) runs while it is held.
-     */
+    private val maxTemporaries: Int = settings.maxTemporaryStates ?: maxEntries
+    private val orphanIdleNanos: Long = TimeUnit.MILLISECONDS.toNanos(settings.orphanIdleMillis)
     private val lock = ReentrantLock()
-
-    /** Signalled when an entry becomes idle (evictable), a temporary state is released, or the cache is closed. */
     private val stateFreed = lock.newCondition()
-    private val entries = ArrayList<Entry<S>>()
+    private val entries = ArrayList<CacheEntry<S>>()
     private var closed = false
     private var useCounter = 0L
     private var temporariesInUse = 0
-
-    private val digester = GraphDigester()
     private val counts = AtomicIntegerArray(Event.entries.size)
+    private val io = GraphSnapshotIO(load, native, ::signal)
 
     /** Test hook: clock of the idle time of orphaned entries (nanoseconds). */
     @Volatile internal var clock: () -> Long = System::nanoTime
 
-    /**
-     * Test hook: the reference kept to a handle (`equal` handles are softly referenced so that they survive minor
-     * collections, the others weakly). A cleared reference is how the cache learns that a handle was collected.
-     */
+    /** Test hook: the reference kept to a handle. */
     @Volatile internal var referenceFactory: (graph: RdfGraph, equal: Boolean) -> Reference<RdfGraph> =
         { graph, equal -> if (equal) SoftReference(graph) else WeakReference(graph) }
 
@@ -304,14 +156,14 @@ class GraphStateCache<S : Any>(
     internal val temporaryCount: Int get() = count(Event.TEMPORARY)
 
     /** Number of cached states. */
-    val size: Int
+    public val size: Int
         get() {
-            val dead = ArrayList<Entry<S>>()
+            val dead = ArrayList<CacheEntry<S>>()
             val count = locked {
-                sweep(dead)
+                GraphStateCacheEntries.sweepOrphaned(entries, orphanIdleNanos, clock, dead)
                 entries.size
             }
-            releaseAll(dead, rethrow = false)
+            GraphStateCacheEntries.releaseAll(dead, rethrow = false, release = release, logFailure = ::logReleaseFailure)
             return count
         }
 
@@ -324,89 +176,10 @@ class GraphStateCache<S : Any>(
         }
     }
 
-    /**
-     * What a state was built from: the content [digest], and for a stamped graph the modification [stamps] that are
-     * known to identify that content (the newest last; a few are kept, because the stamp of a store moves when any
-     * of its graphs changes and threads read it at different times).
-     */
-    private class Loaded<S : Any>(val state: CachedGraphState<S>, val stamps: LongArray?, val digest: GraphDigest) {
-        fun isFor(stamp: Long?, digest: GraphDigest?, byContent: Boolean): Boolean =
-            if (stamp != null && !byContent) stamps != null && stamp in stamps else this.digest == digest
-
-        fun alsoFor(stamp: Long): Loaded<S> {
-            val known = stamps ?: LongArray(0)
-            val kept = if (known.size >= MAX_STAMPS) known.copyOfRange(known.size - MAX_STAMPS + 1, known.size) else known
-            return Loaded(state, kept + stamp, digest)
-        }
-    }
-
-    /** A handle an entry is found by. */
-    private class HandleRef(val reference: Reference<RdfGraph>, val equal: Boolean, val hash: Int)
-
-    /** A load of a stamped graph that a caller is running; the callers with the same [stamp] wait for [done]. */
-    private class Flight(val stamp: Long) {
-        val done = CountDownLatch(1)
-    }
-
-    private class Entry<S : Any>(val temporary: Boolean, val counted: Boolean) {
-        // Guarded by the cache lock.
-
-        /** The handles this entry is found by; more than one only under [Settings.assumeImmutable]. */
-        var handles: List<HandleRef> = emptyList()
-
-        /** Whether the graph has a modification stamp (the entry is then found by handle only). */
-        var stamped = false
-        var lastUsed = 0L
-        var lastUsedNanos = 0L
-        var users = 0
-        var retired = false
-        var flight: Flight? = null
-
-        /** Written under this entry's monitor; read without it for the content lookup and the staleness peek. */
-        @Volatile var loaded: Loaded<S>? = null
-
-        fun hasLiveHandle(): Boolean = handles.any { it.reference.get() != null }
-    }
-
-    /** The content of a graph as read by one caller: the triples, or a provider-native snapshot. */
-    private class Snapshot(val triples: List<RdfTriple>?, val native: Any?)
-
-    private fun read(data: RdfGraph): Snapshot {
-        signal(Event.GRAPH_READ)
-        val own = native?.snapshot(data)
-        return if (own != null) Snapshot(null, own) else Snapshot(data.getTriples(), null)
-    }
-
-    private fun digestOf(snapshot: Snapshot): GraphDigest {
-        val digest = if (snapshot.triples != null) {
-            digester.digest(snapshot.triples)
-        } else {
-            digester.digestEncoded(checkNotNull(native).encode(checkNotNull(snapshot.native)))
-        }
-        signal(Event.DIGEST)
-        return digest
-    }
-
-    private fun build(snapshot: Snapshot, previous: S?): S =
-        if (snapshot.triples != null) {
-            load(snapshot.triples, previous)
-        } else {
-            checkNotNull(native).load(checkNotNull(snapshot.native), previous)
-        }
-
-    private fun isTransactionPrivate(graph: VersionedRdfGraph): Boolean {
-        val custom = settings.transactionPrivate
-        return if (custom != null) custom(graph) else graph is TransactionScopedGraph && graph.isStampTransactionPrivate
-    }
-
-    /**
-     * The answer of the provider's predicate. A predicate that throws says nothing about the store (it is not a stamp
-     * read), so the cached state is kept; the stamp is then treated as private, which never serves or stores a state
-     * for content that may be uncommitted.
-     */
     private fun transactionPrivate(graph: VersionedRdfGraph): Boolean =
         try {
-            isTransactionPrivate(graph)
+            val custom = settings.transactionPrivate
+            if (custom != null) custom(graph) else graph is TransactionScopedGraph && graph.isStampTransactionPrivate
         } catch (e: Exception) {
             System.getLogger(GraphStateCache::class.java.name)
                 .log(System.Logger.Level.WARNING, "The transaction-private predicate failed; treating the stamp as private", e)
@@ -414,126 +187,76 @@ class GraphStateCache<S : Any>(
         }
 
     /**
-     * Runs [block] with the state of [data], building it first when [data] is new or changed. The state must not be
-     * used after [block] returns. A graph without a modification stamp is read once per call (see the class
-     * documentation): do all the work that needs one content version of the graph inside one block.
+     * Runs [block] with the state of [data], building it first when [data] is new or changed.
      *
      * @throws IllegalStateException when the cache is closed
-     * @throws GraphStateCacheSaturatedException when the limit is strict ([Settings.overflowWaitMillis] is null) and
-     *   every cached and temporary state stayed in use for [Settings.temporaryWaitMillis]
-     * @throws GraphStateCacheInterruptedException when the calling thread is interrupted while it waits for another
-     *   caller; its interrupt status is set again
+     * @throws GraphStateCacheSaturatedException when strict saturation timeout expires
+     * @throws GraphStateCacheInterruptedException when interrupted while waiting
      */
-    fun <R> use(data: RdfGraph, block: (S) -> R): R {
-        // 1. Read the graph (and run its hashCode) while holding no lock of this cache, on the calling thread: the
-        //    stamp identifies what this thread reads.
+    public fun <R> use(data: RdfGraph, block: (S) -> R): R {
         val handleEqual = HandleEquality.of(data)
         val hash = if (handleEqual) data.hashCode() else 0
-        var stamp: Long? = null
-        var ownTransaction = false
-        if (data is VersionedRdfGraph) {
-            try {
-                stamp = data.modificationStamp
-            } catch (failure: Exception) {
-                // The store is gone for good (a closed repository): its copy must not stay until it is evicted.
-                try {
-                    pin(data, handleEqual, hash, null, Mode.DISCARD)
-                } catch (secondary: Exception) {
-                    failure.addSuppressed(secondary)
-                }
-                throw failure
-            }
-            ownTransaction = transactionPrivate(data)
-        }
-        var snapshot: Snapshot? = null
+        val (stamp, ownTransaction) = readStampAndScope(data, handleEqual, hash)
+        var snapshot: GraphSnapshot? = null
         var digest: GraphDigest? = null
         var trusted = false
-        var pinned: Entry<S>? = null
-        var flight: Flight? = null
+        var pinned: CacheEntry<S>? = null
+        var flight: LoadFlight? = null
         try {
-            // 2. Pin the entry: an entry in use is never released or handed to another graph.
             if (ownTransaction) {
-                // Uncommitted content of this thread's transaction: use the cached state when this graph's content
-                // is the committed one, and never leave a state of that content in the cache.
-                snapshot = read(data)
-                digest = digestOf(snapshot)
-                val committed = pin(data, handleEqual, hash, null, Mode.LOADED)
+                snapshot = io.read(data)
+                digest = io.digestOf(snapshot)
+                val committed = pin(data, handleEqual, hash, null, PinMode.LOADED)
                 if (committed != null) {
                     if (committed.loaded?.digest == digest) pinned = committed else unpin(committed)
                 }
-                if (pinned == null) pinned = pin(data, handleEqual, hash, null, Mode.DETACHED)
+                if (pinned == null) pinned = pin(data, handleEqual, hash, null, PinMode.DETACHED)
             } else {
                 if (stamp == null && settings.assumeImmutable) {
-                    pinned = pin(data, handleEqual, hash, null, Mode.LOADED)
+                    pinned = pin(data, handleEqual, hash, null, PinMode.LOADED)
                     trusted = pinned != null
                 }
                 if (pinned == null) {
                     if (stamp == null) {
-                        snapshot = read(data)
-                        digest = digestOf(snapshot)
+                        snapshot = io.read(data)
+                        digest = io.digestOf(snapshot)
                     }
-                    pinned = pin(data, handleEqual, hash, digest, Mode.SHARED)
+                    pinned = pin(data, handleEqual, hash, digest, PinMode.SHARED)
                 }
             }
             var solo = false
             while (true) {
-                val entry: Entry<S> = pinned ?: error("no entry was pinned")
-                // 3. A stale entry needs a snapshot, which is also taken without holding a lock - by one caller: the
-                //    others that read the same stamp wait for it.
+                val entry: CacheEntry<S> = pinned ?: error("no entry was pinned")
                 val peek = entry.loaded
                 if (snapshot == null && (peek == null || !(trusted || peek.isFor(stamp, digest, ownTransaction)))) {
                     if (stamp != null && !solo && !entry.temporary) {
                         val ownStamp: Long = stamp
                         val inFlight = locked {
-                            entry.flight ?: Flight(ownStamp).also {
+                            entry.flight ?: LoadFlight(ownStamp).also {
                                 entry.flight = it
                                 flight = it
                             }
                         }
                         if (inFlight !== flight) {
                             if (inFlight.stamp == ownStamp && awaitFlight(inFlight)) continue
-                            // A load for other content, or one that takes too long: read the graph in this call.
                             solo = true
                         }
                     }
-                    snapshot = read(data)
-                    digest = digestOf(snapshot)
+                    snapshot = io.read(data)
+                    digest = io.digestOf(snapshot)
                     trusted = false
                 }
-                if (exclusive) {
-                    synchronized(entry) {
-                        val state = try {
-                            ensure(entry, stamp, digest, snapshot, trusted, ownTransaction)
-                        } finally {
-                            flight?.let { endFlight(entry, it) }
-                            flight = null
-                        }
-                        if (state != null) return block(state.value)
-                    }
-                } else {
-                    val state = try {
-                        synchronized(entry) {
-                            ensure(entry, stamp, digest, snapshot, trusted, ownTransaction)?.also { it.retain() }
-                        }
-                    } finally {
-                        flight?.let { endFlight(entry, it) }
-                        flight = null
-                    }
-                    if (state != null) {
-                        try {
-                            return block(state.value)
-                        } finally {
-                            state.relinquish()?.let(::releaseQuietly)
-                        }
-                    }
+                val result = runWithEntry(entry, stamp, digest, snapshot, trusted, ownTransaction, flight, block)
+                flight = null
+                if (result.executed) {
+                    @Suppress("UNCHECKED_CAST")
+                    return result.value as R
                 }
                 if (ownTransaction && !entry.temporary) {
-                    // The committed state was replaced since the peek: a transaction never loads into a shared entry.
                     pinned = null
                     unpin(entry)
-                    pinned = pin(data, handleEqual, hash, null, Mode.DETACHED)
+                    pinned = pin(data, handleEqual, hash, null, PinMode.DETACHED)
                 }
-                // Otherwise another caller rebuilt the entry for a different stamp since the peek: retry.
             }
         } finally {
             pinned?.let { entry ->
@@ -543,8 +266,61 @@ class GraphStateCache<S : Any>(
         }
     }
 
-    /** Waits for [flight]; false when the wait timed out (the caller then reads the graph itself). */
-    private fun awaitFlight(flight: Flight): Boolean {
+    private fun readStampAndScope(data: RdfGraph, handleEqual: Boolean, hash: Int): Pair<Long?, Boolean> {
+        if (data !is VersionedRdfGraph) return null to false
+        val stamp =
+            try {
+                data.modificationStamp
+            } catch (failure: Exception) {
+                try {
+                    pin(data, handleEqual, hash, null, PinMode.DISCARD)
+                } catch (secondary: Exception) {
+                    failure.addSuppressed(secondary)
+                }
+                throw failure
+            }
+        return stamp to transactionPrivate(data)
+    }
+
+    private fun <R> runWithEntry(
+        entry: CacheEntry<S>,
+        stamp: Long?,
+        digest: GraphDigest?,
+        snapshot: GraphSnapshot?,
+        trusted: Boolean,
+        ownTransaction: Boolean,
+        flight: LoadFlight?,
+        block: (S) -> R,
+    ): RunOutcome {
+        if (exclusive) {
+            synchronized(entry) {
+                val state =
+                    try {
+                        ensure(entry, stamp, digest, snapshot, trusted, ownTransaction)
+                    } finally {
+                        flight?.let { endFlight(entry, it) }
+                    }
+                if (state != null) return RunOutcome(true, block(state.value))
+            }
+            return RunOutcome(false, null)
+        }
+        val state =
+            try {
+                synchronized(entry) {
+                    ensure(entry, stamp, digest, snapshot, trusted, ownTransaction)?.also { it.retain() }
+                }
+            } finally {
+                flight?.let { endFlight(entry, it) }
+            }
+        if (state == null) return RunOutcome(false, null)
+        return try {
+            RunOutcome(true, block(state.value))
+        } finally {
+            state.relinquish()?.let { GraphStateCacheEntries.releaseQuietly(it, release, ::logReleaseFailure) }
+        }
+    }
+
+    private fun awaitFlight(flight: LoadFlight): Boolean {
         signal(Event.LOAD_WAIT)
         try {
             return flight.done.await(settings.loadWaitMillis, TimeUnit.MILLISECONDS)
@@ -553,7 +329,7 @@ class GraphStateCache<S : Any>(
         }
     }
 
-    private fun endFlight(entry: Entry<S>, flight: Flight) {
+    private fun endFlight(entry: CacheEntry<S>, flight: LoadFlight) {
         locked {
             if (entry.flight === flight) entry.flight = null
         }
@@ -565,15 +341,11 @@ class GraphStateCache<S : Any>(
         return GraphStateCacheInterruptedException("$owner: interrupted while waiting for $what", cause)
     }
 
-    /**
-     * The current state of [entry], (re)built from [snapshot] when stale; null when stale and there is no snapshot,
-     * or when the caller reads transaction-private content ([byContent]) that must not go into a shared entry.
-     */
     private fun ensure(
-        entry: Entry<S>,
+        entry: CacheEntry<S>,
         stamp: Long?,
         digest: GraphDigest?,
-        snapshot: Snapshot?,
+        snapshot: GraphSnapshot?,
         trusted: Boolean,
         byContent: Boolean,
     ): CachedGraphState<S>? {
@@ -582,142 +354,63 @@ class GraphStateCache<S : Any>(
         if (snapshot == null || digest == null) return null
         if (byContent && !entry.temporary) return null
         if (current != null && stamp != null && current.stamps != null && current.digest == digest) {
-            // The stamp moved, the content of this graph did not (another graph of the store was written, or this
-            // thread's transaction wrote elsewhere): keep the state and remember that this stamp denotes it too.
             entry.loaded = current.alsoFor(stamp)
             signal(Event.STAMP_REFRESH)
             return current.state
         }
         val previous = if (exclusive) current?.state?.value else null
-        val state = build(snapshot, previous)
+        val state = io.build(snapshot, previous)
         val generation = if (current?.state?.value === state) current.state else CachedGraphState(state)
-        entry.loaded = Loaded(generation, if (stamp != null && !byContent) longArrayOf(stamp) else null, digest)
+        entry.loaded = LoadedState(generation, if (stamp != null && !byContent) longArrayOf(stamp) else null, digest)
         signal(Event.LOAD)
-        if (current != null && current.state !== generation) current.state.retire()?.let(::releaseQuietly)
+        if (current != null && current.state !== generation) {
+            current.state.retire()?.let { GraphStateCacheEntries.releaseQuietly(it, release, ::logReleaseFailure) }
+        }
         return generation
     }
 
-    private enum class Mode {
-        /** The entry of the graph: found by handle, then by content, else a new, a temporary or a private one. */
-        SHARED,
-
-        /** The entry found by handle, and only when it holds a state; nothing is created. */
-        LOADED,
-
-        /** A private, temporary state for a transaction; waits up to `temporaryWaitMillis` only without overflow. */
-        DETACHED,
-
-        /** Removes the entry found by handle (its state is released once nobody uses it); nothing is pinned. */
-        DISCARD,
-    }
-
     /** Pins the entry of [data] according to [mode]; null when [mode] found (or wanted) none. */
-    private fun pin(data: RdfGraph, handleEqual: Boolean, hash: Int, digest: GraphDigest?, mode: Mode): Entry<S>? {
-        // The entry whose handle was found equal to [data] (outside the lock), and that handle.
-        var verified: Entry<S>? = null
+    private fun pin(data: RdfGraph, handleEqual: Boolean, hash: Int, digest: GraphDigest?, mode: PinMode): CacheEntry<S>? {
+        var verified: CacheEntry<S>? = null
         var verifiedRef: HandleRef? = null
-        // Entries whose handles were compared with [data] and are not equal.
-        var rejected: HashSet<Entry<S>>? = null
+        var rejected: HashSet<CacheEntry<S>>? = null
         var deadline = Long.MIN_VALUE
         while (true) {
-            val evicted = ArrayList<Entry<S>>()
-            var candidates: List<Triple<Entry<S>, HandleRef, RdfGraph>>? = null
-            var pinned: Entry<S>? = null
+            val evicted = ArrayList<CacheEntry<S>>()
+            var candidates: List<Triple<CacheEntry<S>, HandleRef, RdfGraph>>? = null
+            var pinned: CacheEntry<S>? = null
             var miss = false
             var event: Event? = null
             lock.lock()
             try {
                 check(!closed) { "$owner has been closed" }
-                sweep(evicted)
-                var found: Entry<S>? = null
-                if (mode != Mode.DETACHED) {
+                GraphStateCacheEntries.sweepOrphaned(entries, orphanIdleNanos, clock, evicted)
+                var found: CacheEntry<S>? = null
+                if (mode != PinMode.DETACHED) {
                     found = entries.firstOrNull { e -> e.handles.any { it.reference.get() === data } }
                     if (found == null) found = verified?.takeIf { !it.retired }
                     if (found == null && handleEqual) {
-                        // Equal handles are compared outside the lock; an entry is created only once every entry that
-                        // could be equal was examined, so two equal handles never get two entries.
-                        candidates = handleCandidates(data, hash, rejected).takeIf { it.isNotEmpty() }
+                        candidates = GraphStateCacheEntries.handleCandidates(entries, data, hash, rejected).takeIf { it.isNotEmpty() }
                     }
                 }
                 if (candidates == null) {
-                    val byHandle = found != null
-                    var created = false
-                    when (mode) {
-                        Mode.DISCARD -> {
-                            if (found != null) {
-                                entries.remove(found)
-                                found.retired = true
-                                if (found.users == 0) evicted += found
-                                found = null
-                            }
-                            miss = true
-                        }
-                        Mode.LOADED -> {
-                            if (found?.loaded == null) {
-                                found = null
-                                miss = true
-                            }
-                        }
-                        Mode.SHARED, Mode.DETACHED -> {
-                            // A state built for the same content is current whichever handle it was built for.
-                            if (found == null && digest != null) {
-                                found = entries.firstOrNull { !it.stamped && it.loaded?.digest == digest }
-                            }
-                            if (found == null && mode == Mode.SHARED) {
-                                if (entries.size >= maxEntries) {
-                                    val idle = entries.filter { it.users == 0 }
-                                    // Prefer an entry no handle refers to any more, then the least recently used one.
-                                    val victim = idle.filter { !it.hasLiveHandle() }.minByOrNull { it.lastUsed }
-                                        ?: idle.minByOrNull { it.lastUsed }
-                                    if (victim != null) {
-                                        entries.remove(victim)
-                                        victim.retired = true
-                                        evicted += victim
-                                    }
-                                }
-                                if (entries.size < maxEntries) {
-                                    found = Entry<S>(temporary = false, counted = false).also { entries += it }
-                                    created = true
-                                }
-                            }
-                            if (found == null) {
-                                val overflowWait = settings.overflowWaitMillis
-                                if (temporariesInUse < maxTemporaries) {
-                                    // Every entry is in use: validate in a private store rather than wait for one.
-                                    temporariesInUse++
-                                    event = Event.TEMPORARY
-                                    found = Entry(temporary = true, counted = true)
-                                } else if (mode == Mode.DETACHED && overflowWait != null) {
-                                    // Inside a transaction the caller holds its store's lock: never make it wait.
-                                    event = Event.OVERFLOW
-                                    found = Entry(temporary = true, counted = false)
-                                } else {
-                                    // Saturated: wait (bounded) for an entry to become idle or a temporary state to
-                                    // be released; then build a private state beyond the limit, or fail.
-                                    val now = System.nanoTime()
-                                    if (deadline == Long.MIN_VALUE) {
-                                        deadline = now + TimeUnit.MILLISECONDS.toNanos(overflowWait ?: settings.temporaryWaitMillis)
-                                    }
-                                    val remaining = deadline - now
-                                    if (remaining > 0) {
-                                        signal(Event.SLOT_WAIT)
-                                        try {
-                                            stateFreed.awaitNanos(remaining)
-                                        } catch (e: InterruptedException) {
-                                            throw interrupted("a free state", e)
-                                        }
-                                    } else if (overflowWait != null) {
-                                        event = Event.OVERFLOW
-                                        found = Entry(temporary = true, counted = false)
-                                    } else {
-                                        throw GraphStateCacheSaturatedException(saturatedMessage())
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    val outcome = resolveUnderLock(found, digest, mode, deadline, evicted)
+                    found = outcome.entry
+                    miss = outcome.miss
+                    event = outcome.event
+                    deadline = outcome.deadline
                     if (found != null) {
-                        rememberHandle(found, data, handleEqual, hash, created, byHandle, verifiedRef)
+                        GraphStateCacheEntries.rememberHandle(
+                            entry = found,
+                            data = data,
+                            handleEqual = handleEqual,
+                            hash = hash,
+                            created = outcome.created,
+                            byHandle = outcome.byHandle,
+                            verifiedRef = verifiedRef,
+                            assumeImmutable = settings.assumeImmutable,
+                            referenceFactory = referenceFactory,
+                        )
                         found.lastUsed = ++useCounter
                         found.lastUsedNanos = clock()
                         found.users++
@@ -726,8 +419,7 @@ class GraphStateCache<S : Any>(
                 }
             } finally {
                 lock.unlock()
-                // Outside the lock; nobody uses an evicted entry, so this never waits for a validation.
-                releaseAll(evicted, rethrow = false)
+                GraphStateCacheEntries.releaseAll(evicted, rethrow = false, release = release, logFailure = ::logReleaseFailure)
             }
             event?.let(::signal)
             if (pinned != null) return pinned
@@ -738,156 +430,133 @@ class GraphStateCache<S : Any>(
                     verified = match.first
                     verifiedRef = match.second
                 } else {
-                    val set = rejected ?: HashSet<Entry<S>>().also { rejected = it }
+                    val set = rejected ?: HashSet<CacheEntry<S>>().also { rejected = it }
                     list.forEach { set += it.first }
                 }
             }
         }
     }
 
-    /** Candidate collection holds the cache lock; actual handle equality is checked after unlocking. */
-    private fun handleCandidates(
-        data: RdfGraph,
-        hash: Int,
-        rejected: Set<Entry<S>>?,
-    ): List<Triple<Entry<S>, HandleRef, RdfGraph>> {
-        val candidates = ArrayList<Triple<Entry<S>, HandleRef, RdfGraph>>()
-        for (entry in entries) {
-            if (rejected?.contains(entry) == true) continue
-            for (ref in entry.handles) {
-                if (!ref.equal || ref.hash != hash) continue
-                val handle = ref.reference.get() ?: continue
-                if (handle.javaClass === data.javaClass) candidates += Triple(entry, ref, handle)
+    private fun resolveUnderLock(
+        initial: CacheEntry<S>?,
+        digest: GraphDigest?,
+        mode: PinMode,
+        initialDeadline: Long,
+        evicted: MutableList<CacheEntry<S>>,
+    ): PinOutcome<S> {
+        var found = initial
+        val byHandle = found != null
+        var created = false
+        var miss = false
+        var event: Event? = null
+        var deadline = initialDeadline
+        when (mode) {
+            PinMode.DISCARD -> {
+                if (found != null) {
+                    entries.remove(found)
+                    found.retired = true
+                    if (found.users == 0) evicted += found
+                    found = null
+                }
+                miss = true
+            }
+            PinMode.LOADED -> {
+                if (found?.loaded == null) {
+                    found = null
+                    miss = true
+                }
+            }
+            PinMode.SHARED, PinMode.DETACHED -> {
+                if (found == null && digest != null) {
+                    found = entries.firstOrNull { !it.stamped && it.loaded?.digest == digest }
+                }
+                if (found == null && mode == PinMode.SHARED) {
+                    if (entries.size >= maxEntries) {
+                        val victim = GraphStateCacheEntries.selectEvictionVictim(entries)
+                        if (victim != null) {
+                            entries.remove(victim)
+                            victim.retired = true
+                            evicted += victim
+                        }
+                    }
+                    if (entries.size < maxEntries) {
+                        found = CacheEntry<S>(temporary = false, counted = false).also { entries += it }
+                        created = true
+                    }
+                }
+                if (found == null) {
+                    val temp = acquireTemporaryOrWait(mode, deadline)
+                    found = temp.first
+                    event = temp.second
+                    deadline = temp.third
+                }
             }
         }
-        return candidates
+        return PinOutcome(found, created, byHandle, miss, event, deadline)
     }
 
-    /** Refreshes handle metadata while the cache lock is held; never calls graph equality or reads graph content. */
-    private fun rememberHandle(
-        entry: Entry<S>,
-        data: RdfGraph,
-        handleEqual: Boolean,
-        hash: Int,
-        created: Boolean,
-        byHandle: Boolean,
-        verifiedRef: HandleRef?,
-    ) {
-        if (entry.temporary || entry.handles.any { it.reference.get() === data }) return
-        val live = entry.handles.filter { it.reference.get() != null }
-        if (!created && live.isNotEmpty() && !byHandle && !settings.assumeImmutable) return
-        val fresh = HandleRef(referenceFactory(data, handleEqual), handleEqual, hash)
-        if (created || live.isEmpty()) {
-            entry.handles = listOf(fresh)
-            if (created) entry.stamped = data is VersionedRdfGraph
-        } else if (byHandle) {
-            // Replace the equal handle that was compared with the most recently used one.
-            entry.handles = (live.filter { it !== verifiedRef } + fresh).takeLast(MAX_HANDLES)
-        } else if (settings.assumeImmutable) {
-            // An immutable graph found by content may be found by this handle without another graph read.
-            entry.handles = (live + fresh).takeLast(MAX_HANDLES)
+    private fun acquireTemporaryOrWait(mode: PinMode, currentDeadline: Long): Triple<CacheEntry<S>?, Event?, Long> {
+        val overflowWait = settings.overflowWaitMillis
+        if (temporariesInUse < maxTemporaries) {
+            temporariesInUse++
+            return Triple(CacheEntry(temporary = true, counted = true), Event.TEMPORARY, currentDeadline)
         }
+        if (mode == PinMode.DETACHED && overflowWait != null) {
+            return Triple(CacheEntry(temporary = true, counted = false), Event.OVERFLOW, currentDeadline)
+        }
+        val now = System.nanoTime()
+        val deadline =
+            if (currentDeadline == Long.MIN_VALUE) {
+                now + TimeUnit.MILLISECONDS.toNanos(overflowWait ?: settings.temporaryWaitMillis)
+            } else {
+                currentDeadline
+            }
+        val remaining = deadline - now
+        if (remaining > 0) {
+            signal(Event.SLOT_WAIT)
+            try {
+                stateFreed.awaitNanos(remaining)
+            } catch (e: InterruptedException) {
+                throw interrupted("a free state", e)
+            }
+            return Triple(null, null, deadline)
+        }
+        if (overflowWait != null) {
+            return Triple(CacheEntry(temporary = true, counted = false), Event.OVERFLOW, deadline)
+        }
+        throw GraphStateCacheSaturatedException(
+            io.saturatedMessage(owner, maxEntries, maxTemporaries, settings.temporaryWaitMillis),
+        )
     }
 
-    private fun saturatedMessage(): String =
-        "$owner is saturated: all $maxEntries cached states and all $maxTemporaries temporary states are in use and " +
-            "none became free within ${settings.temporaryWaitMillis} ms. More than ${maxEntries + maxTemporaries} " +
-            "distinct graphs are being used at the same time: raise the cache size (maxCachedGraphs), or reduce the " +
-            "number of concurrent callers"
-
-    private fun unpin(entry: Entry<S>) {
+    private fun unpin(entry: CacheEntry<S>) {
         val holdsTemporarySlot = entry.temporary && entry.counted
-        val release = locked {
+        val shouldRelease = locked {
             entry.users--
             val idle = entry.users == 0
-            // A temporary state frees its slot only after it is released (below), so a waiter never builds its
-            // replacement while this state is still alive.
             if (idle && !holdsTemporarySlot) stateFreed.signalAll()
             idle && (entry.retired || entry.temporary)
         }
         try {
-            if (release) releaseAll(listOf(entry), rethrow = false)
+            if (shouldRelease) {
+                GraphStateCacheEntries.releaseAll(listOf(entry), rethrow = false, release = release, logFailure = ::logReleaseFailure)
+            }
         } finally {
-            if (holdsTemporarySlot && release) locked {
-                temporariesInUse--
-                stateFreed.signalAll()
-            }
-        }
-    }
-
-    /**
-     * Removes the entries that can no longer be found by their handle (see "Bound" in the class documentation) and
-     * adds those that can be released now to [released]; entries in use are released by their last user. Holds [lock].
-     */
-    private fun sweep(released: MutableList<Entry<S>>) {
-        var now = 0L
-        var timed = false
-        val iterator = entries.iterator()
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (entry.handles.isEmpty() || entry.hasLiveHandle()) continue
-            // In use: the handle its caller holds may no longer be the one tracked (a newer equal handle replaced it),
-            // so "no live handle" proves nothing. Retiring it would stop it counting against the bounds and have the
-            // next equal handle rebuild the state; a later sweep drops it once it is idle.
-            if (entry.users > 0) continue
-            // Found by handle only: no later call can hit it (an equal handle reloads; that reference is soft, so
-            // it is cleared under memory pressure, which is when a copy of a store should go).
-            var drop = entry.stamped || entry.handles.any { it.equal } || entry.loaded == null
-            if (!drop) {
-                // Identified by content: a fresh handle with the same content still hits it, so it is kept for a
-                // while; an obsolete version of a changing graph is never hit again and expires.
-                if (!timed) {
-                    now = clock()
-                    timed = true
-                }
-                drop = now - entry.lastUsedNanos >= orphanIdleNanos
-            }
-            if (drop) {
-                iterator.remove()
-                entry.retired = true
-                released += entry
-            }
-        }
-    }
-
-    /** Releases the states of [released] entries; every entry is attempted even when a release throws. */
-    private fun releaseAll(released: List<Entry<S>>, rethrow: Boolean) {
-        var failure: Throwable? = null
-        for (entry in released) {
-            val state = synchronized(entry) { entry.loaded.also { entry.loaded = null } }?.state?.retire() ?: continue
-            try {
-                release(state)
-            } catch (e: Throwable) {
-                if (rethrow) {
-                    failure?.addSuppressed(e) ?: run { failure = e }
-                } else {
-                    logReleaseFailure(e)
+            if (holdsTemporarySlot && shouldRelease) {
+                locked {
+                    temporariesInUse--
+                    stateFreed.signalAll()
                 }
             }
-        }
-        failure?.let { throw it }
-    }
-
-    private fun releaseQuietly(state: S) {
-        try {
-            release(state)
-        } catch (e: Throwable) {
-            logReleaseFailure(e)
         }
     }
 
     private fun logReleaseFailure(e: Throwable) {
-        // A failure to release an evicted state must not fail the validation of another graph.
         System.getLogger(GraphStateCache::class.java.name)
             .log(System.Logger.Level.WARNING, "Failed to release a cached validation state", e)
     }
 
-    /**
-     * Releases every cached state. States in use are released when their last [use] block ends; this call does not
-     * wait for them. A failing release does not prevent the other releases; the first failure is thrown afterwards
-     * with the others suppressed. Further [use] calls (and calls waiting for a free state) throw
-     * [IllegalStateException].
-     */
+    /** Releases every cached state; further [use] calls throw [IllegalStateException]. */
     override fun close() {
         val idle = locked {
             closed = true
@@ -897,46 +566,29 @@ class GraphStateCache<S : Any>(
             stateFreed.signalAll()
             all.filter { it.users == 0 }
         }
-        releaseAll(idle, rethrow = true)
+        GraphStateCacheEntries.releaseAll(idle, rethrow = true, release = release, logFailure = ::logReleaseFailure)
     }
 
-    companion object {
-        /** How many stamps are remembered for one state, and how many handles for one entry. */
-        private const val MAX_STAMPS = 4
-        private const val MAX_HANDLES = 8
-
-        private val reportedSettings = ConcurrentHashMap.newKeySet<String>()
-
+    @KastorGenInternalApi
+    public companion object {
         /** Test hook: receives the warnings of [configuredMaxEntries] instead of the logger. */
-        @Volatile internal var warningSink: ((String) -> Unit)? = null
+        internal var warningSink: ((String) -> Unit)?
+            get() = GraphStateCacheSettingsParser.warningSink
+            set(value) {
+                GraphStateCacheSettingsParser.warningSink = value
+            }
 
         /** Test hook: forgets which invalid settings were already reported. */
         internal fun resetReportedSettings() {
-            reportedSettings.clear()
+            GraphStateCacheSettingsParser.resetReportedSettings()
         }
 
         /**
-         * The cache size configured with the system property [property]: a positive integer. When the property is
-         * not set, [default] is used. Any other value (`0`, `abc`, ...) is **not** silently ignored: it is reported
-         * with one WARN entry on the `System.Logger` named after this class (once per property and value) and
-         * [default] is used.
+         * The cache size configured with the system property [property]: a positive integer, else logs once and uses
+         * [default].
          */
         @JvmStatic
-        fun configuredMaxEntries(property: String, default: Int): Int {
-            val raw = System.getProperty(property) ?: return default
-            val value = raw.trim().toIntOrNull()
-            if (value != null && value >= 1) return value
-            if (reportedSettings.add("$property=$raw")) {
-                val message =
-                    "Ignoring the system property $property=\"$raw\": it must be a positive integer. Using the default, $default."
-                val sink = warningSink
-                if (sink != null) {
-                    sink(message)
-                } else {
-                    System.getLogger(GraphStateCache::class.java.name).log(System.Logger.Level.WARNING, message)
-                }
-            }
-            return default
-        }
+        public fun configuredMaxEntries(property: String, default: Int): Int =
+            GraphStateCacheSettingsParser.configuredMaxEntries(property, default, GraphStateCache::class.java.name)
     }
 }

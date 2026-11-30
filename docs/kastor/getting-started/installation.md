@@ -2,7 +2,7 @@
 
 {% include version-banner.md %}
 
-> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or include the Kastor checkout as a Gradle composite build (`includeBuild("../kastor")`). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
+> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
 
 This guide will walk you through installing and setting up Kastor RDF in your Kotlin project.
 
@@ -22,7 +22,7 @@ Before installing Kastor RDF, ensure you have:
 
 ### Required Software
 
-- **Kotlin 2.4.20+** (Kastor is compiled with Kotlin 2.4.20; older compilers cannot read its metadata) - [Download from kotlinlang.org](https://kotlinlang.org/docs/command-line.html)
+- **Kotlin 2.4 or newer**. The build and examples use Kotlin 2.4.21. [Download Kotlin](https://kotlinlang.org/docs/command-line.html).
 - **Java 21+** - [Download from oracle.com](https://www.oracle.com/java/technologies/downloads/) or [OpenJDK](https://adoptium.net/)
 - **Build System** - Gradle (recommended) or Maven
 
@@ -44,35 +44,81 @@ java -version
 gradle --version
 ```
 
+## Consume the development source
+
+The examples use the source version in `gradle.properties`. For Maven-local
+consumption, run `./gradlew publishToMavenLocal` in the matching Kastor checkout
+and include `mavenLocal()` in the consumer's repositories. Maven Central alone
+cannot resolve the unpublished snapshot.
+
+For a composite build, put the following in the consumer's `settings.gradle.kts`
+and adjust `../kastor` to the checkout location. Explicit substitution is needed
+because Maven artifact IDs differ from Gradle project names. This minimal mapping
+covers core and both local store adapters; add mappings for other modules using
+the [repository architecture](../concepts/architecture.md).
+
+<!-- doc-example: source-consumer-settings -->
+```kotlin
+pluginManagement {
+    repositories { gradlePluginPortal(); mavenCentral() }
+}
+rootProject.name = "kastor-doc-consumer"
+includeBuild("../kastor") {
+    dependencySubstitution {
+        substitute(module("com.geoknoesis.kastor:rdf-core")).using(project(":rdf:core"))
+        substitute(module("com.geoknoesis.kastor:rdf-sparql-contract")).using(project(":rdf:sparql-contract"))
+        substitute(module("com.geoknoesis.kastor:rdf-jena")).using(project(":rdf:jena"))
+        substitute(module("com.geoknoesis.kastor:rdf-rdf4j")).using(project(":rdf:rdf4j"))
+    }
+}
+```
+
+Use this with the consumer build and application in the
+[complete quickstart](quick-start.md). Do not rely on a bare `includeBuild`
+to substitute every renamed artifact automatically.
+
 ## 🚀 Quick Installation
 
-### 1. Add Dependencies
+### 1. Add Dependencies (Recommended: `kastor-bom`)
 
-Add the following to your `build.gradle.kts`:
+Add the `kastor-bom` platform to your `build.gradle.kts` so all 22 Apache-2.0 Kastor libraries share one pinned version:
 
 ```kotlin
 plugins {
-    kotlin("jvm") version "2.4.20"
+    kotlin("jvm") version "2.4.21"
 }
 
 dependencies {
-    // Core API (pulls rdf-sparql-contract for SparqlSelectQuery / UpdateQuery markers)
-    implementation("com.geoknoesis.kastor:rdf-core:0.3.0-SNAPSHOT")
-    
-    // Choose your backend (or both)
-    implementation("com.geoknoesis.kastor:rdf-jena:0.3.0-SNAPSHOT")    // Apache Jena backend
-    implementation("com.geoknoesis.kastor:rdf-rdf4j:0.3.0-SNAPSHOT")   // Eclipse RDF4J backend
+    // Align all Apache-2.0 Kastor library artifacts to one version
+    implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
+
+    // Core API (includes SparqlSelectQuery / UpdateQuery markers)
+    implementation("com.geoknoesis.kastor:rdf-core")
+
+    // Choose your backend (at least one for SPARQL and parsing/serialization)
+    implementation("com.geoknoesis.kastor:rdf-jena")    // Apache Jena 6.2.0 backend
+    implementation("com.geoknoesis.kastor:rdf-rdf4j")   // Eclipse RDF4J 5.3.2 backend
 
     // Optional: Kotlin SPARQL query DSL — omit if you only pass string SPARQL
-    // implementation("com.geoknoesis.kastor:rdf-sparql-lang:0.3.0-SNAPSHOT")
+    // implementation("com.geoknoesis.kastor:rdf-sparql-lang")
     // Optional: Kotlin SHACL shapes DSL (shacl {}) — pulls rdf-sparql-lang transitively
-    // implementation("com.geoknoesis.kastor:rdf-shacl-dsl:0.3.0-SNAPSHOT")
+    // implementation("com.geoknoesis.kastor:rdf-shacl-dsl")
+    // Optional: Native SHACL 1.2 validator & reasoning facade
+    // implementation("com.geoknoesis.kastor:rdf-shacl-validation")
+    // implementation("com.geoknoesis.kastor:rdf-reasoning")
+    // implementation("com.geoknoesis.kastor:rdf-jena-reasoning")
+    // implementation("com.geoknoesis.kastor:rdf-rdf4j-reasoning")
 }
 
 repositories {
-    mavenCentral()
+    mavenLocal()   // matching 0.3.0-SNAPSHOT artifacts installed from source
+    mavenCentral() // published releases via Maven Central Portal (https://central.sonatype.com/)
 }
 ```
+
+> **Modules excluded from `kastor-bom`:**
+> - **Build-time artifacts:** declare the KSP code generator explicitly with `ksp("com.geoknoesis.kastor:kastor-gen-processor:0.3.0-SNAPSHOT")` and apply the Gradle plugin via `plugins { id("com.geoknoesis.kastor.gen") version "0.3.0-SNAPSHOT" }` (resolved from the [Gradle Plugin Portal](https://plugins.gradle.org/) for releases, or `mavenLocal()` for local snapshots).
+> - **Optional LGPL-carrying reasoner:** `com.geoknoesis.kastor:rdf-reasoning-hermit:0.3.0-SNAPSHOT` is intentionally excluded from `kastor-bom` because its runtime dependencies carry LGPL-3.0 / LGPL-2.1(+) terms (see `META-INF/LGPL-DEPENDENCIES-NOTICE`). Add it only with an explicit version when you opt into OWL 2 DL reasoning with HermiT.
 
 ### 2. Import the API
 
@@ -92,6 +138,8 @@ fun main() {
 }
 ```
 
+<a id="-build-system-setup"></a>
+
 ## 🏗️ Build System Setup
 
 ### Gradle (Recommended)
@@ -101,7 +149,7 @@ fun main() {
 ```kotlin
 // build.gradle.kts
 plugins {
-    kotlin("jvm") version "2.4.20"
+    kotlin("jvm") version "2.4.21"
     application
 }
 
@@ -109,6 +157,7 @@ group = "com.example"
 version = "1.0.0"
 
 repositories {
+    mavenLocal() // matching snapshots installed from source
     mavenCentral()
 }
 
@@ -120,7 +169,7 @@ dependencies {
     implementation("com.geoknoesis.kastor:rdf-jena:0.3.0-SNAPSHOT")
     implementation("com.geoknoesis.kastor:rdf-rdf4j:0.3.0-SNAPSHOT")
 
-    // SPARQL query DSL — uncomment if you use select {} / com.geoknoesis.kastor.rdf.sparql.*
+    // SPARQL query DSL — uncomment if you use select {} / com.geoknoesis.kastor.rdf.sparql.lang.*
     // implementation("com.geoknoesis.kastor:rdf-sparql-lang:0.3.0-SNAPSHOT")
     // SHACL shapes DSL (shacl {}, Rdf.shacl) — pulls rdf-sparql-lang transitively
     // implementation("com.geoknoesis.kastor:rdf-shacl-dsl:0.3.0-SNAPSHOT")
@@ -143,39 +192,40 @@ tasks.test {
 ```kotlin
 // build.gradle.kts
 plugins {
-    kotlin("jvm") version "2.4.20"
+    kotlin("jvm") version "2.4.21"
     application
-    kotlin("plugin.serialization") version "2.4.20"
+    kotlin("plugin.serialization") version "2.4.21"
 }
 
 group = "com.example"
 version = "1.0.0"
 
 repositories {
-    mavenCentral()
-    // Add if using snapshot versions
-    maven { url = uri("https://s01.oss.sonatype.org/content/repositories/snapshots") }
+    mavenLocal()   // matching snapshots installed from source
+    mavenCentral() // published releases via Maven Central Portal (https://central.sonatype.com/)
 }
 
 dependencies {
-    // Core API
-    implementation("com.geoknoesis.kastor:rdf-core:0.3.0-SNAPSHOT")
-    
-    // Backends
-    implementation("com.geoknoesis.kastor:rdf-jena:0.3.0-SNAPSHOT")
-    implementation("com.geoknoesis.kastor:rdf-rdf4j:0.3.0-SNAPSHOT")
+    // Align all Apache-2.0 Kastor modules
+    implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
 
-    // implementation("com.geoknoesis.kastor:rdf-sparql-lang:0.3.0-SNAPSHOT")
-    // implementation("com.geoknoesis.kastor:rdf-shacl-dsl:0.3.0-SNAPSHOT")
+    // Core API
+    implementation("com.geoknoesis.kastor:rdf-core")
+
+    // Backends
+    implementation("com.geoknoesis.kastor:rdf-jena")
+    implementation("com.geoknoesis.kastor:rdf-rdf4j")
+
+    // implementation("com.geoknoesis.kastor:rdf-sparql-lang")
+    // implementation("com.geoknoesis.kastor:rdf-shacl-dsl")
 
     // Additional dependencies
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0")
-    
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.12.0")
+
     // Testing
     testImplementation(kotlin("test"))
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-    testImplementation("io.mockk:mockk:1.13.0")
 }
 
 application {
@@ -199,9 +249,40 @@ java {
 }
 ```
 
+#### Kastor Gen Gradle Plugin (`com.geoknoesis.kastor.gen`)
+
+For ontology-driven code generation, resolve the Gradle plugin from the [Gradle Plugin Portal](https://plugins.gradle.org/) (plus `mavenLocal()` while testing local `0.3.0-SNAPSHOT` builds):
+
+```kotlin
+// settings.gradle.kts
+pluginManagement {
+    repositories {
+        mavenLocal() // only needed for local 0.3.0-SNAPSHOT builds
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+```
+
+```kotlin
+// build.gradle.kts
+plugins {
+    kotlin("jvm") version "2.4.21"
+    id("com.google.devtools.ksp") version "2.3.13"
+    id("com.geoknoesis.kastor.gen") version "0.3.0-SNAPSHOT"
+}
+
+dependencies {
+    implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
+    implementation("com.geoknoesis.kastor:rdf-core")
+    implementation("com.geoknoesis.kastor:kastor-gen-runtime")
+    ksp("com.geoknoesis.kastor:kastor-gen-processor:0.3.0-SNAPSHOT")
+}
+```
+
 ### Maven
 
-#### Basic Setup
+#### Basic Setup (Using `kastor-bom`)
 
 ```xml
 <!-- pom.xml -->
@@ -219,32 +300,41 @@ java {
     <properties>
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
-        <kotlin.version>2.4.20</kotlin.version>
+        <kotlin.version>2.4.21</kotlin.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.geoknoesis.kastor</groupId>
+                <artifactId>kastor-bom</artifactId>
+                <version>0.3.0-SNAPSHOT</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Core API -->
         <dependency>
             <groupId>com.geoknoesis.kastor</groupId>
             <artifactId>rdf-core</artifactId>
-            <version>0.3.0-SNAPSHOT</version>
         </dependency>
-        
+
         <!-- Jena Backend -->
         <dependency>
             <groupId>com.geoknoesis.kastor</groupId>
             <artifactId>rdf-jena</artifactId>
-            <version>0.3.0-SNAPSHOT</version>
         </dependency>
-        
+
         <!-- RDF4J Backend -->
         <dependency>
             <groupId>com.geoknoesis.kastor</groupId>
             <artifactId>rdf-rdf4j</artifactId>
-            <version>0.3.0-SNAPSHOT</version>
         </dependency>
-        
+
         <!-- Testing -->
         <dependency>
             <groupId>org.jetbrains.kotlin</groupId>
@@ -569,15 +659,16 @@ fun performanceTest() {
 ```kotlin
 // Check repositories
 repositories {
-    mavenCentral()
-    // Add if needed
-    maven { url = uri("https://s01.oss.sonatype.org/content/repositories/snapshots") }
+    mavenLocal()   // matching 0.3.0-SNAPSHOT artifacts installed from source via ./gradlew publishToMavenLocal
+    mavenCentral() // published releases via Maven Central Portal (https://central.sonatype.com/)
+    // Maven Central Portal snapshots endpoint (if needed for other snapshot dependencies):
+    // maven { url = uri("https://central.sonatype.com/repository/maven-snapshots/") }
 }
 
-// Check version compatibility
+// Prefer kastor-bom to keep all Apache-2.0 Kastor modules on one version
 dependencies {
-    implementation("com.geoknoesis.kastor:rdf-core:0.3.0-SNAPSHOT")
-    // Ensure all modules use same version
+    implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
+    implementation("com.geoknoesis.kastor:rdf-core")
 }
 ```
 
@@ -589,12 +680,12 @@ dependencies {
 ```kotlin
 // Use consistent Kotlin version
 plugins {
-    kotlin("jvm") version "2.4.20"
+    kotlin("jvm") version "2.4.21"
 }
 
 dependencies {
     // Ensure all Kotlin dependencies use same version
-    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.20")
+    implementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.21")
 }
 ```
 
@@ -611,7 +702,11 @@ java {
     }
 }
 
-// Or in Maven
+```
+
+Or in Maven:
+
+```xml
 <properties>
     <maven.compiler.source>21</maven.compiler.source>
     <maven.compiler.target>21</maven.compiler.target>
@@ -651,10 +746,12 @@ If you encounter issues:
 
 After successful installation:
 
-1. **[Quick Start Guide](quick-start.md)** - Get up and running
-2. **[RDF Fundamentals](../concepts/rdf-fundamentals.md)** - Learn RDF basics
-3. **[Examples](../examples/README.md)** - Explore code examples
-4. **[Compact DSL Guide](../api/compact-dsl-guide.md)** - DSL reference
+1. **[Quick Start Guide](quick-start.md)** - Get up and running in Kotlin
+2. **[Java 21 Quick Start](java-quickstart.md)** - Pure Java 21 usage with `RdfJava`
+3. **[Spring Boot 3 Quick Start](spring-boot-quickstart.md)** - Wiring `RdfRepository`, REST content negotiation, and transactions in Spring Boot
+4. **[RDF Fundamentals](../concepts/rdf-fundamentals.md)** - Learn RDF basics
+5. **[Examples](../examples/README.md)** - Explore code examples
+6. **[Compact DSL Guide](../api/compact-dsl-guide.md)** - DSL reference
 
 ## 🤝 Need Help?
 

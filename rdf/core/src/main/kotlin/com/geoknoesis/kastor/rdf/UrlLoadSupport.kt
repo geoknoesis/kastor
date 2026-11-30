@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import java.io.InputStream
@@ -7,12 +8,12 @@ import java.io.InputStream
  * [UrlLoadOptions] (schemes, address policy checked before every connection and redirect, size and time caps).
  */
 @InternalKastorApi
-object UrlLoadSupport {
+public object UrlLoadSupport {
     /**
      * Opens [url] under [options] and runs [read] on its body, with the final URL (after redirects) and the declared
      * content type (null when there is none). The body is closed afterwards.
      */
-    fun <T> read(url: String, options: UrlLoadOptions, read: (body: InputStream, finalUrl: String, contentType: String?) -> T): T {
+    public fun <T> read(url: String, options: UrlLoadOptions, read: (body: InputStream, finalUrl: String, contentType: String?) -> T): T {
         val body = openRdfUrlStream(url, null, options)
         return body.read { read(it, body.baseIri, body.connection.contentType) }
     }

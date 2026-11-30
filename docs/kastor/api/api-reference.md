@@ -2,12 +2,14 @@
 
 Complete reference documentation for the Kastor RDF API.
 
+> **Hosted KDoc API Reference:** Browse the generated multi-module Dokka reference for every published Kastor module at **[https://geoknoesis.github.io/kastor/api/](https://geoknoesis.github.io/kastor/api/)**.
+
 **Terms:** Shared vocabulary (**repository**, **graph**, **literal**, **provider**, …) lives in the [**Glossary**](../concepts/glossary.md). For how reference pages relate to tutorials and how-tos, see [**How documentation fits together**](../getting-started/documentation-guide.md).
 
 ## 📋 Table of Contents
 
 - [Core Interfaces](#-core-interfaces)
-- [Data Classes](#-data-classes)
+- [Value & Configuration Types](#-value--configuration-types)
 - [Factory Methods](#-factory-methods)
 - [DSL Classes](#-dsl-classes)
 - [DSL Functions](#-dsl-functions)
@@ -15,7 +17,7 @@ Complete reference documentation for the Kastor RDF API.
 - [Exception Classes](#-exception-classes)
 - [Configuration](#-configuration)
 - [Query Results](#-query-results)
-- [Performance](#-performance)
+- [Performance](../guides/performance.md)
 
 ## 🎯 Core Interfaces
 
@@ -98,7 +100,7 @@ interface RdfProvider {
 }
 ```
 
-## 📊 Data Classes
+## 📊 Value & Configuration Types
 
 ### RdfTriple
 
@@ -117,7 +119,7 @@ data class RdfTriple(
 Configuration for RDF repositories.
 
 ```kotlin
-data class RdfConfig(
+class RdfConfig(
     val providerId: String? = null,
     val variantId: String? = null,
     val options: Map<String, String> = emptyMap(),
@@ -130,7 +132,7 @@ data class RdfConfig(
 A provider variant, listed by `RdfProvider.variants()`. Pass `id` as `variantId`.
 
 ```kotlin
-data class RdfVariant(
+class RdfVariant(
     val id: String,
     val description: String = "",
     val defaultOptions: Map<String, String> = emptyMap()
@@ -350,7 +352,7 @@ fun RdfRepository.getTriples(): List<RdfTriple>
 All RDF exceptions extend the sealed `RdfException` (package `com.geoknoesis.kastor.rdf`), which carries an `errorCode: RdfErrorCode` and an optional `context` map.
 
 ```kotlin
-sealed class RdfException(message: String, val errorCode: RdfErrorCode = RdfErrorCode.UNKNOWN_ERROR, cause: Throwable? = null) : Exception(message, cause)
+sealed class RdfException(message: String, val errorCode: RdfErrorCode = RdfErrorCode.UNKNOWN_ERROR, cause: Throwable? = null) : RuntimeException(message, cause)
 
 class RdfQueryException(
     message: String,
@@ -380,7 +382,7 @@ open class RdfExtensionException(
 ) : RdfException(message, errorCode, cause)
 ```
 
-`rdf-holon`'s `HolonException` extends `RdfExtensionException`, so `catch (e: RdfException)` also catches holon failures.
+`HolonException` (`rdf-holon`), `ShaclValidationException` (`rdf-shacl-validation`), and `ReasoningException` (`rdf-reasoning`) all extend `RdfExtensionException`, so `catch (e: RdfException)` also catches extension-module failures.
 
 URL loading fails with `IOException`s, not `RdfException`s, when the input cannot be obtained:
 
@@ -421,6 +423,8 @@ Terms are Kotlin value classes
 (`Iri`, `BlankNode`), and functions that take them as parameters have mangled JVM names, so they are not callable from
 Java; use the functions that take `RdfResource`, `RdfTerm` or `String`.
 
+<a id="-configuration"></a>
+
 ## ⚙️ Configuration
 
 ### Supported Repository Types
@@ -429,26 +433,26 @@ Java; use the functions that take `RdfResource`, `RdfTerm` or `String`.
 
 ```kotlin
 // In-memory repository
-providerId = "jena", variantId = "memory"
+providerId = "jena"; variantId = "memory"
 
 // TDB2 persistent repository
-providerId = "jena", variantId = "tdb2"
+providerId = "jena"; variantId = "tdb2"
 
 // In-memory with inference
-providerId = "jena", variantId = "memory-inference"
+providerId = "jena"; variantId = "memory-inference"
 ```
 
 #### RDF4J Backend
 
 ```kotlin
 // In-memory repository
-providerId = "rdf4j", variantId = "memory"
+providerId = "rdf4j"; variantId = "memory"
 
 // Native persistent repository
-providerId = "rdf4j", variantId = "native"
+providerId = "rdf4j"; variantId = "native"
 
 // SPARQL endpoint
-providerId = "sparql", variantId = "sparql"
+providerId = "sparql"; variantId = "sparql"
 ```
 
 ### Configuration Parameters
@@ -551,7 +555,9 @@ sealed interface Literal : RdfTerm {
 
 ### Literal Factory Functions
 
-```kotlin
+API signatures (not an executable block):
+
+```text
 fun string(value: String): Literal
 fun lang(value: String, lang: String): Literal                       // tag validated and lower-cased
 fun lang(value: String, lang: String, direction: Direction): Literal
@@ -616,7 +622,7 @@ val repo = Rdf.repository(registry) {
 
 ### Exception Hierarchy
 
-```kotlin
+```text
 RdfException (sealed base)
 ├── RdfQueryException
 ├── RdfTransactionException
@@ -628,7 +634,7 @@ RdfException (sealed base)
 ├── RdfFederationException
 ├── RdfInferenceException
 ├── RdfConfigurationException
-└── RdfExtensionException (open: HolonException, ...)
+└── RdfExtensionException (open: HolonException, ShaclValidationException, ReasoningException, ...)
 ```
 
 ### Best Practices

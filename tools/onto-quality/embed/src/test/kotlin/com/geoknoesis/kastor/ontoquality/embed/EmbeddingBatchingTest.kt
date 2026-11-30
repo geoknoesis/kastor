@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import org.junit.jupiter.api.Test
@@ -99,5 +100,26 @@ class EmbeddingBatchingTest {
         assertFailsWith<IllegalArgumentException> { EmbeddingBatching.pool(longArrayOf(1, 3, 2), data, mask, 2, 3, 2) }
         assertFailsWith<IllegalArgumentException> { EmbeddingBatching.pool(longArrayOf(2, 3), data, mask, 2, 3, 2) }
         assertFailsWith<IllegalArgumentException> { EmbeddingBatching.pool(longArrayOf(12), data, mask, 2, 3, 2) }
+    }
+
+    @Test
+    fun `zero and non-finite pooled vectors are rejected instead of producing norm-0 embeddings`() {
+        val zeros = FloatBuffer.wrap(floatArrayOf(0f, 0f))
+        assertFailsWith<IllegalArgumentException> {
+            EmbeddingBatching.pool(longArrayOf(1, 2), zeros, arrayOf(longArrayOf(1)), 1, 1, 2)
+        }
+        val nan = FloatBuffer.wrap(floatArrayOf(Float.NaN, 1f))
+        assertFailsWith<IllegalArgumentException> {
+            EmbeddingBatching.pool(longArrayOf(1, 2), nan, arrayOf(longArrayOf(1)), 1, 1, 2)
+        }
+        val inf = FloatBuffer.wrap(floatArrayOf(Float.POSITIVE_INFINITY, 0f))
+        assertFailsWith<IllegalArgumentException> {
+            EmbeddingBatching.pool(longArrayOf(1, 2), inf, arrayOf(longArrayOf(1)), 1, 1, 2)
+        }
+        // Zero attention mask produces a zero pooled vector and must also be rejected.
+        val maskedOut = FloatBuffer.wrap(floatArrayOf(1f, 2f))
+        assertFailsWith<IllegalArgumentException> {
+            EmbeddingBatching.pool(longArrayOf(1, 1, 2), maskedOut, arrayOf(longArrayOf(0)), 1, 1, 2)
+        }
     }
 }

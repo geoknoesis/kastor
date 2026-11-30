@@ -1,0 +1,77 @@
+Kastor
+Copyright (c) 2025-2026 Geoknoesis
+
+This product includes software developed by Geoknoesis (https://github.com/geoknoesis/kastor),
+licensed under the Apache License, Version 2.0.
+
+================================================================================
+Third-Party Notices and Optional Runtime Dependencies
+================================================================================
+
+1. Google RE2/J (com.google.re2j:re2j)
+   License: BSD-3-Clause (https://github.com/google/re2j/blob/master/LICENSE)
+   Used by :rdf:sparql-contract for linear-time regular expression evaluation.
+
+2. Eclipse RDF4J (org.eclipse.rdf4j:rdf4j-*)
+   License: Eclipse Distribution License v1.0 (BSD-3-Clause)
+   Used by optional RDF4J provider modules (:rdf:rdf4j, :rdf:rdf4j-reasoning,
+   :kastor-gen:validation-rdf4j).
+
+3. Eclipse Collections (org.eclipse.collections:eclipse-collections*)
+   License: Dual-licensed under Eclipse Public License v1.0 (EPL-1.0) OR
+   Eclipse Distribution License v1.0 (EDL-1.0 / BSD-3-Clause).
+   Kastor elects the Eclipse Distribution License v1.0 (BSD-3-Clause) terms.
+   Used transitively by optional RDF4J provider modules.
+
+4. Jakarta JSON Processing (org.glassfish:jakarta.json:2.0.1,
+   jakarta.json:jakarta.json-api:2.0.1)
+   License: Dual-licensed under Eclipse Public License v2.0 (EPL-2.0) OR
+   GNU General Public License v2.0 with Classpath Exception.
+   Kastor elects the Eclipse Public License v2.0 (EPL-2.0) terms.
+   Used by JSON-LD processors in RDF provider modules.
+
+5. ONNX Runtime (com.microsoft.onnxruntime:onnxruntime)
+   Copyright (c) Microsoft Corporation.
+   License: MIT (https://github.com/microsoft/onnxruntime/blob/main/LICENSE)
+   Used by :tools:onto-quality-embed. Note: the published ONNX Runtime artifact
+   bundles prebuilt native binaries for Linux, macOS, and Windows (x64/ARM64).
+
+6. Protocol Buffers for Java (com.google.protobuf:protobuf-java)
+   License: BSD-3-Clause (https://github.com/protocolbuffers/protobuf/blob/main/LICENSE)
+   Used transitively by Apache Jena provider modules.
+
+7. JSON-LD Java (com.github.jsonld-java:jsonld-java)
+   License: BSD-3-Clause (https://github.com/jsonld-java/jsonld-java/blob/master/LICENCE)
+   Used transitively by optional RDF provider modules.
+
+8. BSD-2-Clause Transitive Dependencies (dk.brics.automaton:automaton,
+   org.codehaus.woodstox:stax2-api)
+   License: BSD-2-Clause. Upstream POM metadata may abbreviate these entries as
+   "BSD" or "The BSD License"; both libraries are distributed under BSD-2-Clause
+   terms when pulled transitively by RDF/XML or regex tooling.
+
+9. Java Native Access (net.java.dev.jna:jna)
+   License: Dual-licensed under Apache License 2.0 OR LGPL-2.1-or-later.
+   Kastor elects the Apache License 2.0 terms. JNA is no longer used by
+   :tools:onto-quality-embed (DJL was replaced with a pure-JVM WordPiece
+   tokenizer); this Apache-2.0 election applies if JNA is present transitively
+   in CLI or native toolchains.
+
+10. W3C SHACL-for-SHACL Graph (rdf/holon/src/main/resources/.../shacl-shacl.ttl)
+    Copyright (c) 2017 W3C (MIT, ERCIM, Keio, Beihang).
+    Distributed under the W3C Software and Document License (2015).
+    See rdf/holon/NOTICE and META-INF/W3C-SHACL-NOTICE in the :rdf:holon
+    (com.geoknoesis.kastor:rdf-holon) JAR for the full W3C notice text.
+
+11. Optional LGPL-Carrying Provider (:rdf:reasoning-hermit — excluded from kastor-bom)
+    The optional module com.geoknoesis.kastor:rdf-reasoning-hermit depends at runtime on:
+    - HermiT OWL Reasoner (net.sourceforge.owlapi:org.semanticweb.hermit) — LGPL-3.0
+    - GNU Trove (net.sf.trove4j:trove4j) — LGPL-2.1
+    - GNU Getopt (gnu.getopt:java-getopt) — LGPL-2.1+
+    - OWL API (net.sourceforge.owlapi:owlapi-*) — Dual LGPL-3.0 OR Apache-2.0
+    This module is NOT included in kastor-bom and is NOT a runtime dependency of any
+    other published Kastor module (including :tools:onto-quality*). Consumers who opt in
+    explicitly by adding com.geoknoesis.kastor:rdf-reasoning-hermit to their runtime
+    classpath are responsible for complying with the applicable LGPL terms.
+    See rdf/reasoning/hermit/NOTICE and META-INF/LGPL-DEPENDENCIES-NOTICE in the
+    :rdf:reasoning-hermit (com.geoknoesis.kastor:rdf-reasoning-hermit) JAR.

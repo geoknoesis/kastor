@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 /**
@@ -11,101 +12,101 @@ package com.geoknoesis.kastor.rdf.shacl
  * [ValidationConfig.dataset] (`validationDataset`, `auxiliaryGraphs`, `shapesGraphNamedGraph`, `discoverShapesGraphFromData`)
  * so `sh:shapesGraph` and optional named-graph shapes resolve consistently with native validation.
  */
-object ShaclValidation {
-    
+public object ShaclValidation {
+
     /**
      * Create a validator with the given configuration.
      */
     @JvmStatic
-    fun validator(config: ValidationConfig): ShaclValidator {
+    public fun validator(config: ValidationConfig): ShaclValidator {
         return ValidatorRegistry.createValidator(config)
     }
-    
+
     /**
      * Create a validator for a specific validation profile.
      */
     @JvmStatic
-    fun validator(profile: ValidationProfile): ShaclValidator {
+    public fun validator(profile: ValidationProfile): ShaclValidator {
         return ValidatorRegistry.createValidator(profile)
     }
-    
+
     /**
      * Create a default validator.
      */
     @JvmStatic
-    fun validator(): ShaclValidator {
+    public fun validator(): ShaclValidator {
         return ValidatorRegistry.createValidator(ValidationConfig.default())
     }
-    
+
     /**
      * Create a strict validator.
      */
     @JvmStatic
-    fun strictValidator(): ShaclValidator {
+    public fun strictValidator(): ShaclValidator {
         return ValidatorRegistry.createValidator(ValidationConfig.strict())
     }
-    
+
     /**
      * Create a validator optimized for large graphs.
      */
     @JvmStatic
-    fun largeGraphValidator(): ShaclValidator {
+    public fun largeGraphValidator(): ShaclValidator {
         return ValidatorRegistry.createValidator(ValidationConfig.forLargeGraphs())
     }
-    
+
     /**
      * Create a validator optimized for fast validation.
      */
     @JvmStatic
-    fun fastValidator(): ShaclValidator {
+    public fun fastValidator(): ShaclValidator {
         return ValidatorRegistry.createValidator(ValidationConfig.forFastValidation())
     }
-    
+
     /**
      * Create a validator for memory-constrained environments.
      */
     @JvmStatic
-    fun memoryConstrainedValidator(): ShaclValidator {
+    public fun memoryConstrainedValidator(): ShaclValidator {
         return ValidatorRegistry.createValidator(ValidationConfig.forMemoryConstrained())
     }
-    
+
     /**
      * Get all available validator providers.
      */
     @JvmStatic
-    fun validatorProviders(): List<ShaclValidatorProvider> {
+    public fun validatorProviders(): List<ShaclValidatorProvider> {
         return ValidatorRegistry.getProviders()
     }
-    
+
     /**
      * Get supported validation profiles.
      */
     @JvmStatic
-    fun supportedProfiles(): List<ValidationProfile> {
+    public fun supportedProfiles(): List<ValidationProfile> {
         return ValidatorRegistry.getSupportedProfiles()
     }
-    
+
     /**
      * Check if a validation profile is supported.
      */
     @JvmStatic
-    fun isSupported(profile: ValidationProfile): Boolean {
+    public fun isSupported(profile: ValidationProfile): Boolean {
         return ValidatorRegistry.isSupported(profile)
     }
-    
+
     /**
      * Get the best validator provider for a profile.
      */
     @JvmStatic
-    fun getBestProvider(profile: ValidationProfile): ShaclValidatorProvider? {
+    public fun getBestProvider(profile: ValidationProfile): ShaclValidatorProvider? {
         return ValidatorRegistry.getBestProviderForProfile(profile)
     }
-    
+
     /**
      * Get registry statistics.
      */
     @JvmStatic
-    fun getRegistryStatistics(): RegistryStatistics {
+    public fun getRegistryStatistics(): RegistryStatistics {
         return ValidatorRegistry.getRegistryStatistics()
     }
 }

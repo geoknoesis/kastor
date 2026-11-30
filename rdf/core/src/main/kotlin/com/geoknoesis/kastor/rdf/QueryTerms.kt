@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:JvmName("QueryTerms")
 
 package com.geoknoesis.kastor.rdf
@@ -20,58 +21,58 @@ package com.geoknoesis.kastor.rdf
 /**
  * Represents a SPARQL prefix declaration.
  */
-data class PrefixDeclaration(val prefix: String, val namespace: String) {
+public data class PrefixDeclaration(public val prefix: String, public val namespace: String) {
     init {
         require(prefix.isNotBlank()) { "Prefix must not be blank" }
         require(namespace.isNotBlank()) { "Namespace must not be blank" }
     }
     
-    override fun toString(): String = "PREFIX $prefix: <$namespace>"
+    public override fun toString(): String = "PREFIX $prefix: <$namespace>"
 }
 
 /**
  * Represents a SPARQL 1.2 VERSION declaration.
  */
-data class VersionDeclaration(val version: String) {
+public data class VersionDeclaration(public val version: String) {
     init {
         require(version.isNotBlank()) { "Version must not be blank" }
         require(version.matches(Regex("\\d+\\.\\d+"))) { "Version must be in format X.Y" }
     }
     
-    override fun toString(): String = "VERSION $version"
+    public override fun toString(): String = "VERSION $version"
 }
 
 /**
  * Represents a SPARQL variable.
  */
-data class Var(val name: String) : RdfTerm {
+public data class Var(public val name: String) : RdfTerm {
     init { 
         require(name.isNotBlank()) { "Variable name must not be blank" }
         require(name[0].isLetterOrDigit()) { "Variable name must start with letter or digit" }
     }
-    override fun toString(): String = "?$name"
+    public override fun toString(): String = "?$name"
 }
 
 /**
  * Common SPARQL prefixes for popular vocabularies.
  */
-object CommonPrefixes {
-    const val FOAF = "http://xmlns.com/foaf/0.1/"
-    const val RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
-    const val RDFS = "http://www.w3.org/2000/01/rdf-schema#"
-    const val OWL = "http://www.w3.org/2002/07/owl#"
-    const val XSD = "http://www.w3.org/2001/XMLSchema#"
-    const val DC = "http://purl.org/dc/elements/1.1/"
-    const val DCTERMS = "http://purl.org/dc/terms/"
-    const val SCHEMA = "https://schema.org/"
-    const val DBPEDIA = "http://dbpedia.org/ontology/"
-    const val WIKIDATA = "http://www.wikidata.org/entity/"
-    const val SKOS = "http://www.w3.org/2004/02/skos/core#"
-    const val PROV = "http://www.w3.org/ns/prov#"
-    const val DCAT = "http://www.w3.org/ns/dcat#"
-    const val VOID = "http://rdfs.org/ns/void#"
-    const val GEO = "http://www.opengis.net/ont/geosparql#"
-    const val TIME = "http://www.w3.org/2006/time#"
+public object CommonPrefixes {
+    public const val FOAF: String = "http://xmlns.com/foaf/0.1/"
+    public const val RDF: String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+    public const val RDFS: String = "http://www.w3.org/2000/01/rdf-schema#"
+    public const val OWL: String = "http://www.w3.org/2002/07/owl#"
+    public const val XSD: String = "http://www.w3.org/2001/XMLSchema#"
+    public const val DC: String = "http://purl.org/dc/elements/1.1/"
+    public const val DCTERMS: String = "http://purl.org/dc/terms/"
+    public const val SCHEMA: String = "https://schema.org/"
+    public const val DBPEDIA: String = "http://dbpedia.org/ontology/"
+    public const val WIKIDATA: String = "http://www.wikidata.org/entity/"
+    public const val SKOS: String = "http://www.w3.org/2004/02/skos/core#"
+    public const val PROV: String = "http://www.w3.org/ns/prov#"
+    public const val DCAT: String = "http://www.w3.org/ns/dcat#"
+    public const val VOID: String = "http://rdfs.org/ns/void#"
+    public const val GEO: String = "http://www.opengis.net/ont/geosparql#"
+    public const val TIME: String = "http://www.w3.org/2006/time#"
 }
 
 // ============================================================================
@@ -81,12 +82,12 @@ object CommonPrefixes {
 /**
  * Creates a SPARQL variable.
  */
-fun var_(name: String) = Var(name)
+public fun var_(name: String): Var = Var(name)
 
 /**
  * Creates a SPARQL variable (shorter alias).
  */
-fun `var`(name: String) = Var(name)
+public fun `var`(name: String): Var = Var(name)
 
-// SPARQL query DSL lives in `:rdf:sparql-lang` (`com.geoknoesis.kastor.rdf.sparql`).
+// SPARQL query DSL lives in `:rdf:sparql-lang` (`com.geoknoesis.kastor.rdf.sparql.lang`).
 // `addCommonPrefixes` for SelectBuilder lives in that module next to SelectBuilder.

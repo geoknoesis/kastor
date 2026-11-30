@@ -4,13 +4,20 @@ plugins {
   id("maven-publish")
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 dependencies {
   testImplementation(project(":kastor-gen:validation-rdf4j"))
   testImplementation(project(":rdf:shacl-validation"))
   implementation(libs.jena.arq)
   implementation(libs.jena.core)
   api(project(":rdf:core"))
-  testImplementation(project(":rdf:sparql-contract"))
 
   api(project(":kastor-gen:runtime"))
   implementation(project(":rdf:jena"))

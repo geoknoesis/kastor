@@ -92,7 +92,7 @@ repo.addTriple(null, triple3)
 
 ### Lazy Initialization
 
-All vocabulary terms use Kotlin's `by lazy` delegate for optimal memory usage:
+All vocabulary terms use Kotlin's `by lazy` delegate to defer initialization:
 
 ```kotlin
 // Terms are only created when first accessed
@@ -105,17 +105,16 @@ val name = FOAF.name      // IRI created here
 
 **Benefits:**
 - **Memory Efficiency**: Only creates IRIs for terms you actually use
-- **Startup Performance**: Faster application startup, no unnecessary object creation
-- **Scalability**: Large vocabularies don't impact memory until needed
+- **Startup Work**: Defers initialization of unused terms
+- **Allocation**: Accessed terms and vocabulary objects still consume memory
 - **Idiomatic Kotlin**: Uses standard Kotlin lazy initialization patterns
 
-### Performance Comparison
+### Performance expectations
 
-| Scenario | Before (Eager) | After (Lazy) | Improvement |
-|----------|----------------|---------------|-------------|
-| **Memory Usage** | All 100+ IRIs created at startup | Only accessed IRIs created | 60-80% reduction |
-| **Startup Time** | Vocabulary initialization adds to startup | Vocabulary initialization deferred | 15-25% faster |
-| **Runtime Access** | Direct access, no overhead | First access has negligible overhead | Minimal difference |
+Lazy terms defer their initialization until access. This can avoid work for terms
+an application never reads, while the first access pays initialization cost and
+subsequent reads use the lazy delegate. Measure startup, allocation and steady-state
+access in your workload; this guide establishes no percentage improvement.
 
 ## Core Concepts
 
@@ -156,20 +155,20 @@ val localName = FOAF.localname(FOAF.name) // "name"
 Use the `Vocabularies` object for operations across multiple vocabularies:
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.vocab.Vocabularies.*
+import com.geoknoesis.kastor.rdf.vocab.Vocabularies
 
 // Find which vocabulary a term belongs to
-val vocab = findVocabularyForTerm(someIri)
+val vocab = Vocabularies.findVocabularyForTerm(someIri)
 println(vocab?.prefix) // e.g., "foaf"
 
 // Get the local name from any vocabulary
-val localName = getLocalName(someIri)
+val localName = Vocabularies.getLocalName(someIri)
 
 // Check if a term is from a known vocabulary
-val isKnown = isKnownTerm(someIri)
+val isKnown = Vocabularies.isKnownTerm(someIri)
 
 // Find vocabulary by prefix
-val foafVocab = findByPrefix("foaf")
+val foafVocab = Vocabularies.findByPrefix("foaf")
 
 // Check whether an IRI belongs to a vocabulary
 val inFoaf = foafVocab?.contains(someIri)

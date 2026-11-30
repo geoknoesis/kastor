@@ -501,7 +501,7 @@ WHERE {
 `quotedTriple(...)` matches any reifier. To bind the reifier and read its annotations, build the query from AST nodes (`where { }` has no helper for this):
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.*
+import com.geoknoesis.kastor.rdf.sparql.lang.*
 
 val person = var_("person")
 val name = var_("name")

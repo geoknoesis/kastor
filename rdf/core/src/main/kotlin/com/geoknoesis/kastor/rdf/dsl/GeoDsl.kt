@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -8,46 +9,47 @@ import com.geoknoesis.kastor.rdf.vocab.GEO
 /**
  * [GeoSPARQL](https://opengeospatial.github.io/ogc-geosparql/geosparql11/spec.html) geometry linkage helpers.
  */
-fun TripleDsl.geo(block: GeoTripleBuilder.() -> Unit) {
+public fun TripleDsl.geo(block: GeoTripleBuilder.() -> Unit): Unit {
     GeoTripleBuilder(tripleSink).apply(block)
 }
 
-fun GraphDsl.geo(block: GeoTripleBuilder.() -> Unit) {
+public fun GraphDsl.geo(block: GeoTripleBuilder.() -> Unit): Unit {
     GeoTripleBuilder(tripleSink).apply(block)
 }
 
-class GeoTripleBuilder(private val out: MutableList<RdfTriple>) {
+@RdfDslMarker
+public class GeoTripleBuilder(private val out: MutableList<RdfTriple>) {
 
-    infix fun RdfResource.hasGeometry(g: RdfResource) {
+    public infix fun RdfResource.hasGeometry(g: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.hasGeometry, g))
     }
 
-    infix fun RdfResource.defaultGeometry(g: RdfResource) {
+    public infix fun RdfResource.defaultGeometry(g: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.defaultGeometry, g))
     }
 
     /** [GEO.asWkt] literal with datatype [GEO.wktLiteral]. */
-    fun RdfResource.asWkt(wkt: String) {
+    public fun RdfResource.asWkt(wkt: String): Unit {
         out.add(RdfTriple(this, GEO.asWkt, lit(wkt, GEO.wktLiteral)))
     }
 
-    fun RdfResource.asGml(gml: String) {
+    public fun RdfResource.asGml(gml: String): Unit {
         out.add(RdfTriple(this, GEO.asGml, lit(gml, GEO.gmlLiteral)))
     }
 
-    infix fun RdfResource.sfEquals(other: RdfResource) {
+    public infix fun RdfResource.sfEquals(other: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.sfEquals, other))
     }
 
-    infix fun RdfResource.sfWithin(other: RdfResource) {
+    public infix fun RdfResource.sfWithin(other: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.sfWithin, other))
     }
 
-    infix fun RdfResource.sfContains(other: RdfResource) {
+    public infix fun RdfResource.sfContains(other: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.sfContains, other))
     }
 
-    infix fun RdfResource.sfIntersects(other: RdfResource) {
+    public infix fun RdfResource.sfIntersects(other: RdfResource): Unit {
         out.add(RdfTriple(this, GEO.sfIntersects, other))
     }
 }

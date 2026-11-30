@@ -3,6 +3,14 @@ plugins {
   id("maven-publish")
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 application {
   // The name used by the help text and the documentation: the distribution has bin/onto-qa and bin/onto-qa.bat.
   applicationName = "onto-qa"
@@ -34,7 +42,10 @@ tasks.named<CreateStartScripts>("startScripts") {
   classpath = files(launcherJar)
 }
 distributions.named("main") {
-  contents { into("lib") { from(launcherJar) } }
+  contents {
+    from(rootProject.file("LICENSE"), rootProject.file("NOTICE"))
+    into("lib") { from(launcherJar) }
+  }
 }
 tasks.named<JavaExec>("run") { classpath(applicationResources) }
 

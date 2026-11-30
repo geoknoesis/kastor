@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.providers
 
 import com.geoknoesis.kastor.rdf.FalseLiteral
@@ -534,7 +535,7 @@ private class NodeExpressionEvaluator(
         fail("$function failed: ${e.message}", e)
     }
 
-    /** Whether [e] aborts the run: the provider cancelled or interrupted a query, or no SPARQL engine is available. */
+    /** Whether [e] aborts the run: the provider cancelled, hit a sandbox limit, or no SPARQL engine is available. */
     private fun isRunAbort(e: ShaclValidationException): Boolean =
         // A missing SPARQL engine is a configuration error of the run, not a SPARQL error.
         isCancellation(e) || e.cause is RdfProviderException
@@ -552,6 +553,10 @@ private class NodeExpressionEvaluator(
         fun isCancellation(e: Throwable): Boolean =
             generateSequence(e) { it.cause.takeIf { cause -> cause !== it } }
                 .take(32)
-                .any { t -> t is InterruptedException || generateSequence<Class<*>>(t.javaClass) { it.superclass }.any { it.name in CANCELLATIONS } }
+                .any { t ->
+                    t is InterruptedException ||
+                        t is com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException ||
+                        generateSequence<Class<*>>(t.javaClass) { it.superclass }.any { it.name in CANCELLATIONS }
+                }
     }
 }

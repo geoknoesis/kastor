@@ -6,7 +6,7 @@ Kastor keeps a registry of SPARQL function descriptions so that providers can ad
 
 The extension function system includes:
 
-- **Function Registry**: `SparqlExtensionFunctionRegistry` (module `rdf-sparql-lang`, package `com.geoknoesis.kastor.rdf.sparql`)
+- **Function Registry**: `SparqlExtensionFunctionRegistry` (module `rdf-sparql-lang`, package `com.geoknoesis.kastor.rdf.sparql.lang`)
 - **Built-in Functions**: the SPARQL 1.2 functions listed below, registered automatically when the registry is first used
 - **Custom Functions**: descriptions you register yourself
 - **Function Discovery**: lookup by IRI or name
@@ -48,7 +48,7 @@ object SparqlExtensionFunctionRegistry {
 Defined in `rdf-core` (package `com.geoknoesis.kastor.rdf`):
 
 ```kotlin
-data class SparqlExtensionFunction(
+class SparqlExtensionFunction(
     val iri: String,                          // Function IRI
     val name: String,                         // Function name
     val description: String,                 // Function description
@@ -92,7 +92,7 @@ The registry registers `Sparql12BuiltInFunctions.functions` in its own initializ
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.SparqlExtensionFunction
-import com.geoknoesis.kastor.rdf.sparql.SparqlExtensionFunctionRegistry
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlExtensionFunctionRegistry
 import com.geoknoesis.kastor.rdf.vocab.XSD
 
 val customFunction = SparqlExtensionFunction(
@@ -157,7 +157,7 @@ println("Custom functions: ${customFunctions.map { it.name }}")
 ### Function Lookup
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.KastorSparqlVocabulary
+import com.geoknoesis.kastor.rdf.sparql.lang.KastorSparqlVocabulary
 
 // Get function by its registry identifier
 val tripleId = KastorSparqlVocabulary.function("TRIPLE").value
@@ -193,7 +193,7 @@ override fun getCapabilities(variantId: String?): ProviderCapabilities =
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.ProviderCapabilities
-import com.geoknoesis.kastor.rdf.sparql.SparqlServiceDescriptionGenerator
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlServiceDescriptionGenerator
 import com.geoknoesis.kastor.rdf.vocab.SPARQL_SD
 
 val capabilities = ProviderCapabilities(
@@ -234,7 +234,7 @@ val aggregateFunctions = allFunctions.filter { it.isAggregate }
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.SparqlExtensionFunction
-import com.geoknoesis.kastor.rdf.sparql.SparqlExtensionFunctionRegistry
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlExtensionFunctionRegistry
 import com.geoknoesis.kastor.rdf.vocab.XSD
 
 fun extensionFunctionExample() {

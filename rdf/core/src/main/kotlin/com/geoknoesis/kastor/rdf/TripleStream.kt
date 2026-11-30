@@ -1,7 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /** A single-use triple sequence. Always close with `use`, including after take/first or an exception. */
-interface TripleStream : Sequence<RdfTriple>, java.io.Closeable
+public interface TripleStream : Sequence<RdfTriple>, java.io.Closeable
 
 /**
  * Reports providers that do not override the base-IRI streaming overloads of [RdfProvider] and therefore parse the
@@ -58,7 +59,7 @@ internal class EagerBaseIriFallback(private val warn: (String) -> Unit) {
  */
 @JvmOverloads
 @Throws(RdfException::class, java.io.IOException::class)
-fun Rdf.openTripleStream(input: java.io.InputStream, format: String = "TURTLE"): TripleStream =
+public fun Rdf.openTripleStream(input: java.io.InputStream, format: String = "TURTLE"): TripleStream =
     openTripleStream(input, format, null)
 
 /**
@@ -66,23 +67,67 @@ fun Rdf.openTripleStream(input: java.io.InputStream, format: String = "TURTLE"):
  * the provider's default (relative IRIs are then errors with the bundled providers).
  */
 @Throws(RdfException::class, java.io.IOException::class)
-fun Rdf.openTripleStream(input: java.io.InputStream, format: String, baseIri: String?): TripleStream {
+public fun Rdf.openTripleStream(input: java.io.InputStream, format: String, baseIri: String?): TripleStream {
+    val tracked = OwnedCountingInputStream(input)
     return try {
         val normalized = RdfFormat.fromStringOrThrow(format).formatName
         val providers = RdfProviderRegistry.discoverProviders()
-        val provider = providers.firstOrNull { it.supportsInputFormat(normalized) }
-            ?: throw RdfFormatException.UnsupportedFormat(
-                normalized,
-                providers.flatMap { it.getCapabilities().supportedInputFormats }.distinct(),
-            )
-        provider.openTripleStream(input, normalized, baseIri)
+        for (provider in providers) {
+            if (!provider.supportsInputFormat(normalized)) continue
+            try {
+                return provider.openTripleStream(tracked, normalized, baseIri)
+            } catch (e: UnsupportedOperationException) {
+                if (tracked.count > 0L || tracked.closed) throw e
+            }
+        }
+        throw RdfFormatException.UnsupportedFormat(
+            normalized,
+            providers.flatMap { it.getCapabilities().supportedInputFormats }.distinct(),
+        )
     } catch (e: Throwable) {
-        runCatching { input.close() }
+        if (!tracked.closed) {
+            try {
+                input.close()
+            } catch (closeFailure: Throwable) {
+                if (closeFailure !== e) e.addSuppressed(closeFailure)
+            }
+        }
         throw e
     }
 }
+
+private class OwnedCountingInputStream(input: java.io.InputStream) : java.io.FilterInputStream(input) {
+    @Volatile var count: Long = 0L
+        private set
+
+    @Volatile var closed: Boolean = false
+        private set
+
+    override fun read(): Int {
+        val b = super.read()
+        if (b >= 0) count++
+        return b
+    }
+
+    override fun read(b: ByteArray, off: Int, len: Int): Int {
+        val n = super.read(b, off, len)
+        if (n > 0) count += n
+        return n
+    }
+
+    override fun skip(n: Long): Long {
+        val skipped = super.skip(n)
+        if (skipped > 0L) count += skipped
+        return skipped
+    }
+
+    override fun close() {
+        closed = true
+        super.close()
+    }
+}
 @Throws(RdfException::class, java.io.IOException::class)
-fun Rdf.openTripleStream(input: java.io.InputStream, format: RdfFormat): TripleStream = openTripleStream(input, format.formatName, null)
+public fun Rdf.openTripleStream(input: java.io.InputStream, format: RdfFormat): TripleStream = openTripleStream(input, format.formatName, null)
 @Throws(RdfException::class, java.io.IOException::class)
-fun Rdf.openTripleStream(input: java.io.InputStream, format: RdfFormat, baseIri: String?): TripleStream =
+public fun Rdf.openTripleStream(input: java.io.InputStream, format: RdfFormat, baseIri: String?): TripleStream =
     openTripleStream(input, format.formatName, baseIri)

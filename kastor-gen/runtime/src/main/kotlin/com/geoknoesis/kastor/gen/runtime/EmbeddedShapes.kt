@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 /**
@@ -5,8 +6,8 @@ package com.geoknoesis.kastor.gen.runtime
  * the adapter's engine would run without a bound (see [EmbeddedShapes]). An [IllegalArgumentException], like every
  * other shapes graph the adapters cannot admit.
  */
-class EmbeddedShapesRefusedException(message: String, cause: Throwable?) : IllegalArgumentException(message, cause) {
-    constructor(message: String) : this(message, null)
+public class EmbeddedShapesRefusedException(message: String, cause: Throwable?) : IllegalArgumentException(message, cause) {
+    public constructor(message: String) : this(message, null)
 }
 
 /**
@@ -23,11 +24,11 @@ class EmbeddedShapesRefusedException(message: String, cause: Throwable?) : Illeg
  * and are not checked.
  */
 @KastorGenInternalApi
-object EmbeddedShapes {
+public object EmbeddedShapes {
     private const val SH = "http://www.w3.org/ns/shacl#"
 
     /** The SHACL-namespace predicates (local names) that embedded shapes may use. */
-    val ALLOWED: Set<String> = setOf(
+    public val ALLOWED: Set<String> = setOf(
         // Targets and shape structure.
         "targetClass", "targetNode", "targetSubjectsOf", "targetObjectsOf", "property", "path", "node",
         "inversePath", "alternativePath", "zeroOrMorePath", "oneOrMorePath", "zeroOrOnePath",
@@ -46,7 +47,7 @@ object EmbeddedShapes {
     ).mapTo(HashSet()) { SH + it }
 
     /** The SHACL-namespace predicates among [predicates] that embedded shapes may not use, sorted and distinct. */
-    fun refused(predicates: Iterator<String>): List<String> {
+    public fun refused(predicates: Iterator<String>): List<String> {
         val refused = java.util.TreeSet<String>()
         for (predicate in predicates) if (predicate.startsWith(SH) && predicate !in ALLOWED) refused.add(predicate)
         return refused.toList()
@@ -56,7 +57,7 @@ object EmbeddedShapes {
      * Throws [EmbeddedShapesRefusedException] when [refused] (see [refused]) is not empty; [adapter] names the
      * validator class, whose `trustingEmbeddedShapes()` factory is the opt-in.
      */
-    fun requireNone(refused: List<String>, adapter: String) {
+    public fun requireNone(refused: List<String>, adapter: String) {
         if (refused.isEmpty()) return
         throw EmbeddedShapesRefusedException(
             "$adapter refuses the SHACL shapes embedded in the data graph: they use ${refused.joinToString { "<$it>" }}, " +

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.cli
 
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -64,6 +65,7 @@ class CliDistributionTest {
         builder.environment()["JAVA_HOME"] = System.getProperty("java.home")
         builder.environment().remove("JAVA_OPTS")
         builder.environment().remove("CLASSPATH")
+        builder.environment().remove("DEBUG")
         val process = builder.start()
         process.outputStream.close()
         if (!process.waitFor(120, TimeUnit.SECONDS)) {

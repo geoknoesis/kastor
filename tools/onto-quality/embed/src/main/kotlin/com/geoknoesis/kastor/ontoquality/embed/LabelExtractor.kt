@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -25,7 +26,7 @@ import java.util.Locale
  *
  * Definitions (`skos:definition`, `rdfs:comment`) for label–definition drift follow the same language rule.
  */
-object LabelExtractor {
+public object LabelExtractor {
     /** Label predicates by preference: preferred labels first, alternative labels only as a fallback. */
     private val labelPredicates =
         mapOf(
@@ -61,7 +62,7 @@ object LabelExtractor {
      *   dominant label language.
      */
     @JvmOverloads
-    fun extractLabelTexts(
+    public fun extractLabelTexts(
         graph: RdfGraph,
         separator: String = " ; ",
         language: String? = null,
@@ -72,25 +73,25 @@ object LabelExtractor {
     }
 
     /**
-     * Label + definition strings for `owl:Class` resources only (for label–definition drift). The label is the
-     * one [extractLabelTexts] builds with the same [language]; the definition is taken in the label's language when
-     * the class has one there.
+     * Label + definition strings for `owl:Class`, `rdfs:Class`, and `skos:Concept` resources (for label–definition
+     * drift). The label is the one [extractLabelTexts] builds with the same [language]; the definition is taken in the
+     * label's language when the resource has one there.
      */
     @JvmOverloads
-    fun extractLabelAndDefinitionTexts(
+    public fun extractLabelAndDefinitionTexts(
         graph: RdfGraph,
         separator: String = " ; ",
         language: String? = null,
     ): List<Pair<Iri, Pair<String, String>>> {
-        val classes = owlClassIris(graph)
-        if (classes.isEmpty()) return emptyList()
+        val targets = driftTargetIris(graph)
+        if (targets.isEmpty()) return emptyList()
         val allLabels = collectTexts(graph, labelPredicates)
         val preferred = preferredLanguage(language, allLabels.values)
-        val labels = allLabels.filterKeys { it in classes }
-        val definitions = collectTexts(graph, definitionPredicates).filterKeys { it in classes }
+        val labels = allLabels.filterKeys { it in targets }
+        val definitions = collectTexts(graph, definitionPredicates).filterKeys { it in targets }
 
         val out = ArrayList<Pair<Iri, Pair<String, String>>>()
-        for (iri in classes.sortedBy { it.value }) {
+        for (iri in targets.sortedBy { it.value }) {
             val labelTexts = labels[iri] ?: continue
             val definitionTexts = definitions[iri] ?: continue
             val labelLanguage = chooseLanguage(labelTexts, preferred)
@@ -102,11 +103,13 @@ object LabelExtractor {
         return out
     }
 
-    private fun owlClassIris(graph: RdfGraph): Set<Iri> {
+    private val driftTargetTypes = setOf(OWL.Class, RDFS.Class, SKOS.Concept)
+
+    private fun driftTargetIris(graph: RdfGraph): Set<Iri> {
         val out = HashSet<Iri>()
         for (t in graph.getTriplesSequence()) {
             if (t.predicate != RDF.type) continue
-            if (t.obj != OWL.Class) continue
+            if (t.obj !in driftTargetTypes) continue
             val subj = t.subject
             if (subj is Iri && includeResource(subj)) out.add(subj)
         }

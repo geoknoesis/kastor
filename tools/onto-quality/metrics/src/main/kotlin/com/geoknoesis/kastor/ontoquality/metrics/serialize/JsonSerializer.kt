@@ -1,5 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.serialize
 
+import com.geoknoesis.kastor.ontoquality.metrics.FanOutEntry
 import com.geoknoesis.kastor.ontoquality.metrics.MetricValue
 import com.geoknoesis.kastor.ontoquality.metrics.VocabularyMetricsReport
 import kotlinx.serialization.json.JsonArray
@@ -158,7 +160,7 @@ internal object JsonSerializer {
                             put(
                                 "topNByFanOut",
                                 buildJsonArray {
-                                    for (e in fan.topNByFanOut.sortedWith(compareBy({ it.parent }, { it.directChildCount }))) {
+                                    for (e in fan.topNByFanOut.sortedWith(compareByDescending<FanOutEntry> { it.directChildCount }.thenBy { it.parent })) {
                                         add(
                                             jsonObjectSorted(
                                                 mapOf(
@@ -293,7 +295,7 @@ internal object JsonSerializer {
     private fun localName(iri: String): String = iri.substringAfterLast('#').substringAfterLast('/')
 
     private fun round4(d: Double): Double =
-        String.format(java.util.Locale.US, "%.4f", d).toDouble()
+        if (!d.isFinite()) 0.0 else String.format(java.util.Locale.US, "%.4f", d).toDouble()
 
     private fun jsonObjectSorted(entries: Map<String, JsonElement>): JsonObject =
         buildJsonObject {

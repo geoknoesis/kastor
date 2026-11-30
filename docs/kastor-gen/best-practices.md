@@ -334,7 +334,7 @@ src/main/kotlin/
 
 Organize code by domain and functionality:
 
-```kotlin
+```text
 // ✅ Good: Organized packages
 package com.example.dcatus.domain
 interface Catalog { ... }

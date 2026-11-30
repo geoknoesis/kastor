@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.xsd
 
 import com.geoknoesis.kastor.rdf.InternalKastorApi
@@ -15,7 +16,7 @@ import com.geoknoesis.kastor.rdf.LiteralValidation
  * The lexical form is matched as it is, without white-space processing.
  */
 @InternalKastorApi
-object XsdStrings {
+public object XsdStrings {
     private const val XSD = XSD_NAMESPACE
 
     /**
@@ -23,7 +24,7 @@ object XsdStrings {
      * checks (the types of [XsdLexical], other XSD types, non-XSD datatypes).
      */
     @JvmStatic
-    fun isValid(datatypeIri: String, lexical: String): Boolean? {
+    public fun isValid(datatypeIri: String, lexical: String): Boolean? {
         if (!datatypeIri.startsWith(XSD)) return null
         return when (datatypeIri.substring(XSD.length)) {
             "string" -> true

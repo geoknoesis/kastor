@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -13,7 +14,7 @@ import com.geoknoesis.kastor.rdf.VersionedRdfGraph
  * (`repository.getGraph(name)`), and replaces that state in place when the content of the graph changed.
  */
 @KastorGenInternalApi
-interface HandleEqualGraph : RdfGraph
+public interface HandleEqualGraph : RdfGraph
 
 /**
  * A stamped graph that can tell whether its current [modificationStamp] is private to the calling thread's open
@@ -31,24 +32,24 @@ interface HandleEqualGraph : RdfGraph
  * [GraphStateCache.Settings.transactionPrivate] instead.
  */
 @KastorGenInternalApi
-interface TransactionScopedGraph : VersionedRdfGraph {
+public interface TransactionScopedGraph : VersionedRdfGraph {
     /**
      * True when the value [modificationStamp] returns to the calling thread right now is private to its open
      * transaction. Must be cheap and must not block.
      */
-    val isStampTransactionPrivate: Boolean
+    public val isStampTransactionPrivate: Boolean
 }
 
 /**
  * Thrown by a validation when every cached and every temporary copy of the data graphs stayed in use for the whole
  * wait and the validator is configured not to build copies beyond its limit.
  */
-class GraphStateCacheSaturatedException(message: String) : IllegalStateException(message)
+public class GraphStateCacheSaturatedException(message: String) : IllegalStateException(message)
 
 /**
  * Thrown by a validation whose thread was interrupted while it waited for another caller (for the copy of the data
  * graph that another caller is building, or for a free copy). The interrupt status of the thread is set again before
  * this exception is thrown.
  */
-class GraphStateCacheInterruptedException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+public class GraphStateCacheInterruptedException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 

@@ -145,7 +145,7 @@ class BasicProvider : RdfProvider {
 Capabilities include RDF 1.2, SPARQL 1.2 and service description features:
 
 ```kotlin
-data class ProviderCapabilities(
+class ProviderCapabilities(
     val rdfVersion: String = "1.1",
     val supportsTripleTerms: Boolean = false,
 
@@ -185,7 +185,7 @@ data class ProviderCapabilities(
 More granular capability information:
 
 ```kotlin
-data class DetailedProviderCapabilities(
+class DetailedProviderCapabilities(
     val basic: ProviderCapabilities,
     val providerCategory: ProviderCategory,
     val supportedSparqlFeatures: Map<String, Boolean>,
@@ -253,7 +253,7 @@ println("Provider Statistics: $statistics")
 `RdfProvider.generateServiceDescription` defaults to `null`, and the bundled providers (`memory`, `jena`, `rdf4j`, `sparql`) do not override it. Build a description from any provider's capabilities with `SparqlServiceDescriptionGenerator` (module `rdf-sparql-lang`):
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.SparqlServiceDescriptionGenerator
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlServiceDescriptionGenerator
 
 val provider = RdfProviderRegistry.getProvider("jena") ?: error("rdf-jena is not on the classpath")
 val serviceUri = "http://example.org/sparql"

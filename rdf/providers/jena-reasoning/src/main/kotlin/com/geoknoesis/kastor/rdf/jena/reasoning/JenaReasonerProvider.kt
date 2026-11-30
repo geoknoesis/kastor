@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena.reasoning
 
 import com.geoknoesis.kastor.rdf.*
@@ -27,25 +28,25 @@ import org.apache.jena.reasoner.rulesys.Rule
  * Every other type (notably OWL_EL, OWL_QL, OWL_DL) is rejected: Jena has no reasoner for those profiles.
  * Consistency is decided by Jena's `InfModel.validate()`.
  */
-class JenaReasonerProvider : RdfReasonerProvider {
+public class JenaReasonerProvider : RdfReasonerProvider {
 
-    override fun getType(): String = "jena"
+    public override fun getType(): String = "jena"
 
-    override val name: String = "Apache Jena Reasoner"
+    public override val name: String = "Apache Jena Reasoner"
 
-    override val version: String = org.apache.jena.Jena.VERSION
+    public override val version: String = org.apache.jena.Jena.VERSION
 
     /** Preferred over the dependency-free memory reasoner. */
-    override fun priority(): Int = 50
+    public override fun priority(): Int = 50
 
-    override fun createReasoner(config: ReasonerConfig): RdfReasoner {
+    public override fun createReasoner(config: ReasonerConfig): RdfReasoner {
         require(isSupported(config.reasonerType)) {
             "Jena reasoner does not support ${config.reasonerType}; supported types: ${getSupportedTypes()}"
         }
         return JenaReasoner(config)
     }
 
-    override fun getCapabilities(): ReasonerCapabilities {
+    public override fun getCapabilities(): ReasonerCapabilities {
         return ReasonerCapabilities(
             supportedTypes = getSupportedTypes().toSet(),
             // Each call builds a fresh inference model; there is no incremental maintenance API.
@@ -58,10 +59,10 @@ class JenaReasonerProvider : RdfReasonerProvider {
         )
     }
 
-    override fun getSupportedTypes(): List<ReasonerType> =
+    public override fun getSupportedTypes(): List<ReasonerType> =
         listOf(ReasonerType.RDFS, ReasonerType.OWL_MICRO, ReasonerType.OWL_RL, ReasonerType.CUSTOM)
 
-    override fun isSupported(type: ReasonerType): Boolean {
+    public override fun isSupported(type: ReasonerType): Boolean {
         return getSupportedTypes().contains(type)
     }
 }
@@ -114,7 +115,7 @@ class JenaReasonerProvider : RdfReasonerProvider {
  * `owl:FunctionalProperty rdfs:subClassOf rdf:Property` derived from asserted `rdfs:subClassOf` statements, or
  * `owl:ObjectProperty a rdfs:Class`, follow from the data and are inferences.
  */
-class JenaReasoner internal constructor(
+public class JenaReasoner internal constructor(
     private val config: ReasonerConfig,
     /** Monotonic clock in nanoseconds; replaceable in tests. */
     private val clock: () -> Long,
@@ -128,7 +129,7 @@ class JenaReasoner internal constructor(
     private val afterPrepare: (InfModel) -> Unit = {},
 ) : RdfReasoner {
 
-    constructor(config: ReasonerConfig) : this(config, System::nanoTime, { it.prepare() }, PREPARATIONS)
+    public constructor(config: ReasonerConfig) : this(config, System::nanoTime, { it.prepare() }, PREPARATIONS)
 
     init {
         require(!config.timeout.isNegative && !config.timeout.isZero) { "ReasonerConfig.timeout must be positive" }
@@ -164,7 +165,12 @@ class JenaReasoner internal constructor(
 
     private fun createCustomReasoner(): Reasoner {
         require(config.customRules.isNotEmpty()) { "ReasonerType.CUSTOM requires at least one ReasonerConfig.customRules entry" }
-        val source = config.customRules.joinToString("\n") { rule -> "[${rule.name}: ${rule.pattern} -> ${rule.conclusion}]" }
+        val source = config.customRules.joinToString("\n") { rule ->
+            require(CUSTOM_RULE_NAME_PATTERN.matches(rule.name)) {
+                "Invalid custom rule name '${rule.name}': must match ${CUSTOM_RULE_NAME_PATTERN.pattern}"
+            }
+            "[${rule.name}: ${rule.pattern} -> ${rule.conclusion}]"
+        }
         val rules = try {
             Rule.parseRules(source)
         } catch (e: Exception) {
@@ -329,7 +335,7 @@ class JenaReasoner internal constructor(
 
     /** Triples this reasoner entails from an empty graph (the RDF/RDFS/OWL axioms of its rule set). */
     private val axiomatic: Set<org.apache.jena.graph.Triple> by lazy {
-        AXIOMS.computeIfAbsent(axiomKey()) {
+        val compute = {
             val empty = ModelFactory.createDefaultModel()
             val closure = ModelFactory.createInfModel(reasoner, empty)
             try {
@@ -340,15 +346,18 @@ class JenaReasoner internal constructor(
                 empty.close()
             }
         }
+        // Never cache arbitrary CUSTOM rule strings in the process-wide static map.
+        if (config.reasonerType == ReasonerType.CUSTOM) compute() else AXIOMS.computeIfAbsent(axiomKey()) { compute() }
     }
 
     private fun axiomKey(): String = when (config.reasonerType) {
-        ReasonerType.CUSTOM -> "CUSTOM:" + config.customRules.joinToString("\n") { "${it.name}|${it.pattern}|${it.conclusion}" }
         ReasonerType.RDFS -> "RDFS:" + config.enabledRules.intersect(RDFS_RULE_GROUPS.keys).map { it.name }.sorted()
         else -> config.reasonerType.name
     }
 
-    override fun reason(graph: RdfGraph): ReasoningResult {
+    internal fun cachedAxiomKeys(): Set<String> = AXIOMS.keys.toSet()
+
+    public override fun reason(graph: RdfGraph): ReasoningResult {
         val startTime = System.currentTimeMillis()
         return withInference(graph) { base, infModel, budget ->
             val consistencyResult = consistencyOf(infModel.validate())
@@ -375,16 +384,16 @@ class JenaReasoner internal constructor(
         }
     }
 
-    override fun isConsistent(graph: RdfGraph): Boolean =
+    public override fun isConsistent(graph: RdfGraph): Boolean =
         withInference(graph, boundMaterialization = false) { _, inf, _ -> inf.validate().isValid }
 
-    override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> =
+    public override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> =
         withInference(graph) { base, inf, budget -> extractInferredTriples(base, inf, budget) }
 
-    override fun classify(graph: RdfGraph): ClassificationResult =
+    public override fun classify(graph: RdfGraph): ClassificationResult =
         withInference(graph) { base, inf, budget -> performClassification(base, inf, budget) }
 
-    override fun validateOntology(graph: RdfGraph): ValidationReport {
+    public override fun validateOntology(graph: RdfGraph): ValidationReport {
         val startTime = System.currentTimeMillis()
         val consistency = withInference(graph, boundMaterialization = false) { _, inf, _ -> consistencyOf(inf.validate()) }
         val violations = consistency.inconsistencies.map { inconsistency ->
@@ -551,6 +560,8 @@ class JenaReasoner internal constructor(
 
         const val TIMEOUT_MESSAGE = "Jena reasoning timed out or was cancelled"
 
+        val CUSTOM_RULE_NAME_PATTERN: Regex = Regex("^[A-Za-z_][A-Za-z0-9_-]*$")
+
         /** Longest single wait for a preparation before the budget is re-checked. */
         val WAIT_SLICE_NANOS: Long = java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(20)
 
@@ -580,12 +591,8 @@ class JenaReasoner internal constructor(
                 "[rdfs5: (?a rdfs:subPropertyOf ?b), (?b rdfs:subPropertyOf ?c) -> (?a rdfs:subPropertyOf ?c)]",
                 "[rdfs7: (?x ?a ?y), (?a rdfs:subPropertyOf ?b) -> (?x ?b ?y)]",
             ),
-            ReasoningRule.RDFS_DOMAIN to listOf(
-                "[rdfs2: (?x ?p ?y), (?p rdfs:domain ?c) -> (?x rdf:type ?c)]",
-            ),
-            ReasoningRule.RDFS_RANGE to listOf(
-                "[rdfs3: (?x ?p ?y), (?p rdfs:range ?c), notLiteral(?y) -> (?y rdf:type ?c)]",
-            ),
+            ReasoningRule.RDFS_DOMAIN to listOf("[rdfs2: (?x ?p ?y), (?p rdfs:domain ?c) -> (?x rdf:type ?c)]"),
+            ReasoningRule.RDFS_RANGE to listOf("[rdfs3: (?x ?p ?y), (?p rdfs:range ?c), notLiteral(?y) -> (?y rdf:type ?c)]"),
         )
     }
 }

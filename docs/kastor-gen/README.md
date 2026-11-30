@@ -10,15 +10,15 @@ Shared definitions (**shape**, **literal**, **repository**, **materialization** 
 
 ### The Problem
 Writing domain interfaces manually is:
-- ❌ **Time-consuming**: 1-2 hours per complex class
+- Repeated declarations: interfaces, mappings and wrappers need maintenance.
 - ❌ **Error-prone**: Typos, wrong IRIs, type mismatches
 - ❌ **Hard to maintain**: Must manually sync with ontology changes
 - ❌ **Inconsistent**: Code can drift from ontology definitions
 
 ### The Solution
 Kastor Gen generates type-safe interfaces automatically:
-- ✅ **90% faster**: 2 minutes vs 1-2 hours per class
-- ✅ **100% consistent**: Code always matches ontology
+- Generate supported domain declarations from configured ontology inputs.
+- Regeneration exposes supported ontology changes in the generated API.
 - ✅ **Type-safe**: Compile-time validation from SHACL constraints
 - ✅ **Easy updates**: Regenerate when ontology changes
 
@@ -26,8 +26,8 @@ Kastor Gen generates type-safe interfaces automatically:
 
 | Benefit | Impact |
 |---------|--------|
-| **90% less manual code** | Faster development |
-| **100% consistency** | Zero sync errors |
+| **Fewer repeated declarations** | Less interface/mapping boilerplate |
+| **Regeneration from tracked inputs** | Reviewable API changes |
 | **Compile-time safety** | Fewer runtime bugs |
 | **Single source of truth** | Easier maintenance |
 | **Pure domain objects** | Clean business code |
@@ -65,7 +65,7 @@ flowchart LR
 
 ## What is Kastor Gen?
 
-**Kastor Gen generates type-safe domain interfaces from your SHACL/JSON-LD ontologies, eliminating manual interface writing and ensuring your code always matches your data model.**
+**Kastor Gen derives domain interfaces and RDF-backed implementations from its supported SHACL/JSON-LD profile. Regenerate and review outputs when inputs change; validate runtime RDF separately.**
 
 Kastor Gen is a Kotlin library that provides:
 
@@ -86,6 +86,11 @@ interface Catalog {
     val dataset: List<Dataset>
 }
 
+```
+
+The QName variant belongs in a separate Kotlin file:
+
+```kotlin
 // Using QNames (recommended): `@file:Rdf(prefixes = …)` then `@Rdf(iri = "prefix:local")`
 @file:Rdf(
     prefixes = [
@@ -185,13 +190,13 @@ Both modes register in `OntoMapper` so **`graph.materialize<CatalogRecord>(node)
 - Compile-time validation of property types
 - Automatic mapping from SHACL datatypes to Kotlin types
 - Cardinality constraints enforced at the type level
-- **Benefit**: 100% type safety, zero runtime type errors
+- **Benefit**: Kotlin types express supported mappings; invalid RDF can still fail during access or materialization.
 
 ### ✅ **Automatic Generation**
 - Generate interfaces from SHACL shapes
 - Generate wrappers from JSON-LD context
 - Single source of truth (ontology files)
-- **Benefit**: 90% less manual code, 100% consistency
+- **Benefit**: Reduce repeated declarations; no controlled productivity percentage is established here.
 
 ### ✅ **Performance**
 - Lazy evaluation of properties
@@ -278,7 +283,7 @@ println("Datasets: ${catalog.dataset.size}")
 ```
 
 > 🛡️ **Benefit**: Type-safe access with compile-time validation. 
-> The `title` property is guaranteed to exist (from SHACL minCount constraint).
+> `title` is non-null in the generated Kotlin type. Missing or incompatible RDF can still cause a materialization/access failure; validate external graphs explicitly.
 
 ### 4. Access RDF Side-Channel
 
@@ -383,12 +388,12 @@ cd kastor
 ### Building Documentation
 
 ```bash
-./gradlew dokkaHtml
+./gradlew :dokkaGeneratePublicationHtml
 ```
 
 ## License
 
-Kastor Gen is licensed under the [Apache License 2.0](../../LICENSE).
+Kastor Gen is licensed under the [Apache License 2.0](https://github.com/geoknoesis/kastor/blob/main/LICENSE).
 
 ## Acknowledgments
 

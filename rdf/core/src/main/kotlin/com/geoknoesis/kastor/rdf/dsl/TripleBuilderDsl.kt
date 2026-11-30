@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.*
@@ -54,11 +55,12 @@ internal fun builtInPrefixes(): MutableMap<String, String> = mutableMapOf(
  *
  * @param D the concrete DSL type, used as the receiver of [reifies] blocks
  */
-abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() {
+@RdfDslMarker
+public abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() {
     private val collected = mutableListOf<RdfTriple>()
 
     /** Read-only live view of the triples collected so far; it cannot be modified, even through a cast. */
-    val triples: List<RdfTriple> get() = java.util.Collections.unmodifiableList(collected)
+    public val triples: List<RdfTriple> get() = java.util.Collections.unmodifiableList(collected)
 
     /** Mutable sink for vocabulary DSL extensions in this module that emit triples directly. */
     internal val tripleSink: MutableList<RdfTriple> get() = collected
@@ -86,14 +88,14 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * }
      * ```
      */
-    fun prefixes(configure: MutableMap<String, String>.() -> Unit) {
+    public fun prefixes(configure: MutableMap<String, String>.() -> Unit): Unit {
         prefixMappings.configure()
     }
 
     /**
      * Add a single prefix mapping.
      */
-    fun prefix(name: String, namespace: String) {
+    public fun prefix(name: String, namespace: String): Unit {
         prefixMappings[name] = namespace
     }
 
@@ -113,129 +115,129 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      *
      * @throws IllegalArgumentException for an unknown prefix
      */
-    fun qname(iriOrQName: String): Iri = Iri(QNameResolver.resolve(iriOrQName, prefixMappings))
+    public fun qname(iriOrQName: String): Iri = Iri(QNameResolver.resolve(iriOrQName, prefixMappings))
 
     // === PRIMARY SYNTAX: MINUS OPERATOR ===
 
     /**
      * Minus operator syntax: person - FOAF.name - "Alice"
      */
-    infix operator fun RdfResource.minus(predicate: Iri): SubjectPredicateChain {
+    public infix operator fun RdfResource.minus(predicate: Iri): SubjectPredicateChain {
         return SubjectPredicateChain(this, predicate)
     }
 
     /**
      * Minus operator syntax: person - FOAF.name - "Alice"
      */
-    infix operator fun SubjectPredicateChain.minus(value: RdfTerm) {
+    public infix operator fun SubjectPredicateChain.minus(value: RdfTerm): Unit {
         collected.add(RdfTriple(subject, predicate, value))
     }
 
     /**
      * Bracket assignment syntax: `person[FOAF.name] = "Alice"`
      */
-    operator fun RdfResource.set(predicate: Iri, value: RdfTerm) {
+    public operator fun RdfResource.set(predicate: Iri, value: RdfTerm): Unit {
         collected.add(RdfTriple(this, predicate, value))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: String) {
+    public operator fun RdfResource.set(predicate: Iri, value: String): Unit {
         collected.add(RdfTriple(this, predicate, string(value)))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: Int) {
+    public operator fun RdfResource.set(predicate: Iri, value: Int): Unit {
         collected.add(RdfTriple(this, predicate, value.toLiteral()))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: Long) {
+    public operator fun RdfResource.set(predicate: Iri, value: Long): Unit {
         collected.add(RdfTriple(this, predicate, value.toLiteral()))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: Double) {
+    public operator fun RdfResource.set(predicate: Iri, value: Double): Unit {
         collected.add(RdfTriple(this, predicate, value.toLiteral()))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: Float) {
+    public operator fun RdfResource.set(predicate: Iri, value: Float): Unit {
         collected.add(RdfTriple(this, predicate, value.toLiteral()))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: Boolean) {
+    public operator fun RdfResource.set(predicate: Iri, value: Boolean): Unit {
         collected.add(RdfTriple(this, predicate, value.toLiteral()))
     }
 
-    operator fun RdfResource.set(predicate: Iri, value: RdfResource) {
+    public operator fun RdfResource.set(predicate: Iri, value: RdfResource): Unit {
         collected.add(RdfTriple(this, predicate, value))
     }
 
     /**
      * Natural language alias for rdf:type: person `is` FOAF.Person
      */
-    infix fun RdfResource.`is`(type: RdfResource) {
+    public infix fun RdfResource.`is`(type: RdfResource): Unit {
         collected.add(RdfTriple(this, RDF.type, type))
     }
 
     /**
      * Natural language has/with syntax: person has FOAF.name with "Alice"
      */
-    infix fun RdfResource.has(predicate: Iri): SubjectPredicateChain {
+    public infix fun RdfResource.has(predicate: Iri): SubjectPredicateChain {
         return SubjectPredicateChain(this, predicate)
     }
 
-    infix fun SubjectPredicateChain.with(value: RdfTerm) {
+    public infix fun SubjectPredicateChain.with(value: RdfTerm): Unit {
         collected.add(RdfTriple(subject, predicate, value))
     }
 
-    infix fun SubjectPredicateChain.with(value: String) {
+    public infix fun SubjectPredicateChain.with(value: String): Unit {
         collected.add(RdfTriple(subject, predicate, string(value)))
     }
 
-    infix fun SubjectPredicateChain.with(value: Int) {
+    public infix fun SubjectPredicateChain.with(value: Int): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix fun SubjectPredicateChain.with(value: Long) {
+    public infix fun SubjectPredicateChain.with(value: Long): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix fun SubjectPredicateChain.with(value: Double) {
+    public infix fun SubjectPredicateChain.with(value: Double): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix fun SubjectPredicateChain.with(value: Float) {
+    public infix fun SubjectPredicateChain.with(value: Float): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix fun SubjectPredicateChain.with(value: Boolean) {
+    public infix fun SubjectPredicateChain.with(value: Boolean): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix fun SubjectPredicateChain.with(value: RdfResource) {
+    public infix fun SubjectPredicateChain.with(value: RdfResource): Unit {
         collected.add(RdfTriple(subject, predicate, value))
     }
 
     /**
      * Convenience overloads for common literal types.
      */
-    infix operator fun SubjectPredicateChain.minus(value: String) {
+    public infix operator fun SubjectPredicateChain.minus(value: String): Unit {
         collected.add(RdfTriple(subject, predicate, string(value)))
     }
 
-    infix operator fun SubjectPredicateChain.minus(value: Int) {
+    public infix operator fun SubjectPredicateChain.minus(value: Int): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix operator fun SubjectPredicateChain.minus(value: Long) {
+    public infix operator fun SubjectPredicateChain.minus(value: Long): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix operator fun SubjectPredicateChain.minus(value: Double) {
+    public infix operator fun SubjectPredicateChain.minus(value: Double): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix operator fun SubjectPredicateChain.minus(value: Float) {
+    public infix operator fun SubjectPredicateChain.minus(value: Float): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
-    infix operator fun SubjectPredicateChain.minus(value: Boolean) {
+    public infix operator fun SubjectPredicateChain.minus(value: Boolean): Unit {
         collected.add(RdfTriple(subject, predicate, value.toLiteral()))
     }
 
@@ -243,91 +245,91 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * Minus operator with RDF list: person - FOAF.knows - list(friend1, friend2, friend3)
      * Creates proper RDF List structure.
      */
-    infix operator fun SubjectPredicateChain.minus(values: RdfListValues) {
+    public infix operator fun SubjectPredicateChain.minus(values: RdfListValues): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.values)))
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<out RdfTerm>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<out RdfTerm>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value)) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<String>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<String>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, string(value))) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<Int>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<Int>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value.toLiteral())) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<Long>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<Long>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value.toLiteral())) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<Double>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<Double>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value.toLiteral())) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<Float>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<Float>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value.toLiteral())) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Array<Boolean>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Array<Boolean>): Unit {
         values.forEach { value -> collected.add(RdfTriple(subject, predicate, value.toLiteral())) }
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: List<out RdfTerm>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<RdfTerm>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values)))
     }
 
     @JvmName("minusStringList")
-    infix operator fun SubjectPredicateChain.minus(values: List<String>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<String>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { string(it) })))
     }
 
     @JvmName("minusIntList")
-    infix operator fun SubjectPredicateChain.minus(values: List<Int>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<Int>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { it.toLiteral() })))
     }
 
     @JvmName("minusLongList")
-    infix operator fun SubjectPredicateChain.minus(values: List<Long>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<Long>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { it.toLiteral() })))
     }
 
     @JvmName("minusDoubleList")
-    infix operator fun SubjectPredicateChain.minus(values: List<Double>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<Double>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { it.toLiteral() })))
     }
 
     @JvmName("minusFloatList")
-    infix operator fun SubjectPredicateChain.minus(values: List<Float>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<Float>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { it.toLiteral() })))
     }
 
     @JvmName("minusBooleanList")
-    infix operator fun SubjectPredicateChain.minus(values: List<Boolean>) {
+    public infix operator fun SubjectPredicateChain.minus(values: List<Boolean>): Unit {
         collected.add(RdfTriple(subject, predicate, createRdfList(values.map { it.toLiteral() })))
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Pair<RdfTerm, RdfTerm>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Pair<RdfTerm, RdfTerm>): Unit {
         collected.add(RdfTriple(subject, predicate, values.first))
         collected.add(RdfTriple(subject, predicate, values.second))
     }
 
     @JvmName("minusStringPair")
-    infix operator fun SubjectPredicateChain.minus(values: Pair<String, String>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Pair<String, String>): Unit {
         collected.add(RdfTriple(subject, predicate, string(values.first)))
         collected.add(RdfTriple(subject, predicate, string(values.second)))
     }
 
-    infix operator fun SubjectPredicateChain.minus(values: Triple<RdfTerm, RdfTerm, RdfTerm>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Triple<RdfTerm, RdfTerm, RdfTerm>): Unit {
         collected.add(RdfTriple(subject, predicate, values.first))
         collected.add(RdfTriple(subject, predicate, values.second))
         collected.add(RdfTriple(subject, predicate, values.third))
     }
 
     @JvmName("minusStringTriple")
-    infix operator fun SubjectPredicateChain.minus(values: Triple<String, String, String>) {
+    public infix operator fun SubjectPredicateChain.minus(values: Triple<String, String, String>): Unit {
         collected.add(RdfTriple(subject, predicate, string(values.first)))
         collected.add(RdfTriple(subject, predicate, string(values.second)))
         collected.add(RdfTriple(subject, predicate, string(values.third)))
@@ -337,7 +339,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * Minus operator with multiple individual values: person - FOAF.knows - values(friend1, friend2)
      * Creates individual triples for each value.
      */
-    infix operator fun SubjectPredicateChain.minus(values: MultipleIndividualValues) {
+    public infix operator fun SubjectPredicateChain.minus(values: MultipleIndividualValues): Unit {
         values.values.forEach { value ->
             collected.add(RdfTriple(subject, predicate, value))
         }
@@ -347,7 +349,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * Minus operator with RDF Bag: person - DCTERMS.subject - bag("Tech", "AI", "RDF")
      * Creates rdf:Bag container with rdf:_1, rdf:_2, rdf:_3, etc.
      */
-    infix operator fun SubjectPredicateChain.minus(values: RdfBagValues) {
+    public infix operator fun SubjectPredicateChain.minus(values: RdfBagValues): Unit {
         collected.add(RdfTriple(subject, predicate, createContainer(RDF.Bag, values.values)))
     }
 
@@ -355,7 +357,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * Minus operator with RDF Seq: person - FOAF.knows - seq(friend1, friend2, friend3)
      * Creates rdf:Seq container with rdf:_1, rdf:_2, rdf:_3, etc.
      */
-    infix operator fun SubjectPredicateChain.minus(values: RdfSeqValues) {
+    public infix operator fun SubjectPredicateChain.minus(values: RdfSeqValues): Unit {
         collected.add(RdfTriple(subject, predicate, createContainer(RDF.Seq, values.values)))
     }
 
@@ -363,7 +365,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * Minus operator with RDF Alt: person - FOAF.mbox - alt("email1@example.com", "email2@example.com")
      * Creates rdf:Alt container with rdf:_1, rdf:_2, etc.
      */
-    infix operator fun SubjectPredicateChain.minus(values: RdfAltValues) {
+    public infix operator fun SubjectPredicateChain.minus(values: RdfAltValues): Unit {
         collected.add(RdfTriple(subject, predicate, createContainer(RDF.Alt, values.values)))
     }
 
@@ -408,14 +410,14 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
     /**
      * Create a triple explicitly.
      */
-    fun triple(subject: RdfResource, predicate: Iri, obj: RdfTerm) {
+    public fun triple(subject: RdfResource, predicate: Iri, obj: RdfTerm): Unit {
         collected.add(RdfTriple(subject, predicate, obj))
     }
 
     /**
      * Add multiple triples to the DSL.
      */
-    fun addTriples(newTriples: Collection<RdfTriple>) {
+    public fun addTriples(newTriples: Collection<RdfTriple>): Unit {
         collected.addAll(newTriples)
     }
 
@@ -426,7 +428,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      *
      * @return `true` if an occurrence was removed
      */
-    fun removeTriple(triple: RdfTriple): Boolean = collected.remove(triple)
+    public fun removeTriple(triple: RdfTriple): Boolean = collected.remove(triple)
 
     // === RDF 1.2 LANGUAGE / DIRECTION HELPERS ===
 
@@ -438,13 +440,13 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      * person - FOAF.name - lang("مرحبا", "ar", Direction.RTL)
      * ```
      */
-    fun lang(value: String, language: String, direction: Direction): Literal =
+    public fun lang(value: String, language: String, direction: Direction): Literal =
         LangString(value, language, direction)
 
     /**
      * Create a plain language-tagged literal.
      */
-    fun lang(value: String, language: String): Literal = LangString(value, language)
+    public fun lang(value: String, language: String): Literal = LangString(value, language)
 
     // === RDF 1.2 REIFIER BUILDER ===
 
@@ -469,7 +471,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
      *
      * @return The reifier, in case the caller wants to attach further triples after the block.
      */
-    fun reifies(
+    public fun reifies(
         triple: RdfTriple,
         reifier: RdfResource = DslBlankNodes.next("r"),
         configure: D.(RdfResource) -> Unit = {},
@@ -482,7 +484,7 @@ abstract class TripleBuilderDsl<D : TripleBuilderDsl<D>> internal constructor() 
     /**
      * Convenience overload: `reifies(subject, predicate, obj) { reifier -> ... }`.
      */
-    fun reifies(
+    public fun reifies(
         subject: RdfResource,
         predicate: Iri,
         obj: RdfTerm,

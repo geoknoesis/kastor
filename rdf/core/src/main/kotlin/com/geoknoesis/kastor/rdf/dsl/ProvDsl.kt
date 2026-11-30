@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -25,154 +26,155 @@ import com.geoknoesis.kastor.rdf.vocab.XSD
  * }
  * ```
  */
-fun TripleDsl.prov(block: ProvTripleBuilder.() -> Unit) {
+public fun TripleDsl.prov(block: ProvTripleBuilder.() -> Unit): Unit {
     ProvTripleBuilder(tripleSink).apply(block)
 }
 
-fun GraphDsl.prov(block: ProvTripleBuilder.() -> Unit) {
+public fun GraphDsl.prov(block: ProvTripleBuilder.() -> Unit): Unit {
     ProvTripleBuilder(tripleSink).apply(block)
 }
 
 /**
  * Collects PROV assertions using [PROV] predicate IRIs.
  */
-class ProvTripleBuilder(private val out: MutableList<RdfTriple>) {
+@RdfDslMarker
+public class ProvTripleBuilder(private val out: MutableList<RdfTriple>) {
 
     // --- Generation / use / invalidation ---
 
     /** Entity [PROV.wasGeneratedBy] activity. */
-    infix fun RdfResource.wasGeneratedBy(activity: RdfResource) {
+    public infix fun RdfResource.wasGeneratedBy(activity: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasGeneratedBy, activity))
     }
 
     /** Activity [PROV.used] entity. */
-    infix fun RdfResource.used(entity: RdfResource) {
+    public infix fun RdfResource.used(entity: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.used, entity))
     }
 
     /** Activity [PROV.generated] entity. */
-    infix fun RdfResource.generated(entity: RdfResource) {
+    public infix fun RdfResource.generated(entity: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.generated, entity))
     }
 
     /** Activity [PROV.invalidated] entity. */
-    infix fun RdfResource.invalidated(entity: RdfResource) {
+    public infix fun RdfResource.invalidated(entity: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.invalidated, entity))
     }
 
     /** Entity [PROV.wasInvalidatedBy] activity. */
-    infix fun RdfResource.wasInvalidatedBy(activity: RdfResource) {
+    public infix fun RdfResource.wasInvalidatedBy(activity: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasInvalidatedBy, activity))
     }
 
     // --- Agents / delegation / attribution ---
 
     /** Activity [PROV.wasAssociatedWith] agent (or activity). */
-    infix fun RdfResource.wasAssociatedWith(agent: RdfResource) {
+    public infix fun RdfResource.wasAssociatedWith(agent: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasAssociatedWith, agent))
     }
 
     /** Entity [PROV.wasAttributedTo] agent. */
-    infix fun RdfResource.wasAttributedTo(agent: RdfResource) {
+    public infix fun RdfResource.wasAttributedTo(agent: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasAttributedTo, agent))
     }
 
     /** Delegate [PROV.actedOnBehalfOf] responsible agent. */
-    infix fun RdfResource.actedOnBehalfOf(responsible: RdfResource) {
+    public infix fun RdfResource.actedOnBehalfOf(responsible: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.actedOnBehalfOf, responsible))
     }
 
     // --- Derivation ---
 
-    infix fun RdfResource.wasDerivedFrom(prior: RdfResource) {
+    public infix fun RdfResource.wasDerivedFrom(prior: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasDerivedFrom, prior))
     }
 
-    infix fun RdfResource.wasRevisionOf(prior: RdfResource) {
+    public infix fun RdfResource.wasRevisionOf(prior: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasRevisionOf, prior))
     }
 
-    infix fun RdfResource.wasQuotedFrom(prior: RdfResource) {
+    public infix fun RdfResource.wasQuotedFrom(prior: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasQuotedFrom, prior))
     }
 
-    infix fun RdfResource.hadPrimarySource(source: RdfResource) {
+    public infix fun RdfResource.hadPrimarySource(source: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.hadPrimarySource, source))
     }
 
     // --- Structure ---
 
-    infix fun RdfResource.specializationOf(general: RdfResource) {
+    public infix fun RdfResource.specializationOf(general: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.specializationOf, general))
     }
 
-    infix fun RdfResource.alternateOf(other: RdfResource) {
+    public infix fun RdfResource.alternateOf(other: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.alternateOf, other))
     }
 
     /** Collection [PROV.hadMember] entity. */
-    infix fun RdfResource.hadMember(member: RdfResource) {
+    public infix fun RdfResource.hadMember(member: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.hadMember, member))
     }
 
     // --- Activity ordering / control ---
 
-    infix fun RdfResource.wasInformedBy(prior: RdfResource) {
+    public infix fun RdfResource.wasInformedBy(prior: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasInformedBy, prior))
     }
 
-    infix fun RdfResource.wasStartedBy(trigger: RdfResource) {
+    public infix fun RdfResource.wasStartedBy(trigger: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasStartedBy, trigger))
     }
 
-    infix fun RdfResource.wasEndedBy(trigger: RdfResource) {
+    public infix fun RdfResource.wasEndedBy(trigger: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasEndedBy, trigger))
     }
 
-    infix fun RdfResource.atLocation(loc: RdfResource) {
+    public infix fun RdfResource.atLocation(loc: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.atLocation, loc))
     }
 
     /** Activity [PROV.hadPlan] plan entity. */
-    infix fun RdfResource.hadPlan(plan: RdfResource) {
+    public infix fun RdfResource.hadPlan(plan: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.hadPlan, plan))
     }
 
     // --- Influence ---
 
-    infix fun RdfResource.influenced(influencee: RdfResource) {
+    public infix fun RdfResource.influenced(influencee: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.influenced, influencee))
     }
 
-    infix fun RdfResource.wasInfluencedBy(influencer: RdfResource) {
+    public infix fun RdfResource.wasInfluencedBy(influencer: RdfResource): Unit {
         out.add(RdfTriple(this, PROV.wasInfluencedBy, influencer))
     }
 
     // --- Time and labels (`xsd:dateTime` for times; use dot form for labels) ---
 
-    fun RdfResource.startedAtTime(isoDateTime: String) {
+    public fun RdfResource.startedAtTime(isoDateTime: String): Unit {
         out.add(RdfTriple(this, PROV.startedAtTime, lit(isoDateTime, XSD.dateTime)))
     }
 
-    fun RdfResource.endedAtTime(isoDateTime: String) {
+    public fun RdfResource.endedAtTime(isoDateTime: String): Unit {
         out.add(RdfTriple(this, PROV.endedAtTime, lit(isoDateTime, XSD.dateTime)))
     }
 
-    fun RdfResource.generatedAtTime(isoDateTime: String) {
+    public fun RdfResource.generatedAtTime(isoDateTime: String): Unit {
         out.add(RdfTriple(this, PROV.generatedAtTime, lit(isoDateTime, XSD.dateTime)))
     }
 
-    fun RdfResource.invalidatedAtTime(isoDateTime: String) {
+    public fun RdfResource.invalidatedAtTime(isoDateTime: String): Unit {
         out.add(RdfTriple(this, PROV.invalidatedAtTime, lit(isoDateTime, XSD.dateTime)))
     }
 
     /** [PROV.label] as plain or language-tagged literal. */
-    fun RdfResource.provLabel(text: String, language: String? = null) {
+    public fun RdfResource.provLabel(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, PROV.label, literalFor(text, language)))
     }
 
     /** [PROV.value] for qualified PROV structures. */
-    fun RdfResource.provValue(term: RdfTerm) {
+    public fun RdfResource.provValue(term: RdfTerm): Unit {
         out.add(RdfTriple(this, PROV.value, term))
     }
 

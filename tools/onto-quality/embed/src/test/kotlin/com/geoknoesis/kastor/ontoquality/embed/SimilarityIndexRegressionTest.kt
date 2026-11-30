@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -45,5 +46,14 @@ class SimilarityIndexRegressionTest {
         assertFailsWith<IllegalArgumentException> { SimilarityIndex(mapOf(Iri("urn:a") to floatArrayOf(Float.NaN))) }
         assertFailsWith<IllegalArgumentException> { SimilarityIndex(mapOf(Iri("urn:a") to floatArrayOf(0f))) }
         assertFailsWith<IllegalArgumentException> { SimilarityIndex(mapOf(Iri("urn:a") to floatArrayOf(1f), Iri("urn:b") to floatArrayOf(1f, 0f))) }
+    }
+
+    @Test fun `high-dimensional exact search uses flat upper-triangle scan within exact n*(n-1) over 2 budget`() {
+        val v = FloatArray(64).also { it[0] = 1f }
+        val index = SimilarityIndex((0 until 100).associate { Iri("urn:hd:$it") to v })
+        // Flat upper-triangle scan evaluates exactly 100 * 99 / 2 = 4,950 pairs with zero VP-tree build cost.
+        val pairs = index.pairsAboveThreshold(0.9, SimilaritySearchLimits(maxDistanceEvaluations = 4_950)).toList()
+        assertEquals(4_950, pairs.size)
+        assertEquals(pairs.size, pairs.toSet().size)
     }
 }

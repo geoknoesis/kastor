@@ -40,7 +40,7 @@ Consumers add **one** implementation dependency; `ReasonerRegistry` discovers th
 
 ### 3.2 Reasoner type mapping
 
-Extend usage of [ReasonerType](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt):
+Extend usage of [ReasonerType](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt):
 
 - Prefer **`ReasonerType.HERMIT`** for HermiT-specific configuration and documentation.
 - Optionally treat **`ReasonerType.OWL_DL`** as “default DL engine” with `ReasonerConfig.parameters["engine"] = "hermit"` if Pellet or others are added later.
@@ -49,7 +49,7 @@ Extend usage of [ReasonerType](../../../rdf/reasoning/facade/src/main/kotlin/com
 
 ### 3.3 Configuration (`ReasonerConfig`)
 
-Reuse [ReasonerConfig](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt):
+Reuse [ReasonerConfig](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt):
 
 - **`timeout`** — map to HermiT / classification limits where the API allows.
 - **`parameters`** — optional: disable classification, realisation only, number of workers, diagnostics.
@@ -95,7 +95,7 @@ SHACL and onto-quality need a **single merged RDF graph**: asserted ∪ inferred
 2. **Dedup:** treat triple equality as RDF term equality; optionally normalize literals.
 3. **Size guard:** optional `ReasonerConfig.materializationThreshold` / cap on inferred triple count with a clear **abort or warn** policy for CI.
 
-**Consistency:** HermiT can detect **unsatisfiable classes / inconsistent ontology**. Map to `ConsistencyResult` in [ReasoningResult](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasoningResults.kt); do not silently drop errors.
+**Consistency:** HermiT can detect **unsatisfiable classes / inconsistent ontology**. Map to `ConsistencyResult` in [ReasoningResult](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasoningResults.kt); do not silently drop errors.
 
 ---
 
@@ -146,5 +146,5 @@ CLI (illustrative): `--reasoner hermit` gated on the optional CLI fat-jar or exp
 ## 10. References
 
 - [Reasoning in Kastor](reasoning-in-kastor.md) — provider model and onto-quality v0.4 context.
-- [RdfReasonerProvider](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider.kt) / [ReasonerRegistry](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerRegistry.kt).
+- [RdfReasonerProvider](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider.kt) / [ReasonerRegistry](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerRegistry.kt).
 - HermiT / OWL API upstream documentation (versions pinned in Gradle when implementing).

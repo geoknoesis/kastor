@@ -327,14 +327,14 @@ This page provides a comprehensive index of all available vocabulary terms organ
 ### Finding Terms by Vocabulary
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.vocab.Vocabularies.*
+import com.geoknoesis.kastor.rdf.vocab.Vocabularies
 
 // Find a vocabulary by prefix
-val foaf = findByPrefix("foaf")
+val foaf = Vocabularies.findByPrefix("foaf")
 println("FOAF namespace: ${foaf?.namespace}")
 
 // Which vocabulary does a term belong to?
-val owl = findVocabularyForTerm(iri("http://www.w3.org/2002/07/owl#Class"))
+val owl = Vocabularies.findVocabularyForTerm(iri("http://www.w3.org/2002/07/owl#Class"))
 println("OWL prefix: ${owl?.prefix}")
 ```
 
@@ -345,11 +345,11 @@ import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 // Check which vocabulary a term belongs to
 val term = FOAF.name
-val vocab = findVocabularyForTerm(term)
+val vocab = Vocabularies.findVocabularyForTerm(term)
 println("Term belongs to: ${vocab?.prefix}")
 
 // Get the local name
-val localName = getLocalName(term)
+val localName = Vocabularies.getLocalName(term)
 println("Local name: $localName")
 ```
 

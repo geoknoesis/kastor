@@ -4,7 +4,7 @@
 
 > **Documentation mode: Tutorial** — learning-oriented. You follow steps toward a first working setup. For comparisons and philosophy without procedures, see **Explanation:** [Design Philosophy](../philosophy.md), [Benefits](benefits.md). For exact dependency coordinates and JVM rules, see **Reference:** [Installation](installation.md).
 
-> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or include the Kastor checkout as a Gradle composite build (`includeBuild("../kastor")`). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
+> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
 
 ### Goal
 
@@ -32,17 +32,19 @@ After **First repository**, running the snippet should complete without errors a
 
 ---
 
+<a id="quick-benefits"></a>
+
 ## ⚡ Quick Benefits
 
 Before diving in, here's what Kastor gives you:
 
-| Benefit | Impact |
-|---------|--------|
-| **60% less code** | Write RDF operations faster |
-| **100% type safety** | Catch errors at compile time |
-| **95% faster switching** | Change backends in minutes |
-| **80% fewer bugs** | Type safety prevents common errors |
-| **Zero migration** | Works with existing Jena/RDF4J code |
+| Capability | What it helps with |
+|---|---|
+| Typed terms and graph DSL | Express RDF roles explicitly in Kotlin. |
+| Provider seam | Share application-facing operations across supported backends. |
+| Explicit runtime validation | Check external graph data instead of assuming Kotlin types validate it. |
+
+No controlled productivity or defect-reduction percentages are established here.
 
 [See detailed benefits →](benefits.md) | [Compare with Jena, RDF4J, rdflib, … →](comparison-with-other-apis.md) | [View code comparisons →](comparisons.md)
 
@@ -79,6 +81,8 @@ Kastor is for **domain-first RDF** in Kotlin: work with pure domain interfaces a
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.jena.*
+import com.geoknoesis.kastor.rdf.vocab.FOAF
+import com.geoknoesis.kastor.rdf.vocab.RDF
 import org.apache.jena.rdf.model.Model
 import org.apache.jena.rdf.model.ModelFactory
 
@@ -102,7 +106,7 @@ val underlyingModel = graph.toJenaModel()
 **Bottom line**: Kastor is a **compatibility layer** that makes RDF programming easier. You keep your existing infrastructure and get a better developer experience.
 
 ### Requirements
-- Kotlin JVM 17
+- JDK 21+
 - Gradle with Kotlin plugin
 
 ### Install

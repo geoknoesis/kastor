@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
@@ -9,6 +10,7 @@ import com.geoknoesis.kastor.gen.processor.internal.utils.EffectiveMember
 import com.geoknoesis.kastor.gen.processor.internal.utils.GenerationNames
 import com.geoknoesis.kastor.gen.processor.internal.utils.NamingUtils
 import com.geoknoesis.kastor.gen.processor.internal.utils.TypeMapper
+import com.geoknoesis.kastor.gen.processor.internal.utils.fileCommentText
 import com.geoknoesis.kastor.gen.processor.internal.utils.kdocText
 import com.google.devtools.ksp.processing.KSPLogger
 import com.squareup.kotlinpoet.*
@@ -75,8 +77,7 @@ public class InterfaceGenerator(
         val interfaceName = NamingUtils.domainName(shape.targetClass, context)
 
         val fileBuilder = FileSpec.builder(packageName, interfaceName)
-            .addFileComment("GENERATED FILE - DO NOT EDIT")
-            .addFileComment("Generated from SHACL shape: %L", shape.shapeIri)
+            .addFileComment("GENERATED FILE - DO NOT EDIT\nGenerated from SHACL shape: %L", fileCommentText(shape.shapeIri))
 
         val interfaceBuilder = TypeSpec.interfaceBuilder(interfaceName)
             .addKdoc(
@@ -135,7 +136,7 @@ public class InterfaceGenerator(
         if (member.inherited) propertyBuilder.addModifiers(KModifier.OVERRIDE)
 
         // Add validation annotations
-        validationAnnotationsForProperty(member).forEach { annotationSpec ->
+        validationAnnotationsForProperty(member, context, knownTypes).forEach { annotationSpec ->
             propertyBuilder.addAnnotation(annotationSpec)
         }
 
@@ -143,9 +144,17 @@ public class InterfaceGenerator(
     }
 
 
-    private fun validationAnnotationsForProperty(member: EffectiveMember): List<AnnotationSpec> =
-        ValidationAnnotationSpecs.forCardinality(
-            validationAnnotations, Cardinality.isList(member.typing), member.constraints.minCount, member.constraints.maxCount, AnnotationSpec.UseSiteTarget.GET,
+    private fun validationAnnotationsForProperty(
+        member: EffectiveMember,
+        context: JsonLdContext,
+        knownTypes: Set<String>?,
+    ): List<AnnotationSpec> =
+        ValidationAnnotationSpecs.forMember(
+            flavour = validationAnnotations,
+            member = member,
+            context = context,
+            knownTypes = knownTypes,
+            target = AnnotationSpec.UseSiteTarget.GET,
         )
 
 }

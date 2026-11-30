@@ -18,6 +18,7 @@
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.Rdf
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.iri
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
@@ -59,7 +60,10 @@ Alice Johnson
 
 ## Troubleshooting
 
-- **SPARQL / HTTP repositories:** Many providers implement `transaction` as a simple sequential block without rollback or isolation. Do not rely on ACID semantics unless the capability flags say otherwise.
+- **SPARQL / HTTP repositories:** Kastor's HTTP adapter rejects transaction callbacks
+  with `UnsupportedOperationException`; it cannot provide multi-request rollback
+  or isolation. Use individual endpoint operations and an application-level
+  consistency strategy. Third-party providers need their own explicit guarantees.
 - **Errors mid-block:** Behavior on failure is provider-specific; consult the backing implementation or run critical workflows against a store with explicit transaction support.
 
 ## Related

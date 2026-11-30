@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 /**
@@ -21,7 +22,7 @@ internal data class IntermediateQuantities(
      * directly or as an operand of an `owl:intersectionOf` / `owl:unionOf` class expression (nested to any depth).
      */
     val propertiesOfClass: Map<String, Set<String>>,
-    /** Datatype properties whose `rdfs:domain` is a named class (AROnto attributes). */
+    /** Distinct `(class, datatypeProperty)` usages via `rdfs:domain` or `owl:Restriction` (AROnto attributes). */
     val datatypePropertyDomainAssertions: Long,
     val annotationAssertionsOnClasses: Long,
     val classesWithInstances: Set<String>,

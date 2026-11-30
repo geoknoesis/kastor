@@ -159,7 +159,7 @@ Reporting should include at least **Validate** and **E2E**; **Convert** must app
 | **Baselines & capability matrix** | **`benchmarks/shacl/jmh/baselines/`**, **`benchmarks/shacl/jmh/capability/`** (or similar next to the JMH module) | Version-controlled thresholds and per-test engine support; easy for CI to diff. |
 | **Workload RDF (W3C subsets, synthetic seeds)** | **`benchmarks/shacl/jmh/src/jmh/resources/`** or **`benchmarks/shacl/jmh/workloads/`** | Large binary corpora: **do not** commit without license review; use download scripts or Git LFS as for `rdf/shacl/validation/test-data`. |
 | **ERA-SHACL Docker + shell glue** | **`engines/kastor/`** inside an **[ERA-SHACL-Benchmark](https://github.com/oeg-upm/ERA-SHACL-Benchmark) fork or PR** (Section 12.4) | Upstream expects each engine as a **sibling** of `engines/jena`; the Kastor monorepo only needs to **publish the CLI JAR** (next row). |
-| **ERA CLI fat JAR / installDist** | **`benchmarks/shacl/era-cli`** (Gradle `:benchmarks:shacl-era-cli`) — `ShaclEraCli`, `./gradlew :benchmarks:shacl-era-cli:installDist`, optional [Dockerfile.sample](../../../benchmarks/shacl/era-cli/Dockerfile.sample) | Single artifact for **`engines/kastor`** in ERA; avoids bloating `:rdf:shacl-validation`.
+| **ERA CLI fat JAR / installDist** | **`benchmarks/shacl/era-cli`** (Gradle `:benchmarks:shacl-era-cli`) — `ShaclEraCli`, `./gradlew :benchmarks:shacl-era-cli:installDist`, optional [Dockerfile.sample](https://github.com/geoknoesis/kastor/blob/main/benchmarks/shacl/era-cli/Dockerfile.sample) | Single artifact for **`engines/kastor`** in ERA; avoids bloating `:rdf:shacl-validation`.
 | **optional PySHACL scripts** | **`benchmarks/shacl/jmh/scripts/pyshacl/`** + pinned `requirements.txt` | Keeps Python beside the JVM harness that spawns it. |
 
 **Avoid** putting JMH sources only under **`rdf/shacl/validation/src/jmh`** unless the team explicitly wants perf code in the same module as production tests; the default is a **top-level `benchmarks/`** tree so CI can skip or isolate it cleanly.
@@ -211,7 +211,7 @@ Publish **machine profile**, **`java -version`**, and for Python jobs **`python 
 - [x] JMH Gradle entrypoint — `:benchmarks:shacl` (`./gradlew :benchmarks:shacl:jmh`); JVM flags documented in module `README.md`
 - [x] Tier A/B/C workload layout — `benchmarks/shacl/jmh/workloads/` (Tier **A** JSON examples + B/C README stubs)
 - [x] Baseline directory + README — `benchmarks/shacl/jmh/baselines/`
-- [x] CI compiles benchmark modules on each PR (`ci.yml`); optional full JMH workflow [`.github/workflows/shacl-jmh.yml`](../../../.github/workflows/shacl-jmh.yml) (`workflow_dispatch` / weekly artifact)
+- [x] CI compiles benchmark modules on each PR (`ci.yml`); optional full JMH workflow [`.github/workflows/shacl-jmh.yml`](https://github.com/geoknoesis/kastor/blob/main/.github/workflows/shacl-jmh.yml) (`workflow_dispatch` / weekly artifact)
 - [x] **PySHACL** — `benchmarks/shacl/jmh/scripts/pyshacl/` (`requirements.txt`, `validate_era_style.py`, README)
 - [x] **TopBraid** — self-hosted notes: `benchmarks/shacl/docs/topbraid-self-hosted.md`
 - [x] **Capability matrix** starter — `benchmarks/shacl/jmh/capability/matrix.v1.json` (extend as engines are automated)

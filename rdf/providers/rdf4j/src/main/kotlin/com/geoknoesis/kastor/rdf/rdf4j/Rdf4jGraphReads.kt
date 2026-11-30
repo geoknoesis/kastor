@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 /** Whether the patterns of a query (or of the `WHERE` clause of an update) read outside and inside `GRAPH`. */

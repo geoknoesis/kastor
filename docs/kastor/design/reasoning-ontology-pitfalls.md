@@ -14,7 +14,7 @@ Most sections below are **engineering and semantics** issues (pipelines, entailm
 
 **Symptoms:** Subclass typing appears in Protégé + HermiT but **not** in a pipeline that runs **RDFS-only**; property chains or restrictions fire only under DL; two tools disagree on “missing” `rdf:type` arcs.
 
-**Mitigation:** Publish a **named profile** for CI and editors (e.g. “RDFS expand then SHACL”, “HermiT DL materialize then SHACL”). Align [OntoQualityReasoningProfile](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoning.kt) (or equivalent) with that contract. See [HermiT reasoning integration](hermit-reasoning-integration.md) for DL-shaped graphs vs lightweight Jena paths.
+**Mitigation:** Publish a **named profile** for CI and editors (e.g. “RDFS expand then SHACL”, “HermiT DL materialize then SHACL”). Align [OntoQualityReasoningProfile](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoning.kt) (or equivalent) with that contract. See [HermiT reasoning integration](hermit-reasoning-integration.md) for DL-shaped graphs vs lightweight Jena paths.
 
 ---
 
@@ -64,7 +64,7 @@ Most sections below are **engineering and semantics** issues (pipelines, entailm
 
 **Mitigation:** Treat **consistency** as a first-class gate (HermiT’s `isConsistent`, or equivalent). **Do not** feed SHACL conformance reports from unrestricted materialization of inconsistent graphs. Surface **unsatisfiable classes** and **clash explanations** early.
 
-**Kastor / onto-quality:** When using [`QualityChecker.check(graph, HERMIT)`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/QualityChecker.kt), an inconsistent ontology adds a structured **`QualityFinding`** tagged **Kastor K07** (see registry shape `oqsh:KastorDoc_K07`). **`QualityChecker.default()`** merges **`OOPS_PITFALL_REGISTRY`** so this metadata is present without extra setup; custom builders should add **`BundledCatalogs.OOPS_PITFALL_REGISTRY`** (or **`allWithOopsRegistry`**). **K07** is **not** an OOPS! catalogue code — it operationalizes the consistency gate above inside the same SHACL report stream.
+**Kastor / onto-quality:** When using [`QualityChecker.check(graph, HERMIT)`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/QualityChecker.kt), an inconsistent ontology adds a structured **`QualityFinding`** tagged **Kastor K07** (see registry shape `oqsh:KastorDoc_K07`). **`QualityChecker.default()`** merges **`OOPS_PITFALL_REGISTRY`** so this metadata is present without extra setup; custom builders should add **`BundledCatalogs.OOPS_PITFALL_REGISTRY`** (or **`allWithOopsRegistry`**). **K07** is **not** an OOPS! catalogue code — it operationalizes the consistency gate above inside the same SHACL report stream.
 
 ---
 
@@ -124,7 +124,7 @@ Most sections below are **engineering and semantics** issues (pipelines, entailm
 
 **Symptoms:** CI timeouts; GC thrashing; multi-gigabyte merged graphs for modest TBoxes.
 
-**Mitigation:** Scope reasoning (TBox-only checks, module extraction, limits). Use **thresholds** (e.g. [ReasonerConfig.materializationThreshold](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt)) and fail with a clear message. Prefer **query-time** entailment for exploration; **batch materialization** only where downstream tools require triples.
+**Mitigation:** Scope reasoning (TBox-only checks, module extraction, limits). Use **thresholds** (e.g. [ReasonerConfig.materializationThreshold](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt)) and fail with a clear message. Prefer **query-time** entailment for exploration; **batch materialization** only where downstream tools require triples.
 
 ---
 
@@ -132,7 +132,7 @@ Most sections below are **engineering and semantics** issues (pipelines, entailm
 
 **OOPS!:** Not covered (runtime Java `ServiceLoader` / library choice).
 
-**Pitfall:** When several [RdfReasonerProvider](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider.kt) implementations register support for the **same** [ReasonerType](../../../rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt), **which one runs** may not be stable across JVMs or class paths.
+**Pitfall:** When several [RdfReasonerProvider](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider.kt) implementations register support for the **same** [ReasonerType](https://github.com/geoknoesis/kastor/blob/main/rdf/reasoning/facade/src/main/kotlin/com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig.kt), **which one runs** may not be stable across JVMs or class paths.
 
 **Symptoms:** “Works on my machine” across Jena vs RDF4J backends; HermiT accidentally shadowed by another provider.
 
@@ -174,7 +174,7 @@ Most sections below are **engineering and semantics** issues (pipelines, entailm
 ## References
 
 - [OOPS! pitfall catalogue](https://oops.linkeddata.es/catalogue.jsp) (P01–P41)
-- [OOPS pitfall registry (machine-readable)](../../../tools/onto-quality/library/src/main/resources/shapes/oops-pitfall-registry-shacl.ttl) — deactivated SHACL documentation for all P01–P41 plus Kastor **K01–K07**; API: [`BundledCatalogs.OOPS_PITFALL_REGISTRY`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt)
+- [OOPS pitfall registry (machine-readable)](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/oops-pitfall-registry-shacl.ttl) — deactivated SHACL documentation for all P01–P41 plus Kastor **K01–K07**; API: [`BundledCatalogs.OOPS_PITFALL_REGISTRY`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt)
 - [Reasoning in Kastor and onto-quality v0.4](reasoning-in-kastor.md)
 - [HermiT reasoning integration](hermit-reasoning-integration.md)
 - [Pitfalls of the SHACL model for quality control](shacl-quality-control-pitfalls.md)

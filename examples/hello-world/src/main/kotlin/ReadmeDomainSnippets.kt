@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * Compiled mirror of README.md "Quick Start -> Domain Object Mapping" (see ReadmeSnippets.kt).
  * Compile-only: running it needs KSP-generated wrappers (see examples/hello-codegen).

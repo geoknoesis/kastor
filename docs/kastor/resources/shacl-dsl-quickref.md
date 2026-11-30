@@ -2,11 +2,13 @@
 
 {% include version-banner.md %}
 
-Quick reference for the SHACL DSL syntax.
+Quick reference for the SHACL DSL syntax (provided by `com.geoknoesis.kastor:rdf-shacl-dsl`).
 
 ## Basic Structure
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
+
 val shapesGraph = shacl {
     nodeShape("http://example.org/Shape") {
         // Shape configuration

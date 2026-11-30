@@ -1,12 +1,13 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
-data class GraphMetricsSection(
-    val tripleCount: Long,
-    val distinctSubjectCount: Long,
-    val distinctPredicateCount: Long,
-    val distinctObjectCount: Long,
-    val blankNodeSubjectCount: Long,
-    val literalObjectCount: Long,
-    val iriObjectCount: Long,
-    val distinctClassesUsed: Long,
+public data class GraphMetricsSection(
+    public val tripleCount: Long,
+    public val distinctSubjectCount: Long,
+    public val distinctPredicateCount: Long,
+    public val distinctObjectCount: Long,
+    public val blankNodeSubjectCount: Long,
+    public val literalObjectCount: Long,
+    public val iriObjectCount: Long,
+    public val distinctClassesUsed: Long,
 )

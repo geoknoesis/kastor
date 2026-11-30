@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -7,6 +8,7 @@ import com.geoknoesis.kastor.gen.processor.api.model.DslGenerationOptions
 import com.geoknoesis.kastor.gen.processor.api.model.InstanceDslRequest
 import com.geoknoesis.kastor.gen.processor.api.model.JsonLdContext
 import com.geoknoesis.kastor.gen.processor.api.model.OntologyModel
+import com.geoknoesis.kastor.gen.processor.api.model.ShaclProperty
 import com.geoknoesis.kastor.gen.processor.api.model.ShaclShape
 import com.geoknoesis.kastor.gen.processor.internal.codegen.DataClassFactoryGenerator
 import com.geoknoesis.kastor.gen.processor.internal.codegen.DataClassGenerator
@@ -14,6 +16,7 @@ import com.geoknoesis.kastor.gen.processor.internal.codegen.DataClassWriterGener
 import com.geoknoesis.kastor.gen.processor.internal.codegen.InstanceDslGenerator
 import com.geoknoesis.kastor.gen.processor.internal.codegen.InterfaceGenerator
 import com.geoknoesis.kastor.gen.processor.internal.codegen.OntologyWrapperGenerator
+import com.geoknoesis.kastor.gen.processor.internal.utils.GenerationNames
 import com.geoknoesis.kastor.gen.processor.testing.EX
 import com.geoknoesis.kastor.gen.processor.testing.KotlinSourceCompiler
 import com.geoknoesis.kastor.gen.processor.testing.RecordingLogger
@@ -165,5 +168,73 @@ class InheritedMemberCompilationTest {
             InterfaceGenerator(RecordingLogger(), ValidationAnnotations.NONE).generateInterfaces(model, "x")
         }
         assertTrue(e.message!!.contains("${EX}tags") && e.message!!.contains("${EX}BothShape"), e.message)
+    }
+
+    @Test
+    fun `distinct datatype and class constraints cannot be silently discarded`() {
+        val base = prop("value", minCount = 1)
+        val pairs = listOf(
+            Triple(base, base.copy(datatype = "${XSD_NS}integer"), "sh:datatype"),
+            Triple(base.copy(datatype = null, targetClass = EX + "A"), base.copy(datatype = null, targetClass = EX + "B"), "sh:class"),
+        )
+        for ((first, second, parameter) in pairs) {
+            val parent = ShaclShape(EX + "ParentShape", EX + "Parent", listOf(first))
+            val child = ShaclShape(EX + "ChildShape", EX + "Child", listOf(second), listOf(parent.targetClass))
+            val repeated = parent.copy(properties = listOf(first, second.copy(name = "otherValue")))
+            for (shapes in listOf(listOf(parent, child), listOf(repeated))) {
+                val error = assertFailsWith<InvalidConfigurationException> {
+                    OntologyWrapperGenerator(RecordingLogger()).generateWrappers(OntologyModel(shapes, emptyContext), "gen.conflicts")
+                }
+                assertTrue(error.message.orEmpty().contains("<${base.path}>") && error.message.orEmpty().contains(parameter), error.message)
+            }
+        }
+    }
+
+    @Test
+    fun `deactivated node shapes may declare incompatible constraints without affecting descendants`() {
+        val text = prop("value")
+        val number = text.copy(datatype = "${XSD_NS}integer")
+        val active = ShaclShape(EX + "ActiveShape", EX + "Active", listOf(text))
+        val disabled = ShaclShape(
+            EX + "DisabledShape", EX + "Disabled", listOf(number, text.copy(datatype = "${XSD_NS}boolean")),
+            parentClasses = listOf(active.targetClass), deactivated = true,
+        )
+        val descendant = ShaclShape(
+            EX + "DescendantShape", EX + "Descendant", emptyList(), parentClasses = listOf(disabled.targetClass),
+        )
+        val model = OntologyModel(listOf(active, disabled, descendant), emptyContext)
+        val members = GenerationNames.effectiveMembers(model, GenerationNames.superTypes(model))
+        assertEquals(text.datatype, members.getValue(descendant.targetClass).single().constraints.datatype)
+        assertEquals(setOf("ActiveWrapper", "DisabledWrapper", "DescendantWrapper"),
+            OntologyWrapperGenerator(RecordingLogger()).generateWrappers(model, "gen.deactivated").keys)
+    }
+
+    @Test
+    fun `shared ancestors are resolved once per property`() {
+        var rootPropertyReads = 0
+        val rootProperty = prop("label", minCount = 1).copy(pattern = "^A")
+        val root = ShaclShape(EX + "RootShape", EX + "Root", object : AbstractList<ShaclProperty>() {
+            override val size = 1
+            override fun get(index: Int): ShaclProperty {
+                require(index == 0)
+                rootPropertyReads++
+                return rootProperty
+            }
+        })
+        var parents = listOf(root.targetClass)
+        val shapes = mutableListOf(root)
+        repeat(12) { level ->
+            val children = listOf("Left$level", "Right$level").map { name ->
+                ShaclShape(EX + name + "Shape", EX + name, emptyList(), parents)
+            }
+            shapes.addAll(children)
+            parents = children.map { it.targetClass }
+        }
+        val model = OntologyModel(shapes, emptyContext)
+        val members = GenerationNames.effectiveMembers(model, GenerationNames.superTypes(model))
+        val inherited = members.getValue(parents.last()).single().constraints
+        assertEquals(rootProperty.patterns, inherited.patterns)
+        assertEquals(1, inherited.minCount)
+        assertTrue(rootPropertyReads <= 6, "Root declarations were read $rootPropertyReads times")
     }
 }

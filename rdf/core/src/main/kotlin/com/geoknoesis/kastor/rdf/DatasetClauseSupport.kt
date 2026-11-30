@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -9,6 +10,6 @@ package com.geoknoesis.kastor.rdf
  * is selected, or the query fails before copying or execution when none can preserve those identities.
  * Providers without this interface are assumed to support ordinary dataset clauses for every named graph.
  */
-interface DatasetClauseSupport {
-    fun supportsDatasetGraph(name: Iri): Boolean
+public interface DatasetClauseSupport {
+    public fun supportsDatasetGraph(name: Iri): Boolean
 }

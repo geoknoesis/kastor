@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor
 
 import com.geoknoesis.kastor.gen.processor.internal.codegen.WrapperGenerator
@@ -51,7 +52,7 @@ class WrapperGeneratorTest {
         
         val writer = java.io.StringWriter()
         generator.generateWrapper(classModel).writeTo(writer)
-        val code = writer.toString().toString()
+        val code = writer.toString()
         
         // Check that the generated code contains expected elements
         assertTrue(code.contains("class PersonWrapper"))

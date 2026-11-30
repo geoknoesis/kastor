@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.vocab.XSD
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -464,25 +466,34 @@ class SparqlEndpointRobustnessTest {
     }
 
     @Test
-    fun `RDF 1_2 result terms are rejected with an explicit message`() {
+    fun `SPARQL 1_2 triple terms and directional literals decode cleanly and malformed variants fail explicitly`() {
         val triple = "{\"head\":{\"vars\":[\"t\"]},\"results\":{\"bindings\":[{\"t\":{\"type\":\"triple\",\"value\":{" +
             "\"subject\":{\"type\":\"uri\",\"value\":\"urn:s\"},\"predicate\":{\"type\":\"uri\",\"value\":\"urn:p\"}," +
             "\"object\":{\"type\":\"literal\",\"value\":\"o\"}}}}]}}"
         val tripleFirst = triple.replace("\"type\":\"triple\",\"value\":{", "\"value\":{").replace("}}}}]}}", "}},\"type\":\"triple\"}}]}}")
+        val expectedTriple = TripleTerm(RdfTriple(Iri("urn:s"), Iri("urn:p"), Literal("o", XSD.string)))
         for (body in listOf(triple, tripleFirst)) {
             SparqlRepository(SparqlEndpointConfig(url), canned(body)).use { repo ->
-                val e = assertThrows(RdfQueryException::class.java, { repo.select(selectAll) }, body)
-                assertTrue(e.message!!.contains("RDF 1.2 triple term"), e.message)
-                assertTrue(e.message!!.contains("not supported"), e.message)
+                val result = repo.select(selectAll).toList()
+                assertEquals(1, result.size, body)
+                assertEquals(expectedTriple, result.single().get("t"), body)
             }
         }
-        for (member in listOf("\"its:dir\":\"rtl\"", "\"direction\":\"ltr\"")) {
-            val body = "{\"head\":{\"vars\":[\"x\"]},\"results\":{\"bindings\":[{\"x\":{\"type\":\"literal\",\"value\":\"abc\",\"xml:lang\":\"ar\",$member}}]}}"
+        val directional = "{\"head\":{\"vars\":[\"x\",\"y\"]},\"results\":{\"bindings\":[{\"x\":{\"type\":\"literal\",\"value\":\"abc\",\"xml:lang\":\"ar\",\"its:dir\":\"rtl\"}," +
+            "\"y\":{\"type\":\"literal\",\"value\":\"hello\",\"xml:lang\":\"en\",\"its:dir\":\"ltr\",\"datatype\":\"http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString\"}}]}}"
+        SparqlRepository(SparqlEndpointConfig(url), canned(directional)).use { repo ->
+            val row = repo.select(selectAll).toList().single()
+            assertEquals(LangString("abc", "ar", Direction.RTL), row.get("x"))
+            assertEquals(LangString("hello", "en", Direction.LTR), row.get("y"))
+        }
+        val badDirections = listOf(
+            "{\"head\":{\"vars\":[\"x\"]},\"results\":{\"bindings\":[{\"x\":{\"type\":\"literal\",\"value\":\"abc\",\"xml:lang\":\"ar\",\"its:dir\":\"up\"}}]}}",
+            "{\"head\":{\"vars\":[\"x\"]},\"results\":{\"bindings\":[{\"x\":{\"type\":\"literal\",\"value\":\"abc\",\"its:dir\":\"rtl\"}}]}}",
+            "{\"head\":{\"vars\":[\"t\"]},\"results\":{\"bindings\":[{\"t\":{\"type\":\"triple\",\"value\":{\"subject\":{\"type\":\"uri\",\"value\":\"urn:s\"}}}}]}}",
+        )
+        for (body in badDirections) {
             SparqlRepository(SparqlEndpointConfig(url), canned(body)).use { repo ->
-                val e = assertThrows(RdfQueryException::class.java, { repo.select(selectAll) }, body)
-                assertTrue(e.message!!.contains("base direction"), e.message)
-                assertTrue(e.message!!.contains("RDF 1.2"), e.message)
-                assertTrue(e.message!!.contains("not supported"), e.message)
+                assertThrows(RdfQueryException::class.java, { repo.select(selectAll) }, body)
             }
         }
         // An unknown binding type is named, but only as a short, printable excerpt.

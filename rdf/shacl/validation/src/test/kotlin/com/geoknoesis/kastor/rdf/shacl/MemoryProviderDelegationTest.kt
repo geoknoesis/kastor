@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:Suppress("DEPRECATION")
 
 package com.geoknoesis.kastor.rdf.shacl
@@ -93,7 +94,7 @@ class MemoryProviderDelegationTest {
         assertEquals(native.getCapabilities(), memory.getCapabilities())
         assertEquals(native.getSupportedProfiles(), memory.getSupportedProfiles())
         assertFalse(memory.getCapabilities().supportsParallelValidation)
-        assertTrue(memory.priority() > native.priority(), "the alias never outranks the native provider")
+        assertTrue(memory.priority() < native.priority(), "the alias never outranks the native provider")
     }
 
     @Test

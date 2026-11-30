@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.core
 
 import com.geoknoesis.kastor.gen.annotations.RDF_ANNOTATION_FQN
@@ -86,7 +87,7 @@ public class OntoMapperProcessor(
     val classModels = mutableListOf<Pair<ClassModel, KSClassDeclaration>>()
 
     symbols.forEach { symbol ->
-      if (!symbol.validate() || symbol !is KSClassDeclaration) {
+      if (!symbol.validate(enableNewFeatures = false) || symbol !is KSClassDeclaration) {
         return@forEach
       }
       val rdfAnn = symbol.annotations.find { it.isKastorRdf() } ?: return@forEach
@@ -156,14 +157,24 @@ public class OntoMapperProcessor(
       }
     }
 
-    // Each wrapper depends only on its interface's file and its supertypes' files (whose properties it implements),
-    // so editing an unrelated source does not invalidate every wrapper.
+    // Wrappers are isolating: each wrapper declares its interface, supertypes, referenced enums, and expanded
+    // typealiases as originating files, so editing an unrelated .kt file does not re-trigger unaffected wrappers.
     generatable.forEach { (model, declaration) ->
       wrapperOwners[wrapperFileKey(model)] = WrapperOwner(model.qualifiedName, wrapperQualifiedName(model))
       generateWrapper(model, originatingFiles(declaration).toTypedArray())
     }
 
-    return symbols.filterNot { it.validate() }.toList()
+    return symbols.filter { isOwnedClassDeclaration(it) && !it.validate(enableNewFeatures = false) }.toList()
+  }
+
+  private fun isOwnedClassDeclaration(symbol: KSAnnotated): Boolean {
+    if (symbol !is KSClassDeclaration) return false
+    val rdfAnn = symbol.annotations.find { it.shortName.asString() == "Rdf" } ?: return false
+    val resolvedFqn = runCatching { rdfAnn.annotationType.resolve().declaration.qualifiedName?.asString() }.getOrNull()
+    if (resolvedFqn != null && resolvedFqn != RDF_ANNOTATION_FQN) return false
+    val iriRaw = rdfAnn.arguments.find { it.name?.asString() == "iri" }?.value as? String ?: ""
+    val shaclRaw = rdfAnn.arguments.find { it.name?.asString() == "shacl" }?.value as? String ?: ""
+    return iriRaw.isNotBlank() && shaclRaw.isBlank()
   }
 
   /**
@@ -339,7 +350,7 @@ public class OntoMapperProcessor(
         QNameResolver.resolveQName(classIriRaw, prefixMappings)
       } catch (e: IllegalArgumentException) {
         logger.error("Failed to resolve QName '$classIriRaw': ${e.message}", classDecl)
-        classIriRaw
+        return null
       }
     } else {
       classIriRaw
@@ -502,11 +513,13 @@ public class OntoMapperProcessor(
     val wantsMutable = property.isMutable
     val effectiveMutable = wantsMutable && RdfMemberTypes.supportsMutation(kotlinType, propertyType, enumKind)
     if (wantsMutable && !effectiveMutable) {
-      logger.warn(
-        "var property '${property.simpleName.asString()}' is not supported for generated mutation " +
-          "(lists, enums and RDF term members are read-only in wrappers); generating a read-only accessor.",
+      logger.error(
+        "@Rdf var property '${property.simpleName.asString()}' of ${property.parentDeclaration?.qualifiedName?.asString()} " +
+          "is not supported for generated mutation (lists, enums and RDF term members are read-only in wrappers); " +
+          "declare it as val.",
         property,
       )
+      return null
     }
 
     return PropertyModel(
@@ -542,36 +555,18 @@ public class OntoMapperProcessor(
   private fun generateWrapper(classModel: ClassModel, sources: Array<KSFile>) {
     val fileSpec = wrapperGenerator.generateWrapper(classModel)
     val file = codeGenerator.createNewFile(
-      dependencies = Dependencies(false, *sources),
+      dependencies = Dependencies(aggregating = false, *sources),
       packageName = classModel.packageName,
       fileName = fileSpec.name.removeSuffix(".kt"),
     )
 
-    val writer = file.bufferedWriter(Charsets.UTF_8)
-    fileSpec.writeTo(writer)
-    writer.close()
-    file.close()
+    file.use { output ->
+      output.bufferedWriter(Charsets.UTF_8).use { writer ->
+        fileSpec.writeTo(writer)
+      }
+    }
     processedClasses.add(classModel.qualifiedName)
   }
-}
-
-/**
- * Source files a wrapper for [declaration] is generated from: the declaration's own file and, transitively, the
- * files of its supertypes (library supertypes without a source file are skipped). Order: declaration first, then
- * supertypes depth-first, without duplicates.
- */
-internal fun originatingFiles(declaration: KSClassDeclaration): List<KSFile> {
-  val files = LinkedHashSet<KSFile>()
-  val seen = HashSet<KSClassDeclaration>()
-  fun visit(current: KSClassDeclaration) {
-    if (!seen.add(current)) return
-    current.containingFile?.let(files::add)
-    current.superTypes.forEach { reference ->
-      (reference.resolve().declaration as? KSClassDeclaration)?.let(::visit)
-    }
-  }
-  visit(declaration)
-  return files.toList()
 }
 
 private const val RDF_BACKED_FQN = "com.geoknoesis.kastor.gen.runtime.RdfBacked"

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.BindingSet
@@ -6,6 +7,7 @@ import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.LangString
 import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfTerm
+import com.geoknoesis.kastor.rdf.TripleTerm
 import com.geoknoesis.kastor.rdf.vocab.XSD
 
 /**
@@ -183,6 +185,7 @@ internal class RowAssembler {
             is Literal -> TYPED_LITERAL_OBJECT + stringBytes(term.lexical) + datatypeBytes(term.datatype.value)
             is Iri -> BOXED_TERM + stringBytes(term.value)
             is BlankNode -> BOXED_TERM + stringBytes(term.id)
+            is TripleTerm -> BOXED_TERM + termBytes(term.triple.subject) + termBytes(term.triple.predicate) + termBytes(term.triple.obj)
             else -> BOXED_TERM + stringBytes(term.toString())
         }
 

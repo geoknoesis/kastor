@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -13,34 +14,34 @@ package com.geoknoesis.kastor.rdf
  * A repository is essentially a mutable dataset. All [RdfRepository] implementations also implement [Dataset],
  * [SparqlMutable], and [SparqlQueryable], so you can use any interface depending on your needs.
  */
-interface RdfRepository : Dataset, SparqlMutable {
+public interface RdfRepository : Dataset, SparqlMutable {
     
     // === GRAPH OPERATIONS ===
     
     /**
      * Get the default graph for this repository.
      */
-    override val defaultGraph: RdfGraph
+    public override val defaultGraph: RdfGraph
     
     /**
      * Get a named graph by IRI.
      */
-    fun getGraph(name: Iri): RdfGraph
+    public fun getGraph(name: Iri): RdfGraph
 
     /**
      * Minimal core API graph access.
      */
-    override fun graph(name: Iri): RdfGraph = getGraph(name)
+    public override fun graph(name: Iri): RdfGraph = getGraph(name)
     
     /**
      * Check if a named graph exists.
      */
-    fun hasGraph(name: Iri): Boolean
+    public fun hasGraph(name: Iri): Boolean
     
     /**
      * List all named graphs in the repository.
      */
-    fun listGraphs(): List<Iri>
+    public fun listGraphs(): List<Iri>
     
     // === DATASET INTERFACE IMPLEMENTATION ===
     
@@ -48,7 +49,7 @@ interface RdfRepository : Dataset, SparqlMutable {
      * List of graphs whose union forms the default graph.
      * For a repository, this is just the single default graph.
      */
-    override val defaultGraphs: List<RdfGraph>
+    public override val defaultGraphs: List<RdfGraph>
         get() = listOf(defaultGraph)
     
     /**
@@ -58,25 +59,25 @@ interface RdfRepository : Dataset, SparqlMutable {
      * The default implementation recomputes the map on every access (one [getGraph] per name); an implementation
      * for which that is expensive should override it and cache.
      */
-    override val namedGraphs: Map<Iri, RdfGraph>
+    public override val namedGraphs: Map<Iri, RdfGraph>
         get() = listGraphs().associateWith { getGraph(it) }
     
     /**
      * Get a named graph by IRI (Dataset interface method).
      */
-    override fun getNamedGraph(name: Iri): RdfGraph? {
+    public override fun getNamedGraph(name: Iri): RdfGraph? {
         return if (hasGraph(name)) getGraph(name) else null
     }
     
     /**
      * Check if a named graph exists (Dataset interface method).
      */
-    override fun hasNamedGraph(name: Iri): Boolean = hasGraph(name)
+    public override fun hasNamedGraph(name: Iri): Boolean = hasGraph(name)
     
     /**
      * List all named graph IRIs (Dataset interface method).
      */
-    override fun listNamedGraphs(): List<Iri> = listGraphs()
+    public override fun listNamedGraphs(): List<Iri> = listGraphs()
     
     /**
      * Create a new named graph.
@@ -85,22 +86,22 @@ interface RdfRepository : Dataset, SparqlMutable {
      * transactions or inside [transaction]. Inside [readTransaction] it is rejected (the bundled in-memory provider
      * throws), and inside [transaction] it is undone on rollback.
      */
-    fun createGraph(name: Iri): RdfGraph
+    public fun createGraph(name: Iri): RdfGraph
     
     /**
      * Remove a named graph and all its triples.
      */
-    fun removeGraph(name: Iri): Boolean
+    public fun removeGraph(name: Iri): Boolean
 
     /**
      * Get a mutable graph for the default graph.
      */
-    fun editDefaultGraph(): MutableRdfGraph
+    public fun editDefaultGraph(): MutableRdfGraph
 
     /**
      * Get a mutable graph for a named graph.
      */
-    fun editGraph(name: Iri): MutableRdfGraph
+    public fun editGraph(name: Iri): MutableRdfGraph
     
     // === QUERY OPERATIONS ===
     
@@ -122,31 +123,31 @@ interface RdfRepository : Dataset, SparqlMutable {
      * @throws RdfQueryException if the query fails to parse or execute
      */
     @Throws(RdfException::class)
-    override fun select(query: SparqlSelect): SparqlQueryResult
+    public override fun select(query: SparqlSelect): SparqlQueryResult
     
     /**
      * Execute a SPARQL ASK query.
      */
     @Throws(RdfException::class)
-    override fun ask(query: SparqlAsk): Boolean
+    public override fun ask(query: SparqlAsk): Boolean
     
     /**
      * Execute a SPARQL CONSTRUCT query.
      */
     @Throws(RdfException::class)
-    override fun construct(query: SparqlConstruct): Sequence<RdfTriple>
+    public override fun construct(query: SparqlConstruct): Sequence<RdfTriple>
     
     /**
      * Execute a SPARQL DESCRIBE query.
      */
     @Throws(RdfException::class)
-    override fun describe(query: SparqlDescribe): Sequence<RdfTriple>
+    public override fun describe(query: SparqlDescribe): Sequence<RdfTriple>
     
     /**
      * Execute a SPARQL UPDATE operation.
      */
     @Throws(RdfException::class)
-    override fun update(query: UpdateQuery)
+    public override fun update(query: UpdateQuery): Unit
     
     // === TRANSACTION OPERATIONS ===
     
@@ -173,7 +174,7 @@ interface RdfRepository : Dataset, SparqlMutable {
      *   (an exception from the rollback is attached to it as suppressed), without wrapping it.
      */
     @Throws(RdfException::class)
-    fun transaction(operations: RdfRepository.() -> Unit)
+    public fun transaction(operations: RdfRepository.() -> Unit): Unit
     
     /**
      * Execute read-only operations within a transaction.
@@ -188,22 +189,22 @@ interface RdfRepository : Dataset, SparqlMutable {
      *   [operations] itself propagates unchanged
      */
     @Throws(RdfException::class)
-    fun readTransaction(operations: RdfRepository.() -> Unit)
+    public fun readTransaction(operations: RdfRepository.() -> Unit): Unit
     
     // === UTILITY OPERATIONS ===
     
     /**
      * Clear all data from the repository.
      */
-    fun clear(): Boolean
+    public fun clear(): Boolean
     
     /**
      * Check if the repository is closed.
      */
-    fun isClosed(): Boolean
+    public fun isClosed(): Boolean
     
     /**
      * Get the capabilities of this repository.
      */
-    fun getCapabilities(): ProviderCapabilities
+    public fun getCapabilities(): ProviderCapabilities
 }

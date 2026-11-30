@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 import com.geoknoesis.kastor.ontoquality.metrics.MetricsConfig
@@ -81,5 +82,32 @@ class ClassExpressionListTest {
             )
         assertEquals(setOf("${ns}hasTopping"), iq.propertiesOfClass["${ns}Direct"])
         assertEquals(setOf("${ns}Topping"), iq.couplingsOf["${ns}Direct"])
+    }
+
+    @Test
+    fun `AROnto counts datatype properties from owl Restriction and deduplicates with rdfs domain`() {
+        val ttl =
+            prefixes + "\n" +
+                """
+                @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+                :hasAge a owl:DatatypeProperty ; rdfs:domain :Base .
+                :hasCode a owl:DatatypeProperty .
+                :Restricted a owl:Class ;
+                    rdfs:subClassOf [ a owl:Restriction ; owl:onProperty :hasCode ; owl:someValuesFrom xsd:string ] ;
+                    owl:equivalentClass [
+                        a owl:Class ;
+                        owl:intersectionOf (
+                            :Base
+                            [ a owl:Restriction ; owl:onProperty :hasAge ; owl:allValuesFrom xsd:integer ]
+                            [ a owl:Restriction ; owl:onProperty :hasCode ; owl:minCardinality "1"^^xsd:nonNegativeInteger ]
+                        )
+                    ] .
+                """.trimIndent()
+        val g = Rdf.parse(ttl, "TURTLE")
+        val iq = GraphScanner.scan(g, MetricsConfig()).intermediate
+        // Base has :hasAge (domain), Restricted has :hasAge + :hasCode (restrictions, :hasCode counted once) => 3 pairs across 5 classes.
+        assertEquals(3L, iq.datatypePropertyDomainAssertions)
+        val report = com.geoknoesis.kastor.ontoquality.metrics.VocabularyMetrics.compute(g)
+        assertEquals(3.0 / 5.0, report.owl.oquare.attributeRichness.rawValue, 1e-9)
     }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.llm
 
 import com.geoknoesis.kastor.ontoquality.QualityReport
@@ -126,18 +127,23 @@ class LlmReplyLimitsTest {
     }
 
     @Test
-    fun `credentials in URLs are redacted in failure reasons and in the config text`() {
+    fun `credentials in URLs are rejected in config baseUrl and redacted in failure reasons`() {
         runBlocking {
-            val base = "http://alice:s3cr3t-pw@ollama.internal:11434"
-            val config = LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = base, maxRetries = 0)
-            assertFalse(config.toString().contains("s3cr3t-pw") || config.toString().contains("alice"), config.toString())
-            assertTrue(config.toString().contains("http://***@ollama.internal:11434"), config.toString())
-            assertEquals(base, config.baseUrl)
-
-            val session = FakeSession { throw IllegalStateException("Connection refused: $base/api/chat (password s3cr3t-pw), also https://bob:pw@other.example/x") }
-            val reason = enricher(session, config).enrich(report("one"), ExplanationOptions()).failures.single().reason
-            assertFalse(reason.contains("s3cr3t-pw") || reason.contains("alice") || reason.contains("bob:pw"), reason)
-            assertTrue(reason.contains("http://***@ollama.internal:11434/api/chat") && reason.contains("https://***@other.example/x"), reason)
+            val baseWithCreds = "http://alice:s3cr3t-pw@ollama.internal:11434"
+            assertFailsWith<IllegalArgumentException> {
+                LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = baseWithCreds, allowInsecureBaseUrl = true)
+            }
+            val config = LlmExplanationConfig(
+                provider = LlmProvider.OLLAMA,
+                baseUrl = "http://ollama.internal:11434",
+                allowInsecureBaseUrl = true,
+                maxRetries = 0,
+            )
+            val session = FakeSession { throw IllegalStateException("Connection refused: $baseWithCreds/api/chat, also https://bob:pw@other.example/x") }
+            val failure = enricher(session, config).enrich(report("one"), ExplanationOptions()).failures.single()
+            assertFalse(failure.reason.contains("s3cr3t-pw") || failure.reason.contains("alice") || failure.reason.contains("bob:pw"), failure.reason)
+            assertTrue(failure.reason.contains("http://***@ollama.internal:11434/api/chat") && failure.reason.contains("https://***@other.example/x"), failure.reason)
+            assertFalse(failure.cause?.message.orEmpty().contains("s3cr3t-pw"), failure.cause?.message)
         }
     }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime.delegates
 
 import com.geoknoesis.kastor.gen.runtime.KastorGraphOps
@@ -13,23 +14,23 @@ private const val DEFAULTING = "invents a default value when the value is missin
 private const val DROPPING = "silently drops values that cannot be decoded instead of following MaterializationPolicy"
 
 @Deprecated("rdfString $DEFAULTING", ReplaceWith("rdfLiteral(predicate, XsdLiterals::string)", XSD_LITERALS))
-fun rdfString(predicate: Iri): ReadOnlyProperty<RdfBacked, String> =
+public fun rdfString(predicate: Iri): ReadOnlyProperty<RdfBacked, String> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).map { it.lexical }.firstOrNull() ?: ""
   }
 
-fun rdfStringOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, String?> =
+public fun rdfStringOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, String?> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).map { it.lexical }.firstOrNull()
   }
 
-fun rdfStrings(predicate: Iri): ReadOnlyProperty<RdfBacked, List<String>> =
+public fun rdfStrings(predicate: Iri): ReadOnlyProperty<RdfBacked, List<String>> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).map { it.lexical }
   }
 
 @Deprecated("rdfInt $DEFAULTING", ReplaceWith("rdfLiteral(predicate, XsdLiterals::int)", XSD_LITERALS))
-fun rdfInt(predicate: Iri): ReadOnlyProperty<RdfBacked, Int> =
+public fun rdfInt(predicate: Iri): ReadOnlyProperty<RdfBacked, Int> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { lexicalInt(it.lexical) }
@@ -37,7 +38,7 @@ fun rdfInt(predicate: Iri): ReadOnlyProperty<RdfBacked, Int> =
   }
 
 @Deprecated("rdfIntOrNull $DROPPING", ReplaceWith("rdfLiteralOrNull(predicate, XsdLiterals::int)", XSD_LITERALS))
-fun rdfIntOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Int?> =
+public fun rdfIntOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Int?> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { lexicalInt(it.lexical) }
@@ -45,13 +46,13 @@ fun rdfIntOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Int?> =
   }
 
 @Deprecated("rdfInts $DROPPING", ReplaceWith("rdfLiterals(predicate, XsdLiterals::int)", XSD_LITERALS))
-fun rdfInts(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Int>> =
+public fun rdfInts(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Int>> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).mapNotNull { lexicalInt(it.lexical) }
   }
 
 @Deprecated("rdfDouble $DEFAULTING", ReplaceWith("rdfLiteral(predicate, XsdLiterals::double)", XSD_LITERALS))
-fun rdfDouble(predicate: Iri): ReadOnlyProperty<RdfBacked, Double> =
+public fun rdfDouble(predicate: Iri): ReadOnlyProperty<RdfBacked, Double> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { lexicalDouble(it.lexical) }
@@ -59,7 +60,7 @@ fun rdfDouble(predicate: Iri): ReadOnlyProperty<RdfBacked, Double> =
   }
 
 @Deprecated("rdfDoubleOrNull $DROPPING", ReplaceWith("rdfLiteralOrNull(predicate, XsdLiterals::double)", XSD_LITERALS))
-fun rdfDoubleOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Double?> =
+public fun rdfDoubleOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Double?> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { lexicalDouble(it.lexical) }
@@ -67,13 +68,13 @@ fun rdfDoubleOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Double?> =
   }
 
 @Deprecated("rdfDoubles $DROPPING", ReplaceWith("rdfLiterals(predicate, XsdLiterals::double)", XSD_LITERALS))
-fun rdfDoubles(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Double>> =
+public fun rdfDoubles(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Double>> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).mapNotNull { lexicalDouble(it.lexical) }
   }
 
 @Deprecated("rdfBoolean $DEFAULTING", ReplaceWith("rdfLiteral(predicate, XsdLiterals::boolean)", XSD_LITERALS))
-fun rdfBoolean(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean> =
+public fun rdfBoolean(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { XsdLiterals.boolean(it) }
@@ -81,7 +82,7 @@ fun rdfBoolean(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean> =
   }
 
 @Deprecated("rdfBooleanOrNull $DROPPING", ReplaceWith("rdfLiteralOrNull(predicate, XsdLiterals::boolean)", XSD_LITERALS))
-fun rdfBooleanOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean?> =
+public fun rdfBooleanOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean?> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { XsdLiterals.boolean(it) }
@@ -89,7 +90,7 @@ fun rdfBooleanOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, Boolean?> =
   }
 
 @Deprecated("rdfBooleans $DROPPING", ReplaceWith("rdfLiterals(predicate, XsdLiterals::boolean)", XSD_LITERALS))
-fun rdfBooleans(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Boolean>> =
+public fun rdfBooleans(predicate: Iri): ReadOnlyProperty<RdfBacked, List<Boolean>> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).mapNotNull { XsdLiterals.boolean(it) }
   }
@@ -104,17 +105,17 @@ private fun <T : Any> decodeAll(ref: RdfBacked, predicate: Iri, decoder: (Litera
  * Required single literal: the first decoded value. Ill-typed values follow [MaterializationPolicy]; no (remaining)
  * value throws [com.geoknoesis.kastor.gen.runtime.MaterializationException].
  */
-fun <T : Any> rdfLiteral(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, T> =
+public fun <T : Any> rdfLiteral(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, T> =
   rdfLazy { ref ->
     decodeAll(ref, predicate, decoder).firstOrNull() ?: MaterializationPolicy.missingRequired("<${predicate.value}>")
   }
 
 /** Optional single literal: the first decoded value or `null`. Ill-typed values follow [MaterializationPolicy]. */
-fun <T : Any> rdfLiteralOrNull(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, T?> =
+public fun <T : Any> rdfLiteralOrNull(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, T?> =
   rdfLazy { ref -> decodeAll(ref, predicate, decoder).firstOrNull() }
 
 /** All decoded literals. Ill-typed values follow [MaterializationPolicy]. */
-fun <T : Any> rdfLiterals(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, List<T>> =
+public fun <T : Any> rdfLiterals(predicate: Iri, decoder: (Literal) -> T?): ReadOnlyProperty<RdfBacked, List<T>> =
   rdfLazy { ref -> decodeAll(ref, predicate, decoder) }
 
 /** The `Int` an integer lexical form (XSD white space collapsed) denotes, by the shared XSD parser of `:rdf:core`. */

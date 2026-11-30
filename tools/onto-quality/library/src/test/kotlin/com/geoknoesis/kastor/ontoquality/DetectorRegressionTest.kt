@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
@@ -361,5 +362,86 @@ class DetectorRegressionTest {
             )
         val rtl = found.of("DirectionalLanguageStringShape")
         assertEquals(2, rtl.size, rtl.map { it.violation.message }.toString())
+    }
+
+    @Test
+    fun `N29 rejects wrong ltr direction on RTL languages, accepts rtl, and checks comments, definitions, and titles`() {
+        val found =
+            findings(
+                BundledCatalogs.RDF12_QUALITY,
+                """
+                @prefix dct: <http://purl.org/dc/terms/> .
+                ex:Ok rdfs:label "القاهرة"@ar--rtl ; rdfs:comment "وصف"@ar--rtl .
+                ex:WrongDir rdfs:label "القاهرة"@ar--ltr .
+                ex:CommentNoDir rdfs:comment "تعليق"@ar .
+                ex:DefNoDir skos:definition "הגדרה"@he .
+                ex:TitleNoDir dct:title "عنوان"@fa .
+                """.trimIndent(),
+            )
+        val rtl = found.of("DirectionalLanguageStringShape")
+        assertEquals(4, rtl.size, rtl.map { it.violation.message }.toString())
+        assertTrue(rtl.none { it.violation.message.contains("Ok") }, rtl.map { it.violation.message }.toString())
+    }
+
+    @Test
+    fun `SKOS S37 flags Concept-Collection and Collection-ConceptScheme as Violations and S36 checks memberList integrity`() {
+        val found =
+            findings(
+                BundledCatalogs.SKOS_VALIDATION,
+                """
+                ex:BothCC a skos:Concept , skos:Collection ; skos:prefLabel "Both"@en .
+                ex:BothCS a skos:Collection , skos:ConceptScheme .
+                ex:GoodOC a skos:OrderedCollection ; skos:memberList ( ex:C1 ex:C2 ) .
+                ex:EmptyOC a skos:OrderedCollection ; skos:memberList rdf:nil .
+                ex:C1 a skos:Concept ; skos:prefLabel "C1"@en .
+                ex:C2 a skos:Concept ; skos:prefLabel "C2"@en .
+                ex:LiteralListOC a skos:OrderedCollection ; skos:memberList "broken" .
+                ex:UnterminatedOC a skos:OrderedCollection ; skos:memberList [ rdf:first ex:C1 ] .
+                ex:CycleNode rdf:first ex:C1 ; rdf:rest ex:CycleNode .
+                ex:CyclicOC a skos:OrderedCollection ; skos:memberList ex:CycleNode .
+                """.trimIndent(),
+            )
+        val cc = found.of("ConceptNotCollectionShape")
+        assertEquals(setOf(ex("BothCC")), cc.focus())
+        assertEquals(setOf(ViolationSeverity.VIOLATION), cc.severities())
+        assertEquals(setOf(PitfallReference.Skos("S37")), cc.map { it.pitfall }.toSet())
+
+        val cs = found.of("CollectionNotSchemeShape")
+        assertEquals(setOf(ex("BothCS")), cs.focus())
+        assertEquals(setOf(ViolationSeverity.VIOLATION), cs.severities())
+        assertEquals(setOf(PitfallReference.Skos("S37")), cs.map { it.pitfall }.toSet())
+
+        val s36 = found.of("MemberListIntegrityShape")
+        assertEquals(setOf(ex("LiteralListOC"), ex("UnterminatedOC"), ex("CyclicOC")), s36.focus(), s36.map { it.violation.message }.toString())
+        assertEquals(setOf(ViolationSeverity.VIOLATION), s36.severities())
+        assertEquals(setOf(PitfallReference.Skos("S36")), s36.map { it.pitfall }.toSet())
+    }
+
+    @Test
+    fun `embedding-quality detects unlinked SKOS synonym candidates and SKOS label-definition drift`() {
+        val found =
+            findings(
+                BundledCatalogs.EMBEDDING_QUALITY,
+                """
+                @prefix oqsh: <https://w3id.org/kastor/onto-quality#> .
+                ex:Alpha a skos:Concept ; skos:prefLabel "Alpha"@en ; oqsh:semanticallyCloseTo ex:Beta ; oqsh:labelDefinitionDriftScore 0.85 .
+                ex:Beta a skos:Concept ; skos:prefLabel "Alpha Term"@en ; oqsh:labelDefinitionDriftScore 0.20 .
+                ex:ExactA a skos:Concept ; oqsh:semanticallyCloseTo ex:ExactB ; skos:exactMatch ex:ExactB .
+                ex:ExactB a skos:Concept .
+                ex:CloseA a skos:Concept ; oqsh:semanticallyCloseTo ex:CloseB ; skos:closeMatch ex:CloseB .
+                ex:CloseB a skos:Concept .
+                ex:Parent a skos:Concept ; oqsh:semanticallyCloseTo ex:Child ; skos:narrower ex:Child .
+                ex:Child a skos:Concept .
+                ex:Sub a skos:Concept ; oqsh:semanticallyCloseTo ex:Sup ; skos:broader ex:Sup .
+                ex:Sup a skos:Concept .
+                """.trimIndent(),
+            )
+        val synonyms = found.of("SynonymousConceptCandidatesShape")
+        assertEquals(setOf(ex("Alpha")), synonyms.focus(), synonyms.map { it.violation.message }.toString())
+        assertEquals(setOf(ViolationSeverity.INFO), synonyms.severities())
+
+        val drift = found.withMessage("Label and definition embed to cosine similarity below 0.5")
+        assertEquals(setOf(ex("Alpha")), drift.focus(), drift.map { it.violation.message }.toString())
+        assertEquals(setOf(ViolationSeverity.INFO), drift.severities())
     }
 }

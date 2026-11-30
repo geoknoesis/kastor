@@ -20,7 +20,7 @@ import com.geoknoesis.kastor.rdf.vocab.*
 RDF.type          // rdf:type
 RDF.subject       // rdf:subject
 RDF.predicate     // rdf:predicate
-RDF.object        // rdf:object
+RDF.`object`        // rdf:object
 RDF.Statement     // rdf:Statement
 RDF.List          // rdf:List
 RDF.first         // rdf:first
@@ -190,7 +190,7 @@ SHACL.pattern                 // sh:pattern
 SHACL.message                 // sh:message
 SHACL.severity                // sh:severity
 SHACL.hasValue                // sh:hasValue
-SHACL.in                      // sh:in
+SHACL.`in`                      // sh:in
 SHACL.equals                  // sh:equals
 SHACL.disjoint                // sh:disjoint
 ```
@@ -251,23 +251,21 @@ val constraints = listOf(
 ## Utility Functions
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.vocab.Vocabularies.*
+import com.geoknoesis.kastor.rdf.vocab.Vocabularies
 
 // Find vocabulary for a term
-val vocab = findVocabularyForTerm(someIri)
+val vocab = Vocabularies.findVocabularyForTerm(someIri)
 println(vocab?.prefix) // e.g., "foaf"
 
 // Get local name
-val localName = getLocalName(someIri)
+val localName = Vocabularies.getLocalName(someIri)
 
 // Check if term is known
-val isKnown = isKnownTerm(someIri)
+val isKnown = Vocabularies.isKnownTerm(someIri)
 
 // Find by prefix
-val foafVocab = findByPrefix("foaf")
+val foafVocab = Vocabularies.findByPrefix("foaf")
 
-// Vocabulary a term belongs to
-val vocab = findVocabularyForTerm(someIri)
 ```
 
 ## Performance Tips

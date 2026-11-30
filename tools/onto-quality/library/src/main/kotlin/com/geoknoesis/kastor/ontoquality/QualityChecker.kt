@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.rdf.jena.JenaBridge
@@ -20,9 +21,12 @@ import com.geoknoesis.kastor.rdf.shacl.ValidationViolation
 import com.geoknoesis.kastor.rdf.shacl.ValidationWarning
 import com.geoknoesis.kastor.rdf.shacl.ViolationSeverity
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import org.slf4j.LoggerFactory
 import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.Executor
+import java.util.function.Supplier
 
 private val qualityCheckerLogger = LoggerFactory.getLogger(QualityChecker::class.java)
 
@@ -39,7 +43,7 @@ private val truncationLogger = LoggerFactory.getLogger(TRUNCATION_LOGGER)
  * [QualityReport.truncated] (and a warning is logged); build the validator with a larger limit, or
  * `Int.MAX_VALUE`, when every finding is needed, as `onto-qa` does by default.
  */
-class QualityChecker private constructor(
+public class QualityChecker private constructor(
     private val validator: ShaclValidator,
     private val sourceCatalogs: List<ShapeCatalog>,
     private val metricsProvider: MetricsProvider?,
@@ -51,7 +55,7 @@ class QualityChecker private constructor(
         catalogs.fold(emptyMap()) { acc, c -> acc + c.shapeMetadata }
     }
 
-    fun check(ontology: RdfGraph): QualityReport {
+    public fun check(ontology: RdfGraph): QualityReport {
         val raw = validator.validate(ontology, mergedShapes)
         val metricsContext = computeMetricsContext(ontology)
         return QualityReport.fromKeyed(raw, catalogs, metricsContext, QualityReport.blankNodeKeys(raw, ontology, null) { mergedShapes }).warnIfTruncated()
@@ -75,7 +79,7 @@ class QualityChecker private constructor(
      * So a reasoner can only add findings of the second kind. The [MetricsProvider] always receives the asserted
      * [ontology] as well: structural metrics and importance scores are meaningless on a closure.
      */
-    fun check(ontology: RdfGraph, reasoning: OntoQualityReasoningProfile): QualityReport = checkWithReasoning(ontology, reasoning, null)
+    public fun check(ontology: RdfGraph, reasoning: OntoQualityReasoningProfile): QualityReport = checkWithReasoning(ontology, reasoning, null)
 
     /**
      * [check] with the wall-clock budget of the reasoner run set to [reasonerTimeout] (default: the reasoner
@@ -85,7 +89,7 @@ class QualityChecker private constructor(
      * @throws IllegalArgumentException when [reasonerTimeout] is not positive.
      */
     @Throws(IllegalArgumentException::class)
-    fun check(ontology: RdfGraph, reasoning: OntoQualityReasoningProfile, reasonerTimeout: Duration): QualityReport {
+    public fun check(ontology: RdfGraph, reasoning: OntoQualityReasoningProfile, reasonerTimeout: Duration): QualityReport {
         require(!reasonerTimeout.isNegative && !reasonerTimeout.isZero) { "reasonerTimeout must be positive, got $reasonerTimeout" }
         return checkWithReasoning(ontology, reasoning, reasonerTimeout)
     }
@@ -114,7 +118,7 @@ class QualityChecker private constructor(
         return QualityReport.fromKeyed(merged, catalogs, metricsContext, keys).warnIfTruncated()
     }
 
-    fun checkResource(ontology: RdfGraph, resource: RdfResource): QualityReport {
+    public fun checkResource(ontology: RdfGraph, resource: RdfResource): QualityReport {
         val raw = validator.validateResource(ontology, mergedShapes, resource)
         return QualityReport.fromKeyed(raw, catalogs, metricsContext = null, keys = QualityReport.blankNodeKeys(raw, ontology, null) { mergedShapes })
             .warnIfTruncated()
@@ -133,13 +137,73 @@ class QualityChecker private constructor(
         }
 
     /**
-     * Violations as produced by the SHACL engine (catalogue metadata applied per row).
+     * Violations as produced by the SHACL engine (catalogue metadata and parse-independent [QualityFinding.blankNodeKeys]
+     * applied per row, matching [check]).
      * Does **not** run [metricsProvider], reorder findings, or attach [QualityReport.metricsContext].
      */
-    fun checkAsync(ontology: RdfGraph): Flow<QualityFinding> =
-        validator.validateViolationsFlow(ontology, mergedShapes).map { v ->
-            QualityFinding.from(v, metadataByShape)
+    public fun checkAsync(ontology: RdfGraph): Flow<QualityFinding> =
+        flow {
+            val resolved = HashSet<BlankNode>()
+            val seenKeys = HashMap<BlankNode, String>()
+            validator.validateViolationsFlow(ontology, mergedShapes).collect { v ->
+                val finding = QualityFinding.from(v, metadataByShape)
+                val blankNodes = QualityFinding.blankNodesOf(v)
+                if (blankNodes.isEmpty()) {
+                    emit(finding)
+                } else {
+                    if (!resolved.containsAll(blankNodes)) {
+                        seenKeys.putAll(QualityReport.blankNodeKeys(listOf(v), ontology, null) { mergedShapes })
+                        resolved.addAll(blankNodes)
+                    }
+                    val attached = blankNodes.mapNotNull { b -> seenKeys[b]?.let { b to it } }.toMap()
+                    emit(if (attached.isEmpty()) finding else finding.copy(blankNodeKeys = attached))
+                }
+            }
         }
+
+    /**
+     * Java-friendly asynchronous entrypoint running [check] on [executor] (or the common ForkJoinPool when null)
+     * and returning a [CompletableFuture] of the resulting [QualityReport].
+     */
+    @JvmOverloads
+    public fun checkCompletableFuture(
+        ontology: RdfGraph,
+        executor: Executor? = null,
+    ): CompletableFuture<QualityReport> =
+        if (executor != null) {
+            CompletableFuture.supplyAsync({ check(ontology) }, executor)
+        } else {
+            CompletableFuture.supplyAsync { check(ontology) }
+        }
+
+    /**
+     * Java-friendly asynchronous entrypoint running [check] with [reasoning] and optional [reasonerTimeout]
+     * on [executor] (or the common ForkJoinPool when null).
+     *
+     * @throws IllegalArgumentException when [reasonerTimeout] is non-null and not positive.
+     */
+    @JvmOverloads
+    public fun checkCompletableFuture(
+        ontology: RdfGraph,
+        reasoning: OntoQualityReasoningProfile,
+        reasonerTimeout: Duration? = null,
+        executor: Executor? = null,
+    ): CompletableFuture<QualityReport> {
+        if (reasonerTimeout != null) {
+            require(!reasonerTimeout.isNegative && !reasonerTimeout.isZero) {
+                "reasonerTimeout must be positive, got $reasonerTimeout"
+            }
+        }
+        val task = Supplier {
+            if (reasonerTimeout != null) check(ontology, reasoning, reasonerTimeout)
+            else check(ontology, reasoning)
+        }
+        return if (executor != null) {
+            CompletableFuture.supplyAsync(task, executor)
+        } else {
+            CompletableFuture.supplyAsync(task)
+        }
+    }
 
     private fun computeMetricsContext(graph: RdfGraph): MetricsContext? =
         metricsProvider?.let { provider ->
@@ -153,16 +217,16 @@ class QualityChecker private constructor(
             }
         }
 
-    class Builder(private val validator: ShaclValidator) {
+    public class Builder(private val validator: ShaclValidator) {
         private val catalogs = mutableListOf<ShapeCatalog>()
         private var metricsProvider: MetricsProvider? = null
 
-        fun addCatalog(catalog: ShapeCatalog): Builder {
+        public fun addCatalog(catalog: ShapeCatalog): Builder {
             catalogs.add(catalog)
             return this
         }
 
-        fun addCatalogs(iter: Iterable<ShapeCatalog>): Builder {
+        public fun addCatalogs(iter: Iterable<ShapeCatalog>): Builder {
             for (c in iter) {
                 catalogs.add(c)
             }
@@ -173,7 +237,7 @@ class QualityChecker private constructor(
          * Active validation bundles from [BundledCatalogs.all] plus [BundledCatalogs.OOPS_PITFALL_REGISTRY]
          * (deactivated documentation shapes only — adds pitfall text / metadata for portals and **K07** tagging).
          */
-        fun withAllBundledCatalogs(): Builder {
+        public fun withAllBundledCatalogs(): Builder {
             catalogs.clear()
             catalogs.addAll(BundledCatalogs.allWithOopsRegistry)
             return this
@@ -183,28 +247,28 @@ class QualityChecker private constructor(
          * Provide a metrics provider. When supplied, the resulting [QualityReport] sorts findings by entity importance.
          * If the provider fails at runtime, validation continues without sorting.
          */
-        fun withMetricsProvider(provider: MetricsProvider): Builder =
+        public fun withMetricsProvider(provider: MetricsProvider): Builder =
             apply {
                 this.metricsProvider = provider
             }
 
-        fun build(): QualityChecker {
+        public fun build(): QualityChecker {
             require(catalogs.isNotEmpty()) { "At least one ShapeCatalog is required" }
             return QualityChecker(validator, catalogs.toList(), metricsProvider)
         }
     }
 
-    companion object {
+    public companion object {
         /** Every bundled catalogue plus the OOPS pitfall registry ([Builder.withAllBundledCatalogs]); from Java, [allBundled]. */
-        fun default(validator: ShaclValidator): QualityChecker =
+        public fun default(validator: ShaclValidator): QualityChecker =
             builder(validator).withAllBundledCatalogs().build()
 
         /** [default] under a name Java can call (`default` is a Java keyword). */
         @JvmStatic
-        fun allBundled(validator: ShaclValidator): QualityChecker = default(validator)
+        public fun allBundled(validator: ShaclValidator): QualityChecker = default(validator)
 
         @JvmStatic
-        fun builder(validator: ShaclValidator): Builder = Builder(validator)
+        public fun builder(validator: ShaclValidator): Builder = Builder(validator)
 
         internal fun mergeCatalogShapes(catalogs: List<ShapeCatalog>): RdfGraph {
             return mergeScopedCatalogShapes(scopeCatalogs(catalogs))
@@ -221,7 +285,7 @@ class QualityChecker private constructor(
                     .distinct().associate { it.toString() to scopes.mapTerm(source, it).toString() }
                 object : ShapeCatalog by catalog {
                     override fun loadShapesGraph(): RdfGraph = scoped
-                    override val shapeMetadata = catalog.shapeMetadata.mapKeys { (key, _) ->
+                    override val shapeMetadata: Map<String, ShapeMetadata> = catalog.shapeMetadata.mapKeys { (key, _) ->
                         blankKeys[key] ?: key
                     }
                 }

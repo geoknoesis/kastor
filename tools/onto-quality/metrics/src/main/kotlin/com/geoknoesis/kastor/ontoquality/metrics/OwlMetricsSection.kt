@@ -1,45 +1,46 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
-data class OwlMetricsSection(
-    val entityCounts: OwlEntityCounts,
+public data class OwlMetricsSection(
+    public val entityCounts: OwlEntityCounts,
     /** The 15 OQuaRE metrics, computed with the published OQuaRE definitions and scored with the OQuaRE bands. */
-    val oquare: OquareMetrics,
-    val extensions: OwlExtensions,
+    public val oquare: OquareMetrics,
+    public val extensions: OwlExtensions,
     /** Kastor-adapted variants of NOCOnto, CBOOnto and TMOnto. They are **not** OQuaRE metrics (see [KastorAdaptedMetrics]). */
-    val kastorAdapted: KastorAdaptedMetrics,
+    public val kastorAdapted: KastorAdaptedMetrics,
 )
 
-data class OwlEntityCounts(
-    val owlClasses: Long,
-    val rdfsClasses: Long,
-    val owlObjectProperties: Long,
-    val owlDatatypeProperties: Long,
-    val owlAnnotationProperties: Long,
-    val owlOntologies: Long,
-    val owlNamedIndividuals: Long,
-    val owlRestrictions: Long,
-    val totalNamedClasses: Long,
-    val totalProperties: Long,
+public data class OwlEntityCounts(
+    public val owlClasses: Long,
+    public val rdfsClasses: Long,
+    public val owlObjectProperties: Long,
+    public val owlDatatypeProperties: Long,
+    public val owlAnnotationProperties: Long,
+    public val owlOntologies: Long,
+    public val owlNamedIndividuals: Long,
+    public val owlRestrictions: Long,
+    public val totalNamedClasses: Long,
+    public val totalProperties: Long,
 )
 
-data class OquareMetrics(
-    val depthOfInheritanceTree: MetricValue,
-    val numberOfAncestorClasses: MetricValue,
-    val numberOfChildren: MetricValue,
-    val couplingBetweenObjects: MetricValue,
-    val weightedMethodCount: MetricValue,
-    val responseForClass: MetricValue,
-    val numberOfProperties: MetricValue,
-    val lackOfCohesionInMethods: MetricValue,
-    val relationshipRichness: MetricValue,
-    val inheritanceRichness: MetricValue,
-    val attributeRichness: MetricValue,
-    val classRichness: MetricValue,
-    val annotationRichness: MetricValue,
-    val propertiesRichness: MetricValue,
-    val tangledness: MetricValue,
+public data class OquareMetrics(
+    public val depthOfInheritanceTree: MetricValue,
+    public val numberOfAncestorClasses: MetricValue,
+    public val numberOfChildren: MetricValue,
+    public val couplingBetweenObjects: MetricValue,
+    public val weightedMethodCount: MetricValue,
+    public val responseForClass: MetricValue,
+    public val numberOfProperties: MetricValue,
+    public val lackOfCohesionInMethods: MetricValue,
+    public val relationshipRichness: MetricValue,
+    public val inheritanceRichness: MetricValue,
+    public val attributeRichness: MetricValue,
+    public val classRichness: MetricValue,
+    public val annotationRichness: MetricValue,
+    public val propertiesRichness: MetricValue,
+    public val tangledness: MetricValue,
 ) {
-    fun toList(): List<MetricValue> =
+    public fun toList(): List<MetricValue> =
         listOf(
             depthOfInheritanceTree,
             numberOfAncestorClasses,
@@ -69,71 +70,71 @@ data class OquareMetrics(
  * - [tangledness] `TMOntoKastor` = mean number of direct superclasses of classes with more than one; 0 without
  *   multiple inheritance.
  */
-data class KastorAdaptedMetrics(
-    val numberOfChildren: MetricValue,
-    val couplingBetweenObjects: MetricValue,
-    val tangledness: MetricValue,
+public data class KastorAdaptedMetrics(
+    public val numberOfChildren: MetricValue,
+    public val couplingBetweenObjects: MetricValue,
+    public val tangledness: MetricValue,
 ) {
-    fun toList(): List<MetricValue> = listOf(numberOfChildren, couplingBetweenObjects, tangledness)
+    public fun toList(): List<MetricValue> = listOf(numberOfChildren, couplingBetweenObjects, tangledness)
 }
 
-data class OwlExtensions(
-    val subClassFanOut: SubClassFanOutMetrics,
-    val classHierarchyDepth: HierarchyDepthMetrics,
-    val imports: ImportsMetrics,
-    val ontologyHeaders: List<OntologyHeader>,
+public data class OwlExtensions(
+    public val subClassFanOut: SubClassFanOutMetrics,
+    public val classHierarchyDepth: HierarchyDepthMetrics,
+    public val imports: ImportsMetrics,
+    public val ontologyHeaders: List<OntologyHeader>,
     /** Named OWL class IRIs tracked during metrics scan; populated when using unbounded fan-out integration mode. */
-    val integrationNamedClasses: Set<String> = emptySet(),
+    public val integrationNamedClasses: Set<String> = emptySet(),
 )
 
-data class SubClassFanOutMetrics(
-    val parentsWithChildren: Long,
-    val totalDirectEdges: Long,
-    val maxFanOut: Int,
-    val maxFanOutParents: List<String>,
-    val meanFanOut: Double,
-    val medianFanOut: Double,
-    val topNByFanOut: List<FanOutEntry>,
-    val fanOutDistribution: FanOutDistribution,
+public data class SubClassFanOutMetrics(
+    public val parentsWithChildren: Long,
+    public val totalDirectEdges: Long,
+    public val maxFanOut: Int,
+    public val maxFanOutParents: List<String>,
+    public val meanFanOut: Double,
+    public val medianFanOut: Double,
+    public val topNByFanOut: List<FanOutEntry>,
+    public val fanOutDistribution: FanOutDistribution,
     /** Present when [MetricsConfig.unboundedFanOutBreakdown]; parent IRI → direct subclass count. */
-    val fullFanOutMap: Map<String, Int> = emptyMap(),
+    public val fullFanOutMap: Map<String, Int> = emptyMap(),
     /** Present when [MetricsConfig.unboundedFanOutBreakdown]; parent → direct child IRIs (non-empty child sets only). */
-    val fullSubClassChildrenOf: Map<String, Set<String>> = emptyMap(),
+    public val fullSubClassChildrenOf: Map<String, Set<String>> = emptyMap(),
 )
 
-data class FanOutEntry(val parent: String, val directChildCount: Int)
+public data class FanOutEntry(public val parent: String, public val directChildCount: Int)
 
-data class FanOutDistribution(
-    val singleChild: Long,
-    val twoToFive: Long,
-    val sixToTwenty: Long,
-    val twentyOneToFifty: Long,
-    val overFifty: Long,
+public data class FanOutDistribution(
+    public val singleChild: Long,
+    public val twoToFive: Long,
+    public val sixToTwenty: Long,
+    public val twentyOneToFifty: Long,
+    public val overFifty: Long,
 )
 
-data class HierarchyDepthMetrics(
-    val maxDepthFound: Int,
-    val deepestChainExample: List<String>?,
-    val classesAtMaxDepth: Long,
-    val cyclesDetected: Long,
-    val cycleParticipants: List<String>,
-    val depthCapHit: Boolean,
+public data class HierarchyDepthMetrics(
+    public val maxDepthFound: Int,
+    public val deepestChainExample: List<String>?,
+    public val classesAtMaxDepth: Long,
+    public val cyclesDetected: Long,
+    public val cycleParticipants: List<String>,
+    public val depthCapHit: Boolean,
     /** Named class → DITOnto depth when [MetricsConfig.unboundedFanOutBreakdown]. */
-    val depthByClass: Map<String, Int> = emptyMap(),
+    public val depthByClass: Map<String, Int> = emptyMap(),
 )
 
-data class ImportsMetrics(
-    val importStatements: Long,
-    val importedIris: List<String>,
-    val versionedImports: Long,
-    val unversionedImports: Long,
+public data class ImportsMetrics(
+    public val importStatements: Long,
+    public val importedIris: List<String>,
+    public val versionedImports: Long,
+    public val unversionedImports: Long,
 )
 
-data class OntologyHeader(
-    val ontologyIri: String,
-    val hasLabel: Boolean,
-    val hasComment: Boolean,
-    val hasVersionIri: Boolean,
-    val hasCreator: Boolean,
-    val hasLicense: Boolean,
+public data class OntologyHeader(
+    public val ontologyIri: String,
+    public val hasLabel: Boolean,
+    public val hasComment: Boolean,
+    public val hasVersionIri: Boolean,
+    public val hasCreator: Boolean,
+    public val hasLicense: Boolean,
 )

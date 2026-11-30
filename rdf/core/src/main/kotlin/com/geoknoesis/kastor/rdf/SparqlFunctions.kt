@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -12,25 +13,25 @@ package com.geoknoesis.kastor.rdf
  *
  * Two queries are equal when their [sparql] is equal and their [functions] are the same library instance.
  */
-class SandboxedSelectQuery(
-    override val sparql: String,
-    val functions: SparqlFunctionLibrary,
+public class SandboxedSelectQuery(
+    public override val sparql: String,
+    public val functions: SparqlFunctionLibrary,
     /**
      * How [sparql] was written from a template, so that a provider may parse the template once for many executions
      * (see [SparqlIriSubstitution]); null when the text was not, or the provider is to parse it. Not part of equality:
      * it does not change what the query means.
      */
-    val substitution: SparqlIriSubstitution?,
+    public val substitution: SparqlIriSubstitution?,
 ) : SparqlSelect {
     @JvmOverloads
-    constructor(sparql: String, functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY) : this(sparql, functions, null)
+    public constructor(sparql: String, functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY) : this(sparql, functions, null)
 
-    override fun equals(other: Any?): Boolean =
+    public override fun equals(other: Any?): Boolean =
         other is SandboxedSelectQuery && sparql == other.sparql && functions === other.functions
 
-    override fun hashCode(): Int = 31 * sparql.hashCode() + System.identityHashCode(functions)
+    public override fun hashCode(): Int = 31 * sparql.hashCode() + System.identityHashCode(functions)
 
-    override fun toString(): String = "SandboxedSelectQuery(sparql=$sparql)"
+    public override fun toString(): String = "SandboxedSelectQuery(sparql=$sparql)"
 }
 
 /**
@@ -45,15 +46,15 @@ class SandboxedSelectQuery(
  * IRI its parser would resolve or refuse, say). A provider that ignores it parses the text. The caller guarantees that
  * the text is the template with the IRIs written in; with one that is not, a provider may run either.
  */
-class SparqlIriSubstitution(val template: String, iris: Map<String, Iri>) {
+public class SparqlIriSubstitution(public val template: String, iris: Map<String, Iri>) {
     /** The IRI of each substituted variable, by variable name (a private copy). */
-    val iris: Map<String, Iri> = LinkedHashMap(iris)
+    public val iris: Map<String, Iri> = LinkedHashMap(iris)
 
-    override fun equals(other: Any?): Boolean = other is SparqlIriSubstitution && template == other.template && iris == other.iris
+    public override fun equals(other: Any?): Boolean = other is SparqlIriSubstitution && template == other.template && iris == other.iris
 
-    override fun hashCode(): Int = 31 * template.hashCode() + iris.hashCode()
+    public override fun hashCode(): Int = 31 * template.hashCode() + iris.hashCode()
 
-    override fun toString(): String = "SparqlIriSubstitution(template=$template, iris=$iris)"
+    public override fun toString(): String = "SparqlIriSubstitution(template=$template, iris=$iris)"
 }
 
 /**
@@ -63,18 +64,18 @@ class SparqlIriSubstitution(val template: String, iris: Map<String, Iri>) {
  * describe functions an engine already has (metadata for service descriptions and the DSL), are global, and are never
  * executed by Kastor. A [SparqlFunction] is executable, and exists only for the query that carries its library.
  */
-fun interface SparqlFunctionLibrary {
+public fun interface SparqlFunctionLibrary {
     /** The custom function with [iri], or null when this library has none. */
-    fun function(iri: String): SparqlFunction?
+    public fun function(iri: String): SparqlFunction?
 
-    companion object {
+    public companion object {
         /** A library without functions. */
         @JvmField
-        val EMPTY: SparqlFunctionLibrary = SparqlFunctionLibrary { null }
+        public val EMPTY: SparqlFunctionLibrary = SparqlFunctionLibrary { null }
 
         /** A library of [functions]; when several have the same IRI, the later one replaces the earlier ones. */
         @JvmStatic
-        fun of(functions: Collection<SparqlFunction>): SparqlFunctionLibrary {
+        public fun of(functions: Collection<SparqlFunction>): SparqlFunctionLibrary {
             val byIri = LinkedHashMap<String, SparqlFunction>()
             functions.forEach { byIri[it.iri] = it }
             return SparqlFunctionLibrary { byIri[it] }
@@ -89,14 +90,14 @@ fun interface SparqlFunctionLibrary {
  * ("SPARQL engines MUST ignore the attempt to redefine it"), and it never modifies registered functions while a query
  * runs.
  */
-class SparqlFunction(
-    val iri: String,
+public class SparqlFunction(
+    public val iri: String,
     optional: List<Boolean>,
     /** Returns the single result node, or null for an error. Never called with a blank node argument. */
-    val body: (SparqlFunctionCall) -> RdfTerm?,
+    public val body: (SparqlFunctionCall) -> RdfTerm?,
 ) {
     /** One entry per declared parameter, in argument order: true when the parameter is optional (a private copy). */
-    val optional: List<Boolean> = optional.toList()
+    public val optional: List<Boolean> = optional.toList()
 
     /**
      * Provider helper (a provider calls it before [SparqlFunction.body]; applications do not need it).
@@ -112,7 +113,7 @@ class SparqlFunction(
      * Returns null when the call is an error: more arguments than parameters; an error, a missing argument or a blank
      * node for a non-optional parameter. Optional parameters with an error, a blank node or no argument become null.
      */
-    fun bindArguments(evaluated: List<RdfTerm?>): List<RdfTerm?>? {
+    public fun bindArguments(evaluated: List<RdfTerm?>): List<RdfTerm?>? {
         if (evaluated.size > optional.size) return null
         return optional.mapIndexed { i, isOptional ->
             val arg = evaluated.getOrNull(i)?.takeUnless { it is BlankNode }
@@ -121,24 +122,24 @@ class SparqlFunction(
         }
     }
 
-    companion object {
+    public companion object {
         /**
          * The deepest nesting of function calls a provider evaluates; a deeper call is an error, so recursion
          * terminates.
          */
-        const val MAX_FUNCTION_DEPTH: Int = 16
+        public const val MAX_FUNCTION_DEPTH: Int = 16
     }
 }
 
 /** The context a [SparqlFunction.body] runs in. */
-interface SparqlFunctionCall {
+public interface SparqlFunctionCall {
     /** Evaluated arguments, one per declared parameter; null for an unbound optional argument. */
-    val arguments: List<RdfTerm?>
+    public val arguments: List<RdfTerm?>
 
     /**
      * Runs [query] on the dataset of the calling query, within its remaining time, one nesting level deeper than the
      * calling query. The nested query sees exactly its own [SandboxedSelectQuery.functions]; there is no implicit
      * inheritance from the calling query. A call deeper than [SparqlFunction.MAX_FUNCTION_DEPTH] is an error.
      */
-    fun <T> select(query: SandboxedSelectQuery, bindings: Map<String, RdfTerm>, consume: (Sequence<BindingSet>) -> T): T
+    public fun <T> select(query: SandboxedSelectQuery, bindings: Map<String, RdfTerm>, consume: (Sequence<BindingSet>) -> T): T
 }

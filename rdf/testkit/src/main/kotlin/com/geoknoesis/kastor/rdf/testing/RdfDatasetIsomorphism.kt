@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.testing
 
 import com.geoknoesis.kastor.rdf.GraphIsomorphismLimitException
@@ -28,7 +29,7 @@ import java.time.Duration
  * **The check is bounded**, like [RdfGraphIsomorphism]: when its work budget or its wall-clock limit is used up
  * (or the thread is interrupted) it throws [GraphIsomorphismLimitException] - no answer is known then.
  */
-object RdfDatasetIsomorphism {
+public object RdfDatasetIsomorphism {
 
     /**
      * True if both datasets contain the same quads up to one consistent blank node relabelling.
@@ -37,7 +38,7 @@ object RdfDatasetIsomorphism {
      * @param actual graph name to graph; the `null` key is the default graph
      * @throws GraphIsomorphismLimitException if the check was stopped by a limit before an answer was found
      */
-    fun isIsomorphic(expected: Map<Iri?, RdfGraph>, actual: Map<Iri?, RdfGraph>): Boolean =
+    public fun isIsomorphic(expected: Map<Iri?, RdfGraph>, actual: Map<Iri?, RdfGraph>): Boolean =
         boundedIsomorphism("datasets") { quads(expected).isIsomorphicTo(quads(actual)) }
 
     /**
@@ -46,11 +47,11 @@ object RdfDatasetIsomorphism {
      *
      * @throws GraphIsomorphismLimitException if the check was stopped by a limit before an answer was found
      */
-    fun isIsomorphic(expected: Map<Iri?, RdfGraph>, actual: Map<Iri?, RdfGraph>, maxWork: Long?, timeout: Duration?): Boolean =
+    public fun isIsomorphic(expected: Map<Iri?, RdfGraph>, actual: Map<Iri?, RdfGraph>, maxWork: Long?, timeout: Duration?): Boolean =
         boundedIsomorphism("datasets") { quads(expected).isIsomorphicTo(quads(actual), maxWork, timeout) }
 
     /** True if the default graphs and all named graphs of both repositories form isomorphic datasets. */
-    fun isIsomorphic(expected: RdfRepository, actual: RdfRepository): Boolean =
+    public fun isIsomorphic(expected: RdfRepository, actual: RdfRepository): Boolean =
         isIsomorphic(graphsOf(expected), graphsOf(actual))
 
     private fun graphsOf(repository: RdfRepository): Map<Iri?, RdfGraph> =

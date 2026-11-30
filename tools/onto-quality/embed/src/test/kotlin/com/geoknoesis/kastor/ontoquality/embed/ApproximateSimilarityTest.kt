@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -88,5 +89,18 @@ class ApproximateSimilarityTest {
         assertFailsWith<IllegalArgumentException> { SimilaritySearchMode.ApproximateLsh(bitsPerTable = 63) }
         assertEquals("approximate-lsh(tables=20,bitsPerTable=10,seed=42)", SimilaritySearchMode.ApproximateLsh().label)
         assertEquals("exact", SimilaritySearchMode.Exact.label)
+    }
+
+    @Test
+    fun `colliding LSH buckets charge dedup inspections against maxDistanceEvaluations`() {
+        // 40 identical vectors collide in every table: 40*39/2 = 780 pairs per table.
+        val colliding = SimilarityIndex((0 until 40).associate { Iri("http://example.org/lsh#dup$it") to floatArrayOf(1f, 0f) })
+        val mode = SimilaritySearchMode.ApproximateLsh(tables = 20, bitsPerTable = 8, seed = 42)
+        // Budget covers table 0 (780) + 5 pairs of table 1, so dedup checks in table 1 must trip the limit instead of spinning for 19 * 780 iterations.
+        val failure =
+            assertFailsWith<SimilaritySearchBudgetExceededException> {
+                colliding.pairsAboveThreshold(0.9, SimilaritySearchLimits(maxDistanceEvaluations = 785), mode).toList()
+            }
+        assertEquals(SimilaritySearchBudgetExceededException.Limit.DISTANCE_EVALUATIONS, failure.limit)
     }
 }

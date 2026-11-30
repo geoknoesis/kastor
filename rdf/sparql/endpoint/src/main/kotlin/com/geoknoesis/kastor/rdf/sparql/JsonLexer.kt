@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import java.io.InputStream
@@ -7,7 +8,7 @@ import java.nio.charset.CodingErrorAction
 
 /**
  * The JSON layer of [JsonBindingRows]: a strict, single-pass reader of RFC 8259 JSON from a UTF-8 stream, with the
- * per-value character budget ([maxValueChars]) and the nesting limit ([MAX_DEPTH]) that bound what one hostile value
+ * per-value character budget (`maxValueChars`) and the nesting limit (`MAX_DEPTH`) that bound what one hostile value
  * can cost. It knows nothing of SPARQL: the subclass reads the result structure with these primitives.
  *
  * - The input must be UTF-8; malformed byte sequences are an error, not replaced. One leading byte order mark is

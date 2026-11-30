@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
@@ -28,7 +29,7 @@ import kotlin.reflect.KClass
  * Non-determinism is SPARQL's own (`NOW`, `RAND`, `UUID`, `STRUUID`, `BNODE`): allowed, and bounded in size.
  */
 internal enum class JenaCost {
-    GENERIC, COPYING, POWER, EXP10, MULTIPLICATIVE, CONCAT, CASE, ENCODE, NORMALIZE_UNICODE, XSD_CAST, STRDT, ROUND, REGEX, REPLACE;
+    GENERIC, COPYING, POWER, EXP10, MULTIPLICATIVE, CONCAT, CASE, ENCODE, NORMALIZE_UNICODE, XSD_CAST, STRDT, ROUND, FORMAT_NUMBER, REGEX, REPLACE;
 
     /** Whether the arguments are evaluated first, to check the cost before computing (or to compute it here). */
     val evaluatesArguments: Boolean get() = this != GENERIC && this != COPYING
@@ -95,6 +96,7 @@ internal enum class JenaCost {
             listOf("${FN}encode-for-uri", "${SPARQL}encode").forEach { put(it, ENCODE) }
             put("${FN}normalize-unicode", NORMALIZE_UNICODE)
             listOf("${FN}round", "${FN}round-half-to-even").forEach { put(it, ROUND) }
+            put("${FN}format-number", FORMAT_NUMBER)
             listOf("${FN}matches", "${SPARQL}regex").forEach { put(it, REGEX) }
             listOf("${FN}replace", "${SPARQL}replace").forEach { put(it, REPLACE) }
             put("${SPARQL}strdt", STRDT)
@@ -107,7 +109,7 @@ internal enum class JenaCost {
             listOf(
                 "adjust-date-to-timezone", "adjust-dateTime-to-timezone", "adjust-time-to-timezone", "boolean", "contains",
                 "dateTime", "day-from-date", "day-from-dateTime", "days-from-date", "days-from-dateTime",
-                "days-from-duration", "ends-with", "error", "format-number", "hours-from-dateTime", "hours-from-duration",
+                "days-from-duration", "ends-with", "error", "hours-from-dateTime", "hours-from-duration",
                 "hours-from-time", "implicit-timezone", "minutes-from-dateTime", "minutes-from-duration",
                 "minutes-from-time", "month-from-date", "month-from-dateTime", "months-from-date", "months-from-dateTime",
                 "months-from-duration", "not", "seconds-from-dateTime", "seconds-from-duration", "seconds-from-time",
@@ -180,7 +182,13 @@ internal class JenaCostEvaluation(private val cost: JenaCost, private val label:
     /** Fails with [SandboxLimitException] when computing on [args] would exceed a limit. */
     fun precheck(args: List<NodeValue>) {
         when (cost) {
-            JenaCost.POWER -> if (args.size == 2 && args[0].isInteger && args[1].isInteger) power(args[0].integer, args[1].integer)
+            JenaCost.POWER -> {
+                args.forEach(::operand)
+                if (args.size == 2 && args[1].isInteger) {
+                    if (args[0].isInteger) power(args[0].integer, args[1].integer)
+                    else if (args[0].isDecimal) decimalPower(args[0].decimal, args[1].integer)
+                }
+            }
             JenaCost.EXP10 -> if (args.size == 1 && args[0].isInteger) power(BigInteger.TEN, args[0].integer)
             JenaCost.MULTIPLICATIVE -> args.forEach(::operand)
             JenaCost.CONCAT -> SandboxLimits.checkStringLength(args.sumOf { JenaSandboxBounds.textLength(it.asNode()).toLong() }, label)
@@ -198,6 +206,12 @@ internal class JenaCostEvaluation(private val cost: JenaCost, private val label:
                     throw SandboxLimitException("$label: a precision of $precision is beyond the limit of ${SandboxLimits.MAX_DECIMAL_SCALE}")
                 }
             }
+            JenaCost.FORMAT_NUMBER -> {
+                args.firstOrNull()?.let(::operand)
+                args.getOrNull(1)?.let { picture ->
+                    SandboxLimits.checkNumericLexical(lexicalLength(picture), label)
+                }
+            }
             else -> Unit
         }
     }
@@ -206,6 +220,20 @@ internal class JenaCostEvaluation(private val cost: JenaCost, private val label:
     private fun power(base: BigInteger, exponent: BigInteger) {
         val e = exponent.toInt()
         if (e > 0) SandboxLimits.checkIntegerBits(SandboxLimits.powerBits(base, e.toLong()), label)
+    }
+
+    private fun decimalPower(base: java.math.BigDecimal, exponent: BigInteger) {
+        val e = exponent.toInt()
+        if (e <= 0) return
+        val stripped = base.stripTrailingZeros()
+        val bits = SandboxLimits.powerBits(stripped.unscaledValue(), e.toLong())
+        val scale = BigInteger.valueOf(stripped.scale().toLong()).multiply(BigInteger.valueOf(e.toLong()))
+        val clampedScale = when {
+            scale > BigInteger.valueOf(Long.MAX_VALUE) -> Long.MAX_VALUE
+            scale < BigInteger.valueOf(Long.MIN_VALUE) -> Long.MIN_VALUE
+            else -> scale.toLong()
+        }
+        SandboxLimits.checkDecimal(bits, clampedScale, label)
     }
 
     private fun operand(value: NodeValue) {

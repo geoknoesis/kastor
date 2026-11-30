@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -9,61 +10,62 @@ import com.geoknoesis.kastor.rdf.vocab.VOID
 /**
  * [VoID](https://www.w3.org/TR/void/) dataset description helpers for [TripleDsl] and [GraphDsl].
  */
-fun TripleDsl.voidMeta(block: VoidTripleBuilder.() -> Unit) {
+public fun TripleDsl.voidMeta(block: VoidTripleBuilder.() -> Unit): Unit {
     VoidTripleBuilder(tripleSink).apply(block)
 }
 
-fun GraphDsl.voidMeta(block: VoidTripleBuilder.() -> Unit) {
+public fun GraphDsl.voidMeta(block: VoidTripleBuilder.() -> Unit): Unit {
     VoidTripleBuilder(tripleSink).apply(block)
 }
 
-class VoidTripleBuilder(private val out: MutableList<RdfTriple>) {
+@RdfDslMarker
+public class VoidTripleBuilder(private val out: MutableList<RdfTriple>) {
 
-    infix fun RdfResource.voidSubset(other: RdfResource) {
+    public infix fun RdfResource.voidSubset(other: RdfResource): Unit {
         out.add(RdfTriple(this, VOID.subset, other))
     }
 
-    infix fun RdfResource.voidRoot(res: RdfResource) {
+    public infix fun RdfResource.voidRoot(res: RdfResource): Unit {
         out.add(RdfTriple(this, VOID.rootResource, res))
     }
 
-    infix fun RdfResource.voidVocabulary(vocab: RdfResource) {
+    public infix fun RdfResource.voidVocabulary(vocab: RdfResource): Unit {
         out.add(RdfTriple(this, VOID.vocabulary, vocab))
     }
 
-    infix fun RdfResource.voidFeature(feat: RdfResource) {
+    public infix fun RdfResource.voidFeature(feat: RdfResource): Unit {
         out.add(RdfTriple(this, VOID.feature, feat))
     }
 
-    fun RdfResource.voidTriples(count: Long) {
+    public fun RdfResource.voidTriples(count: Long): Unit {
         out.add(RdfTriple(this, VOID.triples, count.toLiteral()))
     }
 
-    fun RdfResource.voidClasses(count: Long) {
+    public fun RdfResource.voidClasses(count: Long): Unit {
         out.add(RdfTriple(this, VOID.classes, count.toLiteral()))
     }
 
-    fun RdfResource.voidDistinctSubjects(count: Long) {
+    public fun RdfResource.voidDistinctSubjects(count: Long): Unit {
         out.add(RdfTriple(this, VOID.distinctSubjects, count.toLiteral()))
     }
 
-    fun RdfResource.voidProperties(count: Long) {
+    public fun RdfResource.voidProperties(count: Long): Unit {
         out.add(RdfTriple(this, VOID.properties, count.toLiteral()))
     }
 
-    fun RdfResource.voidDocuments(count: Long) {
+    public fun RdfResource.voidDocuments(count: Long): Unit {
         out.add(RdfTriple(this, VOID.documents, count.toLiteral()))
     }
 
-    fun RdfResource.sparqlEndpoint(url: String) {
+    public fun RdfResource.sparqlEndpoint(url: String): Unit {
         out.add(RdfTriple(this, VOID.sparqlEndpoint, string(url)))
     }
 
-    fun RdfResource.dataDump(url: String) {
+    public fun RdfResource.dataDump(url: String): Unit {
         out.add(RdfTriple(this, VOID.dataDump, string(url)))
     }
 
-    fun RdfResource.uriSpace(prefix: String) {
+    public fun RdfResource.uriSpace(prefix: String): Unit {
         out.add(RdfTriple(this, VOID.uriSpace, string(prefix)))
     }
 }

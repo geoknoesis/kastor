@@ -1,18 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
+
+import com.geoknoesis.kastor.rdf.RdfErrorCode
+import com.geoknoesis.kastor.rdf.RdfExtensionException
 
 /**
  * Base type for SHACL setup / registry failures (not normal validation outcomes).
  *
  * Violations of shapes are reported via [ValidationReport]; this hierarchy is for
  * misconfiguration, missing providers, compile failures, or dataset wiring errors.
+ * Extends [RdfExtensionException] so callers catching [com.geoknoesis.kastor.rdf.RdfException]
+ * observe SHACL setup/execution failures as well.
  */
-open class ShaclValidationException(message: String, cause: Throwable? = null) :
-    RuntimeException(message, cause)
+public open class ShaclValidationException @JvmOverloads public constructor(
+    message: String,
+    cause: Throwable? = null,
+    errorCode: RdfErrorCode = RdfErrorCode.VALIDATION_FAILED,
+) : RdfExtensionException(message, errorCode, cause)
 
-class ProviderNotFoundException(val providerId: String) :
+public class ProviderNotFoundException(public val providerId: String) :
     ShaclValidationException("No SHACL validator provider registered for id: $providerId")
 
-class UnsupportedProfileException(
+public class UnsupportedProfileException(
     message: String,
     cause: Throwable? = null,
 ) : ShaclValidationException(message, cause)
@@ -23,14 +32,14 @@ class UnsupportedProfileException(
  * [ValidationConfig.streamingMode] on the Kastor native engine (provider ids `kastor` and `memory`). Nothing was
  * validated; the message says what to use instead.
  */
-class UnsupportedShaclOperationException(message: String, cause: Throwable? = null) :
+public class UnsupportedShaclOperationException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)
 
-open class ShapeCompileException(message: String, cause: Throwable? = null) :
+public open class ShapeCompileException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)
 
 /** Categories of recognised SHACL features that the native engine does not implement. */
-enum class UnsupportedShaclFeature {
+public enum class UnsupportedShaclFeature {
     /**
      * SHACL-SPARQL constraint components (`sh:validator`, `sh:nodeValidator`, `sh:propertyValidator`). Kept for
      * compatibility: these components are now evaluated, so the engine no longer reports this category.
@@ -74,9 +83,9 @@ enum class UnsupportedShaclFeature {
  * The shapes graph uses SHACL features the engine recognises but cannot evaluate ([features]), and
  * [ValidationConfig.unsupportedFeatures] asks for failure: nothing was validated.
  */
-class UnsupportedShaclFeatureException(
+public class UnsupportedShaclFeatureException(
     message: String,
-    val features: Set<UnsupportedShaclFeature>,
+    public val features: Set<UnsupportedShaclFeature>,
     cause: Throwable? = null,
 ) : ShapeCompileException(message, cause)
 
@@ -84,14 +93,14 @@ class UnsupportedShaclFeatureException(
  * A SHACL-SPARQL query breaks the pre-binding restrictions (`MINUS`, `SERVICE`, `VALUES`, re-binding a pre-bound
  * variable).
  */
-class SparqlPreBindingRestrictionException(message: String, cause: Throwable? = null) :
+public class SparqlPreBindingRestrictionException(message: String, cause: Throwable? = null) :
     ShapeCompileException(message, cause)
 
-class ShapesGraphNotFoundException(message: String, cause: Throwable? = null) :
+public class ShapesGraphNotFoundException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)
 
-class ShapesGraphAccessException(message: String, cause: Throwable? = null) :
+public class ShapesGraphAccessException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)
 
-class StaleShapesGraphTagException(message: String, cause: Throwable? = null) :
+public class StaleShapesGraphTagException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)

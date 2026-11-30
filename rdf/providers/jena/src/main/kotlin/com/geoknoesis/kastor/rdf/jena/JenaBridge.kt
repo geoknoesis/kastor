@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.*
@@ -9,7 +10,6 @@ import org.apache.jena.query.Dataset
 import org.apache.jena.query.DatasetFactory
 import org.apache.jena.reasoner.ReasonerRegistry
 import org.apache.jena.riot.Lang
-import org.apache.jena.riot.RDFDataMgr
 import org.apache.jena.riot.RDFWriter
 import org.apache.jena.riot.system.PrefixMap
 import org.apache.jena.riot.system.PrefixMapFactory
@@ -17,7 +17,6 @@ import org.apache.jena.shared.PrefixMapping
 import org.apache.jena.shared.impl.PrefixMappingImpl
 import org.apache.jena.sparql.core.DatasetGraphWrapper
 import org.apache.jena.riot.RDFFormat as JenaRDFFormat
-import java.io.StringWriter
 
 /**
  * Bridge utilities for converting between Jena and Kastor RDF APIs.
@@ -26,7 +25,7 @@ import java.io.StringWriter
  * to Kastor RdfGraph objects and vice versa, enabling seamless interoperability
  * between the two RDF libraries.
  */
-object JenaBridge {
+public object JenaBridge {
 
     /**
      * Converts a Jena Model to a Kastor RdfGraph with **strict** reads.
@@ -38,7 +37,8 @@ object JenaBridge {
      * @param model The Jena Model to convert
      * @return A Kastor RdfGraph that wraps the Jena Model
      */
-    fun fromJenaModel(model: Model): MutableRdfGraph = fromJenaModel(model, strictRead = true)
+    @JvmStatic
+    public fun fromJenaModel(model: Model): MutableRdfGraph = fromJenaModel(model, strictRead = true)
 
     /**
      * Wraps a Jena Model as a Kastor RdfGraph with an explicit read policy.
@@ -49,7 +49,8 @@ object JenaBridge {
      * per read, and [RdfGraph.size] counts only the statements reads return, so it always agrees with
      * [RdfGraph.getTriples] (which makes `size()` a full scan in lenient mode).
      */
-    fun fromJenaModel(model: Model, strictRead: Boolean): MutableRdfGraph = JenaGraph(model, lenientRead = !strictRead)
+    @JvmStatic
+    public fun fromJenaModel(model: Model, strictRead: Boolean): MutableRdfGraph = JenaGraph(model, lenientRead = !strictRead)
 
     /**
      * Converts a Jena Graph to a Kastor RdfGraph with strict reads (see [fromJenaModel]).
@@ -57,10 +58,12 @@ object JenaBridge {
      * @param graph The Jena Graph to convert
      * @return A Kastor RdfGraph that wraps the Jena Graph
      */
-    fun fromJenaGraph(graph: Graph): MutableRdfGraph = fromJenaGraph(graph, strictRead = true)
+    @JvmStatic
+    public fun fromJenaGraph(graph: Graph): MutableRdfGraph = fromJenaGraph(graph, strictRead = true)
 
     /** Wraps a Jena Graph with an explicit read policy (see `fromJenaModel(model, strictRead)`). */
-    fun fromJenaGraph(graph: Graph, strictRead: Boolean): MutableRdfGraph =
+    @JvmStatic
+    public fun fromJenaGraph(graph: Graph, strictRead: Boolean): MutableRdfGraph =
         JenaGraph(ModelFactory.createModelForGraph(graph), lenientRead = !strictRead)
 
     /**
@@ -78,7 +81,8 @@ object JenaBridge {
      * @param rdfGraph The Kastor RdfGraph to convert
      * @return A Jena Model containing the same triples
      */
-    fun toJenaModel(rdfGraph: RdfGraph): Model {
+    @JvmStatic
+    public fun toJenaModel(rdfGraph: RdfGraph): Model {
         return if (rdfGraph is JenaGraph && !rdfGraph.isRepositoryBacked) rdfGraph.model else copyToJenaModel(rdfGraph)
     }
 
@@ -86,7 +90,8 @@ object JenaBridge {
      * Copies the triples visible through [rdfGraph] into a new, independent default Jena Model.
      * The caller owns (and should close) the returned model.
      */
-    fun copyToJenaModel(rdfGraph: RdfGraph): Model {
+    @JvmStatic
+    public fun copyToJenaModel(rdfGraph: RdfGraph): Model {
         val model = ModelFactory.createDefaultModel()
         try {
             if (rdfGraph is JenaGraph) {
@@ -108,7 +113,8 @@ object JenaBridge {
      * @param rdfGraph The Kastor RdfGraph to convert
      * @return A Jena Graph containing the same triples
      */
-    fun toJenaGraph(rdfGraph: RdfGraph): Graph {
+    @JvmStatic
+    public fun toJenaGraph(rdfGraph: RdfGraph): Graph {
         return toJenaModel(rdfGraph).graph
     }
 
@@ -117,7 +123,8 @@ object JenaBridge {
      *
      * @return A new empty Kastor RdfGraph backed by a Jena Model
      */
-    fun createEmptyModel(): MutableRdfGraph {
+    @JvmStatic
+    public fun createEmptyModel(): MutableRdfGraph {
         return fromJenaModel(ModelFactory.createDefaultModel())
     }
 
@@ -126,7 +133,8 @@ object JenaBridge {
      *
      * @return A new empty Kastor RdfGraph backed by a Jena Graph
      */
-    fun createEmptyGraph(): MutableRdfGraph {
+    @JvmStatic
+    public fun createEmptyGraph(): MutableRdfGraph {
         val model = ModelFactory.createDefaultModel()
         return fromJenaGraph(model.graph)
     }
@@ -136,7 +144,8 @@ object JenaBridge {
      *
      * @return A Kastor RdfGraph backed by a Jena Model with RDFS inference
      */
-    fun createInferenceModel(): MutableRdfGraph {
+    @JvmStatic
+    public fun createInferenceModel(): MutableRdfGraph {
         val model = ModelFactory.createRDFSModel(ModelFactory.createDefaultModel())
         return fromJenaModel(model)
     }
@@ -146,7 +155,8 @@ object JenaBridge {
      *
      * @return A Kastor RdfGraph backed by a Jena Model with OWL inference
      */
-    fun createOwlInferenceModel(): MutableRdfGraph {
+    @JvmStatic
+    public fun createOwlInferenceModel(): MutableRdfGraph {
         val baseModel = ModelFactory.createDefaultModel()
         val infModel = ModelFactory.createInfModel(ReasonerRegistry.getOWLReasoner(), baseModel)
         return fromJenaModel(infModel)
@@ -159,7 +169,9 @@ object JenaBridge {
      * @param format The RDF format (e.g., "TURTLE", "RDF/XML", "JSON-LD")
      * @return A Kastor RdfGraph containing the loaded data
      */
-    fun fromString(rdfData: String, format: String = "TURTLE"): MutableRdfGraph {
+    @JvmStatic
+    @JvmOverloads
+    public fun fromString(rdfData: String, format: String = "TURTLE"): MutableRdfGraph {
         return JenaProvider().parseGraph(rdfData.byteInputStream(), format)
     }
 
@@ -184,7 +196,9 @@ object JenaBridge {
      * @param format The RDF format (e.g., "TURTLE", "RDF/XML", "JSON-LD")
      * @return A Kastor RdfGraph containing the loaded data
      */
-    fun fromFile(filePath: String, format: String = "TURTLE"): MutableRdfGraph {
+    @JvmStatic
+    @JvmOverloads
+    public fun fromFile(filePath: String, format: String = "TURTLE"): MutableRdfGraph {
         // Same strict, validating parser and error mapping as JenaProvider.parseGraph; relative IRIs resolve
         // against the file's URI.
         val path = java.nio.file.Path.of(filePath).toAbsolutePath()
@@ -194,49 +208,48 @@ object JenaBridge {
     /**
      * Loads RDF data from a URL into a Jena Model and converts it to a Kastor RdfGraph.
      *
-     * Parsing is spec-strict and validated like [JenaProvider.parseGraph]: syntax errors and terms that are not
-     * valid RDF surface as [RdfFormatException]. Relative IRIs resolve against [url].
+     * Network loading enforces [options] (default [UrlLoadOptions.DEFAULT]: `http`/`https` only, public IP
+     * addresses only, 64 MiB body limit, and connect/read/total timeouts). Parsing is spec-strict and validated
+     * like [JenaProvider.parseGraph]: syntax errors and terms that are not valid RDF surface as
+     * [RdfFormatException]. Relative IRIs resolve against the final URL (after redirects).
      *
      * @param url The URL to load RDF data from
      * @param format The RDF format (e.g., "TURTLE", "RDF/XML", "JSON-LD")
+     * @param options Scheme allowlist, address policy, size limit, and timeouts (default: [UrlLoadOptions.DEFAULT])
      * @return A Kastor RdfGraph containing the loaded data
      */
-    fun fromUrl(url: String, format: String = "TURTLE"): MutableRdfGraph {
-        val lang = JenaParsing.graphLang(format)
-        if (lang == Lang.JSONLD) {
-            // JSON-LD is checked before it is converted (JenaJsonLd.checked), which needs the document itself.
-            val input = org.apache.jena.riot.system.streammgr.StreamManager.get().open(url)
-                ?: throw RdfFormatException.Generic("Failed to read $format data: cannot open <$url>", RdfErrorCode.FORMAT_PARSE_ERROR)
-            return input.use { JenaProvider().parseGraph(it, format, url) }
+    @JvmStatic
+    @JvmOverloads
+    public fun fromUrl(
+        url: String,
+        format: String = "TURTLE",
+        options: UrlLoadOptions = UrlLoadOptions.DEFAULT,
+    ): MutableRdfGraph {
+        // Validate format before opening any network connection.
+        JenaParsing.graphLang(format)
+        return readRdfUrl(url, RdfFormat.fromString(format), options) { stream, baseIri ->
+            JenaProvider().parseGraph(stream, format, baseIri)
         }
-        val model = ModelFactory.createDefaultModel()
-        try {
-            JenaParsing.parseWithFormatErrors(format) {
-                JenaLiteralBounds.bounded(JenaParsing.noRemoteDocuments(org.apache.jena.riot.RDFParser.source(url).forceLang(lang).strict(true).base(url)))
-                    .parse(JenaGraphParsing.validatingGraph(format, model.graph))
-            }
-        } catch (failure: Throwable) {
-            model.close()
-            throw failure
-        }
-        return JenaGraph(model)
     }
 
     /**
      * Serializes a Kastor RdfGraph to a string in the specified format.
      *
      * [SerializationOptions.prefixMappings] are applied through a writer-local prefix mapping and
-     * never modify the graph's own prefixes. [SerializationOptions.baseUri] is emitted as the
-     * document base (`BASE`) for Turtle; formats without a base declaration ignore it so their
-     * output never contains unresolvable relative IRIs. Repository-backed graphs are read inside a
-     * repository read transaction, through the same view as [RdfGraph.getTriples].
+     * never modify the graph's own prefixes (omitted for Turtle when [SerializationOptions.useAbbreviatedSyntax]
+     * is false). [SerializationOptions.prettyPrint] selects pretty vs flat/plain Jena formats.
+     * [SerializationOptions.baseUri] is emitted as the document base (`BASE`) for Turtle; formats without a
+     * base declaration ignore it so their output never contains unresolvable relative IRIs. Repository-backed
+     * graphs are read inside a repository read transaction, through the same view as [RdfGraph.getTriples].
      *
      * @param rdfGraph The Kastor RdfGraph to serialize
      * @param format The output format (e.g., "TURTLE", "RDF/XML", "JSON-LD")
      * @param options Serialization options (optional)
      * @return The serialized RDF data as a string
      */
-    fun toString(rdfGraph: RdfGraph, format: String = "TURTLE", options: SerializationOptions = SerializationOptions.DEFAULT): String {
+    @JvmStatic
+    @JvmOverloads
+    public fun toString(rdfGraph: RdfGraph, format: String = "TURTLE", options: SerializationOptions = SerializationOptions.DEFAULT): String {
         val lang = when (format.uppercase().trim()) {
             "TURTLE", "TTL", "TURTLE-1.2", "TURTLE12", "TURTLESTAR" -> Lang.TURTLE
             "RDF/XML", "RDFXML", "XML" -> Lang.RDFXML
@@ -258,16 +271,28 @@ object JenaBridge {
                     RdfErrorCode.FORMAT_SERIALIZATION_ERROR,
                 )
             }
-            val prefixes: PrefixMapping = PrefixMappingImpl()
-                .setNsPrefixes(graph.prefixMapping)
-                .setNsPrefixes(options.prefixMappings)
+            val prefixes: PrefixMapping = if (lang == Lang.TURTLE && !options.useAbbreviatedSyntax) {
+                PrefixMappingImpl()
+            } else {
+                PrefixMappingImpl()
+                    .setNsPrefixes(graph.prefixMapping)
+                    .setNsPrefixes(options.prefixMappings)
+            }
             val writerGraph = object : WrappedGraph(graph) {
                 override fun getPrefixMapping(): PrefixMapping = prefixes
             }
-            val writer = RDFWriter.source(writerGraph).lang(lang)
+            val jenaFormat = jenaGraphFormat(lang, options)
+            val writer = RDFWriter.source(writerGraph).format(jenaFormat)
             if (lang == Lang.TURTLE) options.baseUri?.let { writer.base(it) }
             writer.asString()
         }
+    }
+
+    private fun jenaGraphFormat(lang: Lang, options: SerializationOptions): JenaRDFFormat = when (lang) {
+        Lang.TURTLE -> if (options.prettyPrint) JenaRDFFormat.TURTLE_PRETTY else JenaRDFFormat.TURTLE_FLAT
+        Lang.RDFXML -> if (options.prettyPrint && options.useAbbreviatedSyntax) JenaRDFFormat.RDFXML_PRETTY else JenaRDFFormat.RDFXML_PLAIN
+        Lang.JSONLD -> if (options.prettyPrint) JenaRDFFormat.JSONLD_PRETTY else JenaRDFFormat.JSONLD_FLAT
+        else -> JenaRDFFormat.NTRIPLES
     }
 
     /** Whether a triple of [graph] has a triple term as its object (the only place RDF 1.2 allows one). */
@@ -292,7 +317,8 @@ object JenaBridge {
      * @param rdfGraph The Kastor RdfGraph to check
      * @return true if the graph is backed by Jena, false otherwise
      */
-    fun isJenaBacked(rdfGraph: RdfGraph): Boolean {
+    @JvmStatic
+    public fun isJenaBacked(rdfGraph: RdfGraph): Boolean {
         return rdfGraph is JenaGraph
     }
 
@@ -312,7 +338,8 @@ object JenaBridge {
      * @param rdfGraph The Kastor RdfGraph
      * @return A live Jena Model of the graph, or null if not Jena-backed
      */
-    fun getJenaModel(rdfGraph: RdfGraph): Model? {
+    @JvmStatic
+    public fun getJenaModel(rdfGraph: RdfGraph): Model? {
         return if (rdfGraph is JenaGraph) rdfGraph.nativeModel else null
     }
 
@@ -323,7 +350,8 @@ object JenaBridge {
      * @param rdfGraph The Kastor RdfGraph
      * @return A live Jena Graph of the graph, or null if not Jena-backed
      */
-    fun getJenaGraph(rdfGraph: RdfGraph): Graph? {
+    @JvmStatic
+    public fun getJenaGraph(rdfGraph: RdfGraph): Graph? {
         return if (rdfGraph is JenaGraph) rdfGraph.nativeModel.graph else null
     }
 
@@ -337,21 +365,32 @@ object JenaBridge {
      * @param options Serialization options (optional)
      * @return The serialized RDF dataset as a string
      */
-    fun serializeDataset(dataset: Dataset, format: String = "TRIG", options: SerializationOptions = SerializationOptions.DEFAULT): String {
-        val jenaFormat = when (format.uppercase().trim()) {
-            "TRIG", "TRI-G", "TRIG-1.2", "TRIG12", "TRIGSTAR" -> JenaRDFFormat.TRIG
-            "N-QUADS", "NQUADS", "NQ", "N-QUADS-1.2", "NQUADS12" -> JenaRDFFormat.NQUADS
+    @JvmStatic
+    @JvmOverloads
+    public fun serializeDataset(dataset: Dataset, format: String = "TRIG", options: SerializationOptions = SerializationOptions.DEFAULT): String {
+        val isTrig = when (format.uppercase().trim()) {
+            "TRIG", "TRI-G", "TRIG-1.2", "TRIG12", "TRIGSTAR" -> true
+            "N-QUADS", "NQUADS", "NQ", "N-QUADS-1.2", "NQUADS12" -> false
             else -> throw RdfFormatException.UnsupportedFormat(format, QUAD_FORMATS)
         }
+        val jenaFormat = when {
+            !isTrig -> JenaRDFFormat.NQUADS
+            options.prettyPrint -> JenaRDFFormat.TRIG_PRETTY
+            else -> JenaRDFFormat.TRIG_FLAT
+        }
         val source = dataset.asDatasetGraph()
-        val prefixes: PrefixMap = PrefixMapFactory.create(source.prefixes()).also { map ->
-            options.prefixMappings.forEach { (prefix, uri) -> map.add(prefix, uri) }
+        val prefixes: PrefixMap = if (isTrig && !options.useAbbreviatedSyntax) {
+            PrefixMapFactory.emptyPrefixMap()
+        } else {
+            PrefixMapFactory.create(source.prefixes()).also { map ->
+                options.prefixMappings.forEach { (prefix, uri) -> map.add(prefix, uri) }
+            }
         }
         val view = object : DatasetGraphWrapper(source) {
             override fun prefixes(): PrefixMap = prefixes
         }
         val writer = RDFWriter.source(view).format(jenaFormat)
-        if (jenaFormat == JenaRDFFormat.TRIG) options.baseUri?.let { writer.base(it) }
+        if (isTrig) options.baseUri?.let { writer.base(it) }
         return writer.asString()
     }
 
@@ -366,7 +405,9 @@ object JenaBridge {
      * @return A Jena Dataset containing the loaded data
      * @throws RdfFormatException.UnsupportedFormat for formats other than TriG and N-Quads
      */
-    fun parseDatasetFromStream(inputStream: java.io.InputStream, format: String = "TRIG"): Dataset {
+    @JvmStatic
+    @JvmOverloads
+    public fun parseDatasetFromStream(inputStream: java.io.InputStream, format: String = "TRIG"): Dataset {
         val lang = when (format.uppercase().trim()) {
             "TRIG", "TRI-G", "TRIG-1.2", "TRIG12", "TRIGSTAR" -> org.apache.jena.riot.Lang.TRIG
             "N-QUADS", "NQUADS", "NQ", "N-QUADS-1.2", "NQUADS12" -> org.apache.jena.riot.Lang.NQUADS
@@ -395,37 +436,37 @@ object JenaBridge {
 /**
  * Converts a Jena Model to a Kastor RdfGraph.
  */
-fun Model.toKastorGraph(): MutableRdfGraph = JenaBridge.fromJenaModel(this)
+public fun Model.toKastorGraph(): MutableRdfGraph = JenaBridge.fromJenaModel(this)
 
 /**
  * Converts a Jena Graph to a Kastor RdfGraph.
  */
-fun Graph.toKastorGraph(): MutableRdfGraph = JenaBridge.fromJenaGraph(this)
+public fun Graph.toKastorGraph(): MutableRdfGraph = JenaBridge.fromJenaGraph(this)
 
 /**
  * Converts a Kastor RdfGraph to a Jena Model.
  */
-fun RdfGraph.toJenaModel(): Model = JenaBridge.toJenaModel(this)
+public fun RdfGraph.toJenaModel(): Model = JenaBridge.toJenaModel(this)
 
 /**
  * Converts a Kastor RdfGraph to a Jena Graph.
  */
-fun RdfGraph.toJenaGraph(): Graph = JenaBridge.toJenaGraph(this)
+public fun RdfGraph.toJenaGraph(): Graph = JenaBridge.toJenaGraph(this)
 
 /**
  * Checks if a Kastor RdfGraph is backed by Jena.
  */
-fun RdfGraph.isJenaBacked(): Boolean = JenaBridge.isJenaBacked(this)
+public fun RdfGraph.isJenaBacked(): Boolean = JenaBridge.isJenaBacked(this)
 
 /**
  * Gets the underlying Jena Model from a Kastor RdfGraph.
  */
-fun RdfGraph.getJenaModel(): Model? = JenaBridge.getJenaModel(this)
+public fun RdfGraph.getJenaModel(): Model? = JenaBridge.getJenaModel(this)
 
 /**
  * Gets the underlying Jena Graph from a Kastor RdfGraph.
  */
-fun RdfGraph.getJenaGraph(): Graph? = JenaBridge.getJenaGraph(this)
+public fun RdfGraph.getJenaGraph(): Graph? = JenaBridge.getJenaGraph(this)
 
 /**
  * @deprecated Use the unified serialization API: `graph.serialize(RdfFormat.TURTLE)` instead.
@@ -437,4 +478,4 @@ fun RdfGraph.getJenaGraph(): Graph? = JenaBridge.getJenaGraph(this)
     replaceWith = ReplaceWith("serialize(RdfFormat.fromStringOrThrow(format))"),
     level = DeprecationLevel.WARNING
 )
-fun RdfGraph.serialize(format: String = "TURTLE"): String = JenaBridge.toString(this, format)
+public fun RdfGraph.serialize(format: String = "TURTLE"): String = JenaBridge.toString(this, format)

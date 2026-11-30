@@ -41,6 +41,8 @@ public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jRepository : com/geoknoe
 	public fun <init> (Lorg/eclipse/rdf4j/repository/Repository;Z)V
 	public synthetic fun <init> (Lorg/eclipse/rdf4j/repository/Repository;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Lorg/eclipse/rdf4j/repository/Repository;ZZ)V
+	public fun <init> (Lorg/eclipse/rdf4j/repository/Repository;ZZLcom/geoknoesis/kastor/rdf/UrlLoadOptions;)V
+	public synthetic fun <init> (Lorg/eclipse/rdf4j/repository/Repository;ZZLcom/geoknoesis/kastor/rdf/UrlLoadOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun ask (Lcom/geoknoesis/kastor/rdf/SparqlAsk;)Z
 	public fun clear ()Z
 	public fun close ()V
@@ -55,6 +57,7 @@ public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jRepository : com/geoknoe
 	public fun getGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getNamedGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getNamedGraphs ()Ljava/util/Map;
+	public final fun getUpdateLoadOptions ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
 	public fun graph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun hasGraph-J_zqV-w (Ljava/lang/String;)Z
 	public fun hasNamedGraph-J_zqV-w (Ljava/lang/String;)Z
@@ -64,6 +67,7 @@ public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jRepository : com/geoknoe
 	public fun readTransaction (Lkotlin/jvm/functions/Function1;)V
 	public fun removeGraph-J_zqV-w (Ljava/lang/String;)Z
 	public fun select (Lcom/geoknoesis/kastor/rdf/SparqlSelect;)Lcom/geoknoesis/kastor/rdf/SparqlQueryResult;
+	public final fun setUpdateLoadOptions (Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;)V
 	public fun supportsDatasetGraph-J_zqV-w (Ljava/lang/String;)Z
 	public fun transaction (Lkotlin/jvm/functions/Function1;)V
 	public fun update-asdzE4I (Ljava/lang/String;)V

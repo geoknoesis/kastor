@@ -5,6 +5,14 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 dependencies {
   testImplementation(libs.jena.core)
   implementation(libs.kotlinx.serialization.core)

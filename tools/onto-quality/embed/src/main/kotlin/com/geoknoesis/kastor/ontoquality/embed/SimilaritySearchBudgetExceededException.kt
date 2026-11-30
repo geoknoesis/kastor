@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 /**
@@ -9,12 +10,12 @@ package com.geoknoesis.kastor.ontoquality.embed
  * @property limit which budget was exhausted, so callers can give targeted advice (for example a higher similarity
  *   threshold when there are too many result pairs); `null` when constructed without one.
  */
-class SimilaritySearchBudgetExceededException @JvmOverloads constructor(
+public class SimilaritySearchBudgetExceededException @JvmOverloads public constructor(
     message: String,
-    val limit: Limit? = null,
+    public val limit: Limit? = null,
 ) : IllegalStateException(message) {
     /** The exhausted budget of [SimilaritySearchLimits]. */
-    enum class Limit {
+    public enum class Limit {
         /** [SimilaritySearchLimits.timeout]. */
         DEADLINE,
 

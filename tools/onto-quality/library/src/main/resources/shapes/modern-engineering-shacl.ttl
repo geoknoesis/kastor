@@ -26,9 +26,9 @@
 @prefix vann:   <http://purl.org/vocab/vann/> .
 @prefix cc:     <http://creativecommons.org/ns#> .
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
-@prefix oqsh:   <http://example.org/owl-quality-shacl#> .
+@prefix oqsh:   <https://w3id.org/kastor/onto-quality#> .
 
-<http://example.org/owl-quality-shacl-modern>
+<https://w3id.org/kastor/onto-quality/modern>
     a               owl:Ontology ;
     rdfs:label      "Modern Ontology Engineering SHACL Library" ;
     rdfs:comment    "Pitfalls beyond OOPS!: FAIR compliance, URI hygiene, LLM consumability, OWL anti-patterns. All shapes are tier STRUCTURAL — no embeddings or reasoning required." ;
@@ -43,7 +43,7 @@
                     [ sh:prefix "vann" ; sh:namespace "http://purl.org/vocab/vann/"^^xsd:anyURI ] ,
                     [ sh:prefix "cc"   ; sh:namespace "http://creativecommons.org/ns#"^^xsd:anyURI ] ,
                     [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
-                    [ sh:prefix "oqsh" ; sh:namespace "http://example.org/owl-quality-shacl#"^^xsd:anyURI ] .
+                    [ sh:prefix "oqsh" ; sh:namespace "https://w3id.org/kastor/onto-quality#"^^xsd:anyURI ] .
 
 oqsh:FairCompliance    a rdfs:Class ; rdfs:label "FAIR compliance" .
 oqsh:UriHygiene        a rdfs:Class ; rdfs:label "URI hygiene" .
@@ -70,7 +70,7 @@ oqsh:PersistentIdentifierShape
     sh:targetClass  owl:Ontology ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology IRI {$this} does not use a persistent identifier service (purl.org, w3id.org, doi.org, n2t.net)." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -110,7 +110,7 @@ oqsh:MachineReadableLicenseShape
     sh:targetClass  owl:Ontology ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology {$this} has no dct:license or cc:license with an IRI; the license is not machine-readable." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX dct: <http://purl.org/dc/terms/>
@@ -143,7 +143,7 @@ oqsh:ContactPointShape
     sh:targetClass  owl:Ontology ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology {$this} has no contact point (dcat:contactPoint, foaf:mbox on creator, etc.)." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX dcat: <http://www.w3.org/ns/dcat#>
@@ -173,7 +173,7 @@ oqsh:VersionedImportShape
     sh:targetClass  owl:Ontology ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology imports {?imp} without a version segment in the IRI." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         SELECT ?imp WHERE {
@@ -204,7 +204,7 @@ oqsh:ConsistentNamespaceStyleShape
     sh:targetNode   owl:Thing ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology mixes hash-style ({?hashExample}) and slash-style ({?slashExample}) namespaces — pick one convention." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
@@ -253,7 +253,7 @@ oqsh:ReadableLocalNameShape
     sh:targetClass  owl:Class , rdfs:Class ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Class {$this} has an opaque local name unrelated to any of its labels." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -312,7 +312,7 @@ oqsh:LabelNotSentenceShape
                       sh:message "rdfs:label is suspiciously long (>80 chars) — possibly a definition mistakenly used as a label." ] ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Class {$this} has a sentence-shaped label '{?label}' — labels should be noun phrases, not sentences." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -342,7 +342,7 @@ oqsh:HasExampleShape
     sh:targetClass  owl:Class , rdfs:Class ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Class {$this} has no examples (skos:example, vann:example) and no asserted instances. Consider providing one for LLM and human onboarding." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -379,7 +379,7 @@ oqsh:NoClassAsInstanceShape
     sh:targetClass  owl:Class , rdfs:Class ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Resource {$this} is declared both owl:Class and an instance of user-defined class {?otherType} — metamodelling smell." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -417,7 +417,7 @@ oqsh:UnusedImportShape
     sh:targetClass  owl:Ontology ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Ontology imports {?imp} but no term from that namespace is used in the graph." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         SELECT ?imp WHERE {
@@ -456,7 +456,7 @@ oqsh:LanguageTagConsistencyShape
     sh:targetClass  owl:Class , rdfs:Class ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Class {$this} mixes untagged label '{?untagged}' with language-tagged label '{?tagged}' on rdfs:label." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
@@ -487,7 +487,7 @@ oqsh:NamedEntityNotBnodeShape
     sh:targetClass  owl:Class , rdfs:Class ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Blank-node class with label '{?label}' should have a stable IRI for citation and debugging." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-modern> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/modern> ;
                       sh:select """
                         PREFIX owl: <http://www.w3.org/2002/07/owl#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>

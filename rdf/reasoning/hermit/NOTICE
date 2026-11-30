@@ -1,0 +1,39 @@
+Kastor HermiT OWL Reasoner Adapter (com.geoknoesis.kastor:rdf-reasoning-hermit)
+Copyright (c) 2025-2026 Geoknoesis
+
+The Kastor adapter source code in this module is developed by Geoknoesis
+(https://github.com/geoknoesis/kastor) and licensed under the Apache License,
+Version 2.0 (see META-INF/LICENSE).
+
+================================================================================
+Optional Copyleft Runtime Dependencies Notice
+================================================================================
+
+This optional provider module depends at runtime on third-party libraries
+distributed under GNU Lesser General Public License (LGPL) terms:
+
+- HermiT OWL Reasoner (net.sourceforge.owlapi:org.semanticweb.hermit)
+  License: GNU Lesser General Public License v3.0 (LGPL-3.0)
+
+- GNU Trove (net.sf.trove4j:trove4j)
+  License: GNU Lesser General Public License v2.1 (LGPL-2.1)
+
+- GNU Getopt (gnu.getopt:java-getopt)
+  License: GNU Lesser General Public License v2.1 or later (LGPL-2.1+)
+
+- OWL API (net.sourceforge.owlapi:owlapi-*)
+  License: Dual-licensed under GNU Lesser General Public License v3.0 (LGPL-3.0)
+  OR Apache License, Version 2.0 (Apache-2.0)
+
+================================================================================
+BOM Exclusion and Isolation
+================================================================================
+
+com.geoknoesis.kastor:rdf-reasoning-hermit is deliberately EXCLUDED from
+com.geoknoesis.kastor:kastor-bom and is NOT a compile or runtime dependency of
+any other published Kastor module.
+
+Downstream consumers who explicitly add com.geoknoesis.kastor:rdf-reasoning-hermit
+to their runtime classpath are responsible for complying with the applicable
+LGPL-3.0 and LGPL-2.1(+) terms (including preserving dynamic relinking/replacement
+rights and required copyright/license notices for redistributed applications).

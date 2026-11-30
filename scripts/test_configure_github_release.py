@@ -7,7 +7,31 @@ import unittest
 from pathlib import Path
 
 SCRIPT = Path(__file__).with_name("configure-github-release.sh")
-BASH = shutil.which("bash")
+
+
+def find_bash():
+    """Find Bash that can see the Windows/POSIX working directory and test fixtures."""
+    candidates = []
+    if os.name == "nt" and (git := shutil.which("git")):
+        candidates.append(Path(git).resolve().parent.parent / "bin" / "bash.exe")
+    if bash := shutil.which("bash"):
+        candidates.append(Path(bash))
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            probe = subprocess.run(
+                [str(candidate), "--noprofile", "--norc", "-c", "test -r ./configure-github-release.sh"],
+                cwd=SCRIPT.resolve().parent, capture_output=True, timeout=5,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if probe.returncode == 0:
+            return str(candidate)
+    return None
+
+
+BASH = find_bash()
 
 # A fake `gh` that answers only read-only calls. It prints the already-filtered output the script's --jq would
 # produce, so the test needs no network and cannot change GitHub. Any non-GET call fails the test.
@@ -27,17 +51,25 @@ esac
 """
 
 
-@unittest.skipUnless(BASH, "bash is required")
+@unittest.skipUnless(BASH, "Bash with access to the local filesystem is required")
 class ConfigureGithubReleaseTest(unittest.TestCase):
     def dry_run(self, current_checks, *flags):
         with tempfile.TemporaryDirectory() as scratch:
             fake = Path(scratch, "gh")
             fake.write_text(FAKE_GH, encoding="utf-8", newline="\n")
             fake.chmod(fake.stat().st_mode | stat.S_IEXEC)
-            env = dict(os.environ, PATH=scratch + os.pathsep + os.environ["PATH"],
-                       FAKE_CHECKS="".join(c + "\n" for c in current_checks))
-            result = subprocess.run([BASH, str(SCRIPT), "--reviewer", "me", *flags], env=env,
-                                    capture_output=True, text=True, encoding="utf-8")
+            script = Path(scratch, SCRIPT.name)
+            shutil.copyfile(SCRIPT, script)
+            env = dict(os.environ, FAKE_CHECKS="".join(c + "\n" for c in current_checks))
+            env.pop("BASH_ENV", None)
+            # Set PATH inside Bash so it uses the shell's path and list separator. Check the fixture
+            # is the executable Bash resolves before running any GitHub CLI calls.
+            run = 'export PATH="$PWD:/usr/bin:/bin:$PATH"; ' \
+                  '[[ $(command -v gh) == "$PWD/gh" ]] && source ./configure-github-release.sh "$@"'
+            result = subprocess.run(
+                [BASH, "--noprofile", "--norc", "-c", run, "bash", "--reviewer", "me", *flags],
+                cwd=scratch, env=env, capture_output=True, text=True, encoding="utf-8", timeout=20,
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout
 

@@ -1,16 +1,17 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.holon
 
 import com.geoknoesis.kastor.rdf.*
 import java.util.Collections
 
 /** Storage interpretation is explicit. Dataset input defaults to [DATASET], graph input to [REIFIER]. */
-enum class HolonProfile { DATASET, REIFIER, MIXED }
+public enum class HolonProfile { DATASET, REIFIER, MIXED }
 
 /** GLOBAL is for validation/reasoning, rather than a SPARQL-H holon query scope. */
-enum class HolonScope { DIRECT, AGGREGATED, VISIBLE, GLOBAL }
+public enum class HolonScope { DIRECT, AGGREGATED, VISIBLE, GLOBAL }
 
 /** Error identifiers from RDF-H 0.8, plus its operation-specific conversion failure. */
-enum class HolonError(val id: String) {
+public enum class HolonError(public val id: String) {
   UNKNOWN_HOLON("unknown-holon"),
   CONFLICTING_MAPPING("conflicting-mapping"),
   INVALID_GRAPH_NAME("invalid-graph-name"),
@@ -34,8 +35,8 @@ enum class HolonError(val id: String) {
  * `catch (e: RdfException)` sees holon failures too; its [errorCode] is [RdfErrorCode.EXTENSION_ERROR]. Like every
  * [RdfException] it is unchecked: Java needs no `catch` for it, and can catch it by type.
  */
-class HolonException(
-  val condition: HolonError,
+public class HolonException(
+  public val condition: HolonError,
   detail: String = condition.id,
   cause: Throwable? = null,
 ) : RdfExtensionException("${condition.id}: $detail", RdfErrorCode.EXTENSION_ERROR, cause)
@@ -79,17 +80,17 @@ internal fun <T> frozenSet(values: Collection<T>): Set<T> = Collections.unmodifi
 internal fun fail(condition: HolonError, detail: String): Nothing = throw HolonException(condition, detail)
 
 /** A resolved read-only scope, including enough context to identify what was selected. */
-class HolonResolution internal constructor(
-  val sourceId: String,
-  val snapshotId: String,
-  val metadata: RdfGraph,
-  val profile: HolonProfile,
-  val holon: RdfResource,
-  val scope: HolonScope,
-  val filtered: Boolean,
-  val graph: RdfGraph,
+public class HolonResolution internal constructor(
+  public val sourceId: String,
+  public val snapshotId: String,
+  public val metadata: RdfGraph,
+  public val profile: HolonProfile,
+  public val holon: RdfResource,
+  public val scope: HolonScope,
+  public val filtered: Boolean,
+  public val graph: RdfGraph,
   selected: Map<RdfResource, RdfGraph>,
 ) {
   /** One named graph per selected holon, including empty and blank-node holons. */
-  val attributedGraphs: Map<RdfResource, RdfGraph> = frozenMap(selected)
+  public val attributedGraphs: Map<RdfResource, RdfGraph> = frozenMap(selected)
 }

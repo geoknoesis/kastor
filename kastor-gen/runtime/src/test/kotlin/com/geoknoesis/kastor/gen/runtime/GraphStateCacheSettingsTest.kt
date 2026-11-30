@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:OptIn(KastorGenInternalApi::class)
 
 package com.geoknoesis.kastor.gen.runtime

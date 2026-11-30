@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import com.geoknoesis.kastor.rdf.provider.MemoryGraph
@@ -7,16 +8,16 @@ import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
 import kotlin.concurrent.write
 
-data class ProviderSelection(val provider: RdfProvider, val variantId: String)
+public data class ProviderSelection(public val provider: RdfProvider, public val variantId: String)
 
-interface ProviderRegistry {
-    fun selectProvider(
+public interface ProviderRegistry {
+    public fun selectProvider(
         requirements: ProviderRequirements,
         preferredProviderId: String? = null,
         preferredVariantId: String? = null
     ): ProviderSelection?
 
-    fun register(provider: RdfProvider)
+    public fun register(provider: RdfProvider): Unit
 
     /**
      * Create a repository for [config] with the provider and variant it selects.
@@ -27,48 +28,48 @@ interface ProviderRegistry {
      * @throws RdfException if the selected provider fails to create the repository
      */
     @Throws(RdfException::class)
-    fun create(config: RdfConfig): RdfRepository
+    public fun create(config: RdfConfig): RdfRepository
 
-    fun discoverProviders(): List<RdfProvider>
+    public fun discoverProviders(): List<RdfProvider>
 
-    fun getAllProviders(): List<RdfProvider> = discoverProviders()
+    public fun getAllProviders(): List<RdfProvider> = discoverProviders()
 
-    fun getSupportedTypes(): List<String>
+    public fun getSupportedTypes(): List<String>
 
-    fun supports(providerId: String): Boolean
+    public fun supports(providerId: String): Boolean
 
-    fun supports(providerId: ProviderId): Boolean = supports(providerId.value)
+    public fun supports(providerId: ProviderId): Boolean = supports(providerId.value)
 
-    fun supportsVariant(providerId: String, variantId: String): Boolean
+    public fun supportsVariant(providerId: String, variantId: String): Boolean
 
-    fun supportsVariant(providerId: ProviderId, variantId: VariantId): Boolean =
+    public fun supportsVariant(providerId: ProviderId, variantId: VariantId): Boolean =
         supportsVariant(providerId.value, variantId.value)
 
-    fun isSupported(type: String): Boolean = supports(type)
+    public fun isSupported(type: String): Boolean = supports(type)
 
-    fun getProvider(providerId: String): RdfProvider?
+    public fun getProvider(providerId: String): RdfProvider?
 
-    fun getProvider(providerId: ProviderId): RdfProvider? = getProvider(providerId.value)
+    public fun getProvider(providerId: ProviderId): RdfProvider? = getProvider(providerId.value)
 
-    fun getProvidersByCategory(category: ProviderCategory): List<RdfProvider>
+    public fun getProvidersByCategory(category: ProviderCategory): List<RdfProvider>
 
-    fun generateServiceDescription(
+    public fun generateServiceDescription(
         providerId: String,
         serviceUri: String,
         variantId: String? = null
     ): RdfGraph?
 
-    fun getAllServiceDescriptions(baseUri: String): Map<String, RdfGraph>
+    public fun getAllServiceDescriptions(baseUri: String): Map<String, RdfGraph>
 
-    fun discoverAllCapabilities(): Map<String, DetailedProviderCapabilities>
+    public fun discoverAllCapabilities(): Map<String, DetailedProviderCapabilities>
 
-    fun supportsFeature(providerId: String, feature: String, variantId: String? = null): Boolean
+    public fun supportsFeature(providerId: String, feature: String, variantId: String? = null): Boolean
 
-    fun getSupportedFeatures(): Map<String, List<String>>
+    public fun getSupportedFeatures(): Map<String, List<String>>
 
-    fun hasProviderWithFeature(feature: String): Boolean
+    public fun hasProviderWithFeature(feature: String): Boolean
 
-    fun getProviderStatistics(): Map<ProviderCategory, Int>
+    public fun getProviderStatistics(): Map<ProviderCategory, Int>
 }
 
 /**
@@ -76,7 +77,7 @@ interface ProviderRegistry {
  * [RdfProvider.priority], then registration order (ServiceLoader discovery order for
  * auto-discovered providers) - which [discoverProviders] and every format-based lookup use.
  */
-class DefaultProviderRegistry(
+public class DefaultProviderRegistry(
     private val autoDiscover: Boolean = true,
     private val registerDefaultMemoryProvider: Boolean = true,
     private val discoveryErrorHandler: (Throwable) -> Unit = {}
@@ -105,7 +106,7 @@ class DefaultProviderRegistry(
             .map { it.provider }
     }
 
-    override fun selectProvider(
+    public override fun selectProvider(
         requirements: ProviderRequirements,
         preferredProviderId: String?,
         preferredVariantId: String?
@@ -128,7 +129,7 @@ class DefaultProviderRegistry(
     }
 
     /** Registers [provider], replacing (in place, keeping its position) any provider with the same id. */
-    override fun register(provider: RdfProvider) {
+    public override fun register(provider: RdfProvider): Unit {
         lock.write {
             val previous = providers[provider.id]
             if (previous != null) {
@@ -141,7 +142,7 @@ class DefaultProviderRegistry(
         }
     }
 
-    override fun create(config: RdfConfig): RdfRepository {
+    public override fun create(config: RdfConfig): RdfRepository {
         val selection = resolveSelection(config)
             ?: throw IllegalArgumentException("No provider found for repository config: $config")
         val variant = selection.provider.variants().firstOrNull { it.id == selection.variantId }
@@ -154,28 +155,28 @@ class DefaultProviderRegistry(
         return selection.provider.createRepository(selection.variantId, mergedConfig)
     }
 
-    override fun discoverProviders(): List<RdfProvider> = orderedProviders()
+    public override fun discoverProviders(): List<RdfProvider> = orderedProviders()
 
-    override fun getSupportedTypes(): List<String> = lock.read { providersByType.keys.toList() }
+    public override fun getSupportedTypes(): List<String> = lock.read { providersByType.keys.toList() }
 
-    override fun supports(providerId: String): Boolean = lock.read {
+    public override fun supports(providerId: String): Boolean = lock.read {
         providers.containsKey(providerId)
     }
 
-    override fun supportsVariant(providerId: String, variantId: String): Boolean {
+    public override fun supportsVariant(providerId: String, variantId: String): Boolean {
         return lock.read {
             providersByType.containsKey(toTypeKey(providerId, variantId))
         }
     }
 
-    override fun getProvider(providerId: String): RdfProvider? = lock.read {
+    public override fun getProvider(providerId: String): RdfProvider? = lock.read {
         providers[providerId]?.provider
     }
 
-    override fun getProvidersByCategory(category: ProviderCategory): List<RdfProvider> =
+    public override fun getProvidersByCategory(category: ProviderCategory): List<RdfProvider> =
         orderedProviders().filter { it.getProviderCategory() == category }
 
-    override fun generateServiceDescription(
+    public override fun generateServiceDescription(
         providerId: String,
         serviceUri: String,
         variantId: String?
@@ -185,45 +186,45 @@ class DefaultProviderRegistry(
         return provider.generateServiceDescription(serviceUri, resolvedVariant)
     }
 
-    override fun getAllServiceDescriptions(baseUri: String): Map<String, RdfGraph> {
+    public override fun getAllServiceDescriptions(baseUri: String): Map<String, RdfGraph> {
         return orderedProviders().associate { provider ->
             val serviceUri = "$baseUri/${provider.id}"
             provider.id to (provider.generateServiceDescription(serviceUri, provider.defaultVariantId()) ?: MemoryGraph(emptyList()))
         }
     }
 
-    override fun discoverAllCapabilities(): Map<String, DetailedProviderCapabilities> {
+    public override fun discoverAllCapabilities(): Map<String, DetailedProviderCapabilities> {
         return orderedProviders().associate { provider ->
             provider.id to provider.getDetailedCapabilities(provider.defaultVariantId())
         }
     }
 
-    override fun supportsFeature(providerId: String, feature: String, variantId: String?): Boolean {
+    public override fun supportsFeature(providerId: String, feature: String, variantId: String?): Boolean {
         val provider = getProvider(providerId) ?: return false
         val capabilities = provider.getDetailedCapabilities(variantId ?: provider.defaultVariantId())
         return capabilities.supportedSparqlFeatures[feature] ?: false
     }
 
-    override fun getSupportedFeatures(): Map<String, List<String>> {
+    public override fun getSupportedFeatures(): Map<String, List<String>> {
         return orderedProviders().associate { provider ->
             val capabilities = provider.getDetailedCapabilities(provider.defaultVariantId())
             provider.id to capabilities.supportedSparqlFeatures.filter { it.value }.keys.toList()
         }
     }
 
-    override fun hasProviderWithFeature(feature: String): Boolean {
+    public override fun hasProviderWithFeature(feature: String): Boolean {
         return orderedProviders().any { provider ->
             val capabilities = provider.getDetailedCapabilities(provider.defaultVariantId())
             capabilities.supportedSparqlFeatures[feature] == true
         }
     }
 
-    override fun getProviderStatistics(): Map<ProviderCategory, Int> {
+    public override fun getProviderStatistics(): Map<ProviderCategory, Int> {
         return orderedProviders().groupBy { it.getProviderCategory() }.mapValues { it.value.size }
     }
 
     /** The errors of the latest provider discovery run (empty if it had none). */
-    fun getDiscoveryErrors(): List<Throwable> = discoveryErrors
+    public fun getDiscoveryErrors(): List<Throwable> = discoveryErrors
 
     private fun toTypeKey(providerId: String, variantId: String): String {
         return "$providerId:$variantId"
@@ -341,15 +342,25 @@ class DefaultProviderRegistry(
     }
 
     private fun discoverWithServiceLoader() {
-        val iterator = try {
-            ServiceLoader.load(RdfProvider::class.java).iterator()
-        } catch (e: Throwable) {
-            val errors = ArrayList<Throwable>(1)
-            recordDiscoveryFailure(e, errors)
+        val tccl = Thread.currentThread().contextClassLoader
+        val apiLoader = RdfProvider::class.java.classLoader
+        val loaders = if (tccl != null && tccl !== apiLoader) listOf(tccl, apiLoader) else listOf(tccl ?: apiLoader)
+        val errors = ArrayList<Throwable>()
+        val seenClasses = HashSet<Class<*>>()
+        val seenIds = HashSet<String>()
+        try {
+            for (loader in loaders) {
+                val iterator = try {
+                    ServiceLoader.load(RdfProvider::class.java, loader).iterator()
+                } catch (e: Throwable) {
+                    recordDiscoveryFailure(e, errors)
+                    continue
+                }
+                discoverFrom(iterator, errors, seenClasses, seenIds)
+            }
+        } finally {
             discoveryErrors = errors
-            return
         }
-        discoverFrom(iterator)
     }
 
     /**
@@ -360,18 +371,32 @@ class DefaultProviderRegistry(
     internal fun discoverFrom(iterator: Iterator<RdfProvider>) {
         val errors = ArrayList<Throwable>()
         try {
-            discoverFrom(iterator, errors)
+            discoverFrom(iterator, errors, null, null)
         } finally {
             discoveryErrors = errors
         }
     }
 
-    private fun discoverFrom(iterator: Iterator<RdfProvider>, errors: MutableList<Throwable>) {
+    private fun discoverFrom(
+        iterator: Iterator<RdfProvider>,
+        errors: MutableList<Throwable>,
+        seenClasses: MutableSet<Class<*>>?,
+        seenIds: MutableSet<String>?,
+    ) {
         var consecutiveFailures = 0
         while (true) {
             try {
                 if (!iterator.hasNext()) return
-                register(iterator.next())
+                val provider = iterator.next()
+                if (seenClasses != null && !seenClasses.add(provider.javaClass)) {
+                    consecutiveFailures = 0
+                    continue
+                }
+                if (seenIds != null && !seenIds.add(provider.id)) {
+                    consecutiveFailures = 0
+                    continue
+                }
+                register(provider)
             } catch (e: Throwable) {
                 recordDiscoveryFailure(e, errors)
                 // A broken iterator that keeps failing on hasNext() would loop forever; ServiceLoader advances past the

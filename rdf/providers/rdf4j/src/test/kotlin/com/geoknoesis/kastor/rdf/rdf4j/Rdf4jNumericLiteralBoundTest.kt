@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.*
@@ -110,6 +111,7 @@ class Rdf4jNumericLiteralBoundTest {
         for (store in listOf("memory", "native")) {
             val dir = kotlin.io.path.createTempDirectory("kastor-native").toFile()
             val repo = if (store == "memory") Rdf4jRepository.MemoryRepository() else Rdf4jRepository.NativeRepository(dir.path)
+            repo.updateLoadOptions = UrlLoadOptions.ALLOW_ALL_ADDRESSES.withAllowedSchemes(setOf("http", "https", "file"))
             repo.use {
                 for (update in listOf(
                     "INSERT { <http://e/s> <http://e/p> ?o } WHERE { BIND(STRDT(CONCAT(\"$half\", \"$half\"), <${xsd}integer>) AS ?o) }",

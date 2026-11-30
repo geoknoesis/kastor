@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.MutableRdfGraph
+import com.geoknoesis.kastor.rdf.GraphRef
+import com.geoknoesis.kastor.rdf.SourceTrackedGraph
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -13,33 +16,33 @@ import kotlin.reflect.KClass
 /**
  * Live access wrapper for repository + graph, used by resource views.
  */
-interface GraphAccess {
-  val graph: RdfGraph
-  val editor: MutableRdfGraph
-  val repository: RdfRepository
+public interface GraphAccess {
+  public val graph: RdfGraph
+  public val editor: MutableRdfGraph
+  public val repository: RdfRepository
 
-  fun <T> read(block: RdfRepository.() -> T): T = repository.block()
+  public fun <T> read(block: RdfRepository.() -> T): T = repository.block()
 }
 
-data class DefaultGraphAccess(
+public data class DefaultGraphAccess(
   override val repository: RdfRepository,
   override val graph: RdfGraph = repository.defaultGraph,
-  override val editor: MutableRdfGraph = repository.editDefaultGraph()
+  override val editor: MutableRdfGraph = editorFor(graph)
 ) : GraphAccess
 
-data class ResourceContext(
-  val uri: RdfResource,
-  val access: GraphAccess
+public data class ResourceContext(
+  public val uri: RdfResource,
+  public val access: GraphAccess
 )
 
-interface ResourceViewFactory {
-  fun <T : Any> createView(
+public interface ResourceViewFactory {
+  public fun <T : Any> createView(
     iface: KClass<T>,
     context: ResourceContext
   ): T
 }
 
-object ResourceViews : ResourceViewFactory {
+public object ResourceViews : ResourceViewFactory {
   override fun <T : Any> createView(
     iface: KClass<T>,
     context: ResourceContext
@@ -47,7 +50,7 @@ object ResourceViews : ResourceViewFactory {
     return OntoMapper.materialize(RdfRef(context.uri, context.access.graph), iface.java)
   }
 
-  fun <T : Any> createValidatedView(iface: KClass<T>, context: ResourceContext, validation: ValidationContext): T {
+  public fun <T : Any> createValidatedView(iface: KClass<T>, context: ResourceContext, validation: ValidationContext): T {
     return OntoMapper.materializeValidated(RdfRef(context.uri, context.access.graph), iface.java, validation)
   }
 }
@@ -55,99 +58,109 @@ object ResourceViews : ResourceViewFactory {
 /**
  * Runtime resource handle for creating typed views with live graph access.
  */
-interface Resource {
-  val uri: RdfResource
-  val access: GraphAccess
+public interface Resource {
+  public val uri: RdfResource
+  public val access: GraphAccess
 
-  val graph: RdfGraph
+  public val graph: RdfGraph
     get() = access.graph
-  val editor: MutableRdfGraph
+  public val editor: MutableRdfGraph
     get() = access.editor
-  val repository: RdfRepository
+  public val repository: RdfRepository
     get() = access.repository
 
-  fun <T : Any> `as`(iface: KClass<T>): T =
+  public fun <T : Any> `as`(iface: KClass<T>): T =
     ResourceViews.createView(iface, ResourceContext(uri, access))
 
-  fun <T : Any> asValidated(iface: KClass<T>, validation: ValidationContext): T =
+  public fun <T : Any> asValidated(iface: KClass<T>, validation: ValidationContext): T =
     ResourceViews.createValidatedView(iface, ResourceContext(uri, access), validation)
 
   /** All predicates for this subject, using the backend pattern index. */
-  fun predicates(): Set<Iri> =
+  public fun predicates(): Set<Iri> =
     graph.find(uri).asSequence()
       .map { it.predicate }
       .toSet()
 
-  fun values(pred: Iri): List<RdfTerm> =
+  public fun values(pred: Iri): List<RdfTerm> =
     graph.find(uri, pred).asSequence()
       .map { it.obj }
       .toList()
 
-  fun literals(pred: Iri): List<Literal> =
+  public fun literals(pred: Iri): List<Literal> =
     values(pred).mapNotNull { it as? Literal }
 
-  fun strings(pred: Iri): List<String> =
+  public fun strings(pred: Iri): List<String> =
     literals(pred).map { it.lexical }
 
-  fun iris(pred: Iri): List<Iri> =
+  public fun iris(pred: Iri): List<Iri> =
     values(pred).mapNotNull { it as? Iri }
 
-  fun properties(): Map<Iri, List<RdfTerm>> =
+  public fun properties(): Map<Iri, List<RdfTerm>> =
     graph.find(uri).asSequence()
       .groupBy({ it.predicate }, { it.obj })
 
-  fun setLiteral(pred: Iri, value: Literal) = setValues(pred, listOf(value))
-  fun setLiteral(pred: Iri, value: String) = setValues(pred, listOf(Literal(value)))
-  fun setLiteral(pred: Iri, value: Int) = setValues(pred, listOf(Literal(value)))
-  fun setLiteral(pred: Iri, value: Double) = setValues(pred, listOf(Literal(value)))
-  fun setLiteral(pred: Iri, value: Boolean) = setValues(pred, listOf(Literal(value)))
+  public fun setLiteral(pred: Iri, value: Literal): Unit = setValues(pred, listOf(value))
+  public fun setLiteral(pred: Iri, value: String): Unit = setValues(pred, listOf(Literal(value)))
+  public fun setLiteral(pred: Iri, value: Int): Unit = setValues(pred, listOf(Literal(value)))
+  public fun setLiteral(pred: Iri, value: Double): Unit = setValues(pred, listOf(Literal(value)))
+  public fun setLiteral(pred: Iri, value: Boolean): Unit = setValues(pred, listOf(Literal(value)))
 
-  fun setResource(pred: Iri, value: RdfResource) = setValues(pred, listOf(value))
+  public fun setResource(pred: Iri, value: RdfResource): Unit = setValues(pred, listOf(value))
 
   /**
    * Replaces the values of [pred] with [values] in one atomic edit of [editor]: readers never see the predicate
    * without values, and a failure restores the old ones. An [editor] that is not an
    * [com.geoknoesis.kastor.rdf.AtomicMutableRdfGraph] is rejected before any change.
    */
-  fun setValues(pred: Iri, values: List<RdfTerm>) {
+  public fun setValues(pred: Iri, values: List<RdfTerm>) {
     editor.replaceValues(uri, pred, values.map { RdfTriple(uri, pred, it) })
   }
 
-  fun addValue(pred: Iri, value: RdfTerm) {
+  public fun addValue(pred: Iri, value: RdfTerm) {
     editor.addTriple(RdfTriple(uri, pred, value))
   }
 
-  fun removeValue(pred: Iri, value: RdfTerm): Boolean {
+  public fun removeValue(pred: Iri, value: RdfTerm): Boolean {
     return editor.removeTriple(RdfTriple(uri, pred, value))
   }
 
-  fun clear(pred: Iri): Boolean {
-    val toRemove = graph.find(uri, pred).asSequence()
-      .toList()
+  public fun clear(pred: Iri): Boolean {
+    val toRemove = editor.find(uri, pred)
     if (toRemove.isEmpty()) return false
-    editor.removeTriples(toRemove)
-    return true
+    return editor.removeTriples(toRemove)
   }
 }
 
-data class ResourceRef(
+public data class ResourceRef(
   override val uri: RdfResource,
   override val access: GraphAccess
 ) : Resource
 
-fun resource(uri: RdfResource, access: GraphAccess): Resource = ResourceRef(uri, access)
+public fun resource(uri: RdfResource, access: GraphAccess): Resource = ResourceRef(uri, access)
 
-fun RdfRepository.resource(
+public fun RdfRepository.resource(
   uri: RdfResource,
   graph: RdfGraph = defaultGraph,
-  editor: MutableRdfGraph = editDefaultGraph()
+  editor: MutableRdfGraph = editorFor(graph)
 ): Resource =
   ResourceRef(uri, DefaultGraphAccess(this, graph, editor))
 
-inline fun <reified T : Any> Resource.asType(): T =
+/** Select the editor of the graph actually being read, including references to named graphs. */
+private fun editorFor(graph: RdfGraph): MutableRdfGraph {
+  if (graph is MutableRdfGraph) return graph
+  if (graph is SourceTrackedGraph) {
+    graph.sourceRepository?.let { repository ->
+      return graph.sourceGraphName?.let(repository::editGraph) ?: repository.editDefaultGraph()
+    }
+  }
+  if (graph is GraphRef) return editorFor(graph.getReferencedGraph())
+  throw IllegalArgumentException("The selected graph has no editor; supply an explicit editor")
+}
+
+public inline fun <reified T : Any> Resource.asType(): T =
   `as`(T::class)
 
-inline fun <reified T : Any> Resource.asValidatedType(validation: ValidationContext): T =
+public inline fun <reified T : Any> Resource.asValidatedType(validation: ValidationContext): T =
   asValidated(T::class, validation)
 
 

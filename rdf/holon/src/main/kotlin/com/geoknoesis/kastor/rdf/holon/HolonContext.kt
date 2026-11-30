@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.holon
 
 import com.geoknoesis.kastor.rdf.*
@@ -13,18 +14,18 @@ import java.util.UUID
  * Independently loaded source data is standardized apart from M unless it is explicitly a source view.
  * Snapshot a live repository inside its read transaction; no IRI is ever dereferenced.
  */
-class HolonContext private constructor(
-  val profile: HolonProfile,
-  val defaultGraph: RdfGraph,
+public class HolonContext private constructor(
+  public val profile: HolonProfile,
+  public val defaultGraph: RdfGraph,
   named: Map<RdfResource, RdfGraph>,
-  val metadata: RdfGraph,
-  val sourceId: String,
-  val filtered: Boolean,
+  public val metadata: RdfGraph,
+  public val sourceId: String,
+  public val filtered: Boolean,
 ) {
-  val snapshotId: String = UUID.randomUUID().toString()
-  val namedGraphs: Map<RdfResource, RdfGraph> = frozenMap(named)
-  val assertedGraph: RdfGraph by lazy { union(listOf(defaultGraph, metadata) + namedGraphs.values) }
-  val registry: Set<RdfResource> = frozenSet(metadata.getTriples().filter {
+  public val snapshotId: String = UUID.randomUUID().toString()
+  public val namedGraphs: Map<RdfResource, RdfGraph> = frozenMap(named)
+  public val assertedGraph: RdfGraph by lazy { union(listOf(defaultGraph, metadata) + namedGraphs.values) }
+  public val registry: Set<RdfResource> = frozenSet(metadata.getTriples().filter {
     it.predicate == RDFH.contentGraph ||
       (it.predicate == RDF.type && (it.obj == RDFH.Holon || it.obj == RDFH.CompleteHolon))
   }.map { it.subject })
@@ -111,7 +112,7 @@ class HolonContext private constructor(
    */
   @JvmOverloads
   @Throws(HolonException::class)
-  fun resolve(holon: RdfResource, scope: HolonScope = HolonScope.DIRECT): HolonResolution {
+  public fun resolve(holon: RdfResource, scope: HolonScope = HolonScope.DIRECT): HolonResolution {
     requireKnown(holon)
     val content = contents()
     val chosen = linkedSetOf(holon)
@@ -147,7 +148,7 @@ class HolonContext private constructor(
    * @throws HolonException if [holon] is not registered or an imported shapes graph is missing from [shapes]
    */
   @Throws(HolonException::class)
-  fun effectiveShapes(holon: RdfResource, shapes: Map<Iri, RdfGraph>): RdfGraph {
+  public fun effectiveShapes(holon: RdfResource, shapes: Map<Iri, RdfGraph>): RdfGraph {
     requireKnown(holon)
     return union(shapeGraphNames(holon).map { name ->
       shapes[name] ?: fail(HolonError.MISSING_SHAPES_GRAPH, "No validation graph named $name")
@@ -158,7 +159,7 @@ class HolonContext private constructor(
     it.obj as? Iri ?: fail(HolonError.MISSING_SHAPES_GRAPH, "A shapes graph must have an IRI name: ${it.obj}")
   }.toSet()
 
-  companion object {
+  public companion object {
     /**
      * Assemble one already scoped RDF input. Every supplied graph and graph name belongs to the same
      * blank-node scope. Snapshot independently loaded graphs with [BlankNodeScopes] before calling this.
@@ -170,7 +171,7 @@ class HolonContext private constructor(
     @JvmStatic
     @JvmOverloads
     @Throws(HolonException::class)
-    fun of(
+    public fun of(
       defaultGraph: RdfGraph,
       namedGraphs: Map<out RdfResource, RdfGraph> = emptyMap(),
       metadata: RdfGraph? = null,
@@ -196,7 +197,7 @@ class HolonContext private constructor(
     @JvmStatic
     @JvmOverloads
     @Throws(RdfException::class)
-    fun fromDataset(
+    public fun fromDataset(
       source: Dataset,
       metadata: RdfGraph? = null,
       mixed: Boolean = false,
@@ -216,10 +217,17 @@ class HolonContext private constructor(
         fun scoped(graph: RdfGraph): RdfGraph = if (scopes == null) graph else HolonGraph(graph.getTriplesSequence().map {
           RdfTriple(scopes.mapTerm(key, it.subject) as RdfResource, it.predicate, scopes.mapTerm(key, it.obj))
         }.asIterable())
-        snapshot = of(scoped(default), named.mapValues { scoped(it.value) }, selectedMetadata,
+        // Decode skolemized blank-node graph names produced by parseDataset back to their BlankNode identity.
+        val decodedNamed = linkedMapOf<RdfResource, RdfGraph>()
+        named.forEach { (name, graph) ->
+          val decoded: RdfResource = blankNodeIdOfSkolemGraph(name)?.let(::BlankNode) ?: name
+          val scopedName = if (scopes == null) decoded else scopes.mapTerm(key, decoded) as RdfResource
+          decodedNamed[scopedName] = scoped(graph)
+        }
+        snapshot = of(scoped(default), decodedNamed, selectedMetadata,
           if (mixed) HolonProfile.MIXED else HolonProfile.DATASET, sourceId, filtered)
       }
-      if (source is RdfRepository) source.readTransaction { capture() } else capture()
+      if (source is RdfRepository && source.getCapabilities().supportsTransactions) source.readTransaction { capture() } else capture()
       return checkNotNull(snapshot)
     }
 
@@ -234,7 +242,7 @@ class HolonContext private constructor(
     @JvmStatic
     @JvmOverloads
     @Throws(HolonException::class)
-    fun fromGraph(
+    public fun fromGraph(
       source: RdfGraph,
       metadata: RdfGraph,
       metadataSharesSourceScope: Boolean = false,

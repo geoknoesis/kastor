@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:OptIn(InternalKastorApi::class)
 
 package com.geoknoesis.kastor.rdf.xsd

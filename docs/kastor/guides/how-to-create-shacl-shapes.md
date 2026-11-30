@@ -19,6 +19,7 @@
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 
@@ -134,6 +135,7 @@ property("http://example.org/priority") {
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
 
 val shapesGraph = shacl {
     nodeShape("http://example.org/PersonShape") {

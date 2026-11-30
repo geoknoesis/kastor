@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -12,85 +13,86 @@ import com.geoknoesis.kastor.rdf.vocab.XSD
 /**
  * Dublin Core Terms helpers for [TripleDsl] and [GraphDsl] (see [DCTERMS]).
  */
-fun TripleDsl.dcterms(block: DctermsTripleBuilder.() -> Unit) {
+public fun TripleDsl.dcterms(block: DctermsTripleBuilder.() -> Unit): Unit {
     DctermsTripleBuilder(tripleSink).apply(block)
 }
 
-fun GraphDsl.dcterms(block: DctermsTripleBuilder.() -> Unit) {
+public fun GraphDsl.dcterms(block: DctermsTripleBuilder.() -> Unit): Unit {
     DctermsTripleBuilder(tripleSink).apply(block)
 }
 
-class DctermsTripleBuilder(private val out: MutableList<RdfTriple>) {
+@RdfDslMarker
+public class DctermsTripleBuilder(private val out: MutableList<RdfTriple>) {
 
-    fun RdfResource.title(text: String, language: String? = null) {
+    public fun RdfResource.title(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, DCTERMS.title, literalFor(text, language)))
     }
 
-    fun RdfResource.description(text: String, language: String? = null) {
+    public fun RdfResource.description(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, DCTERMS.description, literalFor(text, language)))
     }
 
-    fun RdfResource.abstractText(text: String, language: String? = null) {
+    public fun RdfResource.abstractText(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, DCTERMS.abstract, literalFor(text, language)))
     }
 
-    fun RdfResource.alternative(text: String, language: String? = null) {
+    public fun RdfResource.alternative(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, DCTERMS.alternative, literalFor(text, language)))
     }
 
-    infix fun RdfResource.creator(agent: RdfResource) {
+    public infix fun RdfResource.creator(agent: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.creator, agent))
     }
 
-    infix fun RdfResource.publisher(agent: RdfResource) {
+    public infix fun RdfResource.publisher(agent: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.publisher, agent))
     }
 
-    infix fun RdfResource.license(term: RdfResource) {
+    public infix fun RdfResource.license(term: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.license, term))
     }
 
-    fun RdfResource.license(uri: String) {
+    public fun RdfResource.license(uri: String): Unit {
         out.add(RdfTriple(this, DCTERMS.license, string(uri)))
     }
 
-    fun RdfResource.identifier(id: String) {
+    public fun RdfResource.identifier(id: String): Unit {
         out.add(RdfTriple(this, DCTERMS.identifier, string(id)))
     }
 
-    fun RdfResource.issuedLexical(isoDate: String) {
+    public fun RdfResource.issuedLexical(isoDate: String): Unit {
         out.add(RdfTriple(this, DCTERMS.issued, lit(isoDate, XSD.date)))
     }
 
-    fun RdfResource.modifiedLexical(isoDate: String) {
+    public fun RdfResource.modifiedLexical(isoDate: String): Unit {
         out.add(RdfTriple(this, DCTERMS.modified, lit(isoDate, XSD.date)))
     }
 
-    fun RdfResource.createdLexical(isoDate: String) {
+    public fun RdfResource.createdLexical(isoDate: String): Unit {
         out.add(RdfTriple(this, DCTERMS.created, lit(isoDate, XSD.date)))
     }
 
-    infix fun RdfResource.dcType(type: RdfResource) {
+    public infix fun RdfResource.dcType(type: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.type, type))
     }
 
-    fun RdfResource.language(tag: String) {
+    public fun RdfResource.language(tag: String): Unit {
         out.add(RdfTriple(this, DCTERMS.language, string(tag)))
     }
 
-    infix fun RdfResource.dcSubject(term: RdfTerm) {
+    public infix fun RdfResource.dcSubject(term: RdfTerm): Unit {
         out.add(RdfTriple(this, DCTERMS.subject, term))
     }
 
-    infix fun RdfResource.spatial(loc: RdfResource) {
+    public infix fun RdfResource.spatial(loc: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.spatial, loc))
     }
 
-    infix fun RdfResource.temporal(interval: RdfResource) {
+    public infix fun RdfResource.temporal(interval: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.temporal, interval))
     }
 
-    infix fun RdfResource.rightsHolder(agent: RdfResource) {
+    public infix fun RdfResource.rightsHolder(agent: RdfResource): Unit {
         out.add(RdfTriple(this, DCTERMS.rightsHolder, agent))
     }
 

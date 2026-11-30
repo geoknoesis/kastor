@@ -9,7 +9,7 @@ Source corpus: [https://github.com/oeg-upm/OOPS](https://github.com/oeg-upm/OOPS
 
 Calibration date: **2026-05-15** (last verified: same date; `./gradlew :tools:onto-quality:cleanTest :tools:onto-quality:test --tests "*OopsCalibrationTest*"` with **`KASTOR_SKIP_EMBEDDING_TESTS` unset** — BUILD SUCCESSFUL)
 
-Kastor / `onto-quality` version (Gradle `rootProject.version`): **0.2.0** — the primary OWL catalogue ships in `owl-quality-shacl.ttl`; this document covers the **v0.1** structural baseline **plus** the **v0.1.x** extensions and the **v0.2** semantic harness. Authoritative triage of every upstream fixture is recorded in [`docs/PITFALL_TRIAGE.md`](./docs/PITFALL_TRIAGE.md).
+Kastor / `onto-quality` version (Gradle `rootProject.version`): **0.3.0-SNAPSHOT** — the primary OWL catalogue ships in `owl-quality-shacl.ttl` under `https://w3id.org/kastor/onto-quality#`; this document covers the **v0.1** structural baseline **plus** the **v0.1.x** extensions and the **v0.2+** semantic harness (using the pure-JVM WordPiece tokenizer). Authoritative triage of every upstream fixture is recorded in [`docs/PITFALL_TRIAGE.md`](./docs/PITFALL_TRIAGE.md).
 
 ## How the OOPS! test corpus is laid out
 

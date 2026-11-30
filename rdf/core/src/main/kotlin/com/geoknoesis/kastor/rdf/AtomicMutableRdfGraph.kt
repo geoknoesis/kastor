@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -7,6 +8,6 @@ package com.geoknoesis.kastor.rdf
  * that outer block for rollback; catching it there retains its pending writes.
  * Implementations that cannot supply these guarantees must reject the call before running `operations`.
  */
-interface AtomicMutableRdfGraph : MutableRdfGraph {
-    fun mutateAtomically(operations: MutableRdfGraph.() -> Unit)
+public interface AtomicMutableRdfGraph : MutableRdfGraph {
+    public fun mutateAtomically(operations: MutableRdfGraph.() -> Unit): Unit
 }

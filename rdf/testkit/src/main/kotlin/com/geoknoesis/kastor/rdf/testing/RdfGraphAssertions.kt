@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.testing
 
 import com.geoknoesis.kastor.rdf.Rdf
@@ -13,7 +14,7 @@ private const val STRICT_PREVIEW = 32
  * @throws AssertionError if the graphs are not isomorphic, with sorted N-Triples snippets
  * and an optional strict triple diff for debugging.
  */
-fun assertGraphIsomorphic(
+public fun assertGraphIsomorphic(
     expected: RdfGraph,
     actual: RdfGraph,
     message: String? = null,
@@ -26,7 +27,7 @@ fun assertGraphIsomorphic(
 /**
  * Parses [expectedTurtle] as Turtle and asserts isomorphism against [actual].
  */
-fun assertGraphIsomorphicTurtle(
+public fun assertGraphIsomorphicTurtle(
     expectedTurtle: String,
     actual: RdfGraph,
     message: String? = null,
@@ -38,7 +39,7 @@ fun assertGraphIsomorphicTurtle(
 /**
  * Same as [assertGraphIsomorphicTurtle] for the repository default graph.
  */
-fun assertDefaultGraphIsomorphicTurtle(
+public fun assertDefaultGraphIsomorphicTurtle(
     expectedTurtle: String,
     repository: RdfRepository,
     message: String? = null,

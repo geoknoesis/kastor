@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.core
 
 import com.geoknoesis.kastor.gen.processor.api.exceptions.FileNotFoundException
 import com.geoknoesis.kastor.gen.processor.api.exceptions.InvalidConfigurationException
 import com.geoknoesis.kastor.gen.processor.api.exceptions.ProcessingException
+import com.geoknoesis.kastor.gen.processor.api.model.OntologyClass
+import com.geoknoesis.kastor.gen.processor.api.model.OntologyModel
 import com.geoknoesis.kastor.gen.processor.internal.codegen.ValidationAnnotationSpecs
 import com.google.devtools.ksp.processing.*
 import com.google.devtools.ksp.symbol.*
@@ -32,7 +35,7 @@ public class OntologyProcessor internal constructor(
 ) : SymbolProcessor {
 
   public constructor(codeGenerator: CodeGenerator, logger: KSPLogger, options: Map<String, String>) :
-    this(codeGenerator, logger, options, { it.validate() })
+    this(codeGenerator, logger, options, { it.validate(enableNewFeatures = false) })
 
   private val annotationParser = AnnotationParser(logger)
   private val coordinator = GenerationCoordinator(logger, codeGenerator)
@@ -42,10 +45,11 @@ public class OntologyProcessor internal constructor(
   private val generatedDsls = mutableMapOf<String, Any>()
   private val warnedFiles = mutableSetOf<File>()
   private val resourcesTracked = options[RESOURCES_TRACKED_OPTION]?.trim()?.toBoolean() == true
+  private val allowAbsolutePaths = options[ALLOW_ABSOLUTE_PATHS_OPTION]?.trim()?.toBoolean() == true
   private var reader: OntologyFileReader? = null
 
   private fun fileReader(): OntologyFileReader =
-    reader ?: OntologyFileReader(logger, resourceRoots()).also { reader = it }
+    reader ?: OntologyFileReader(logger, resourceRoots(), allowAbsolutePaths).also { reader = it }
 
   /**
    * [RESOURCES_OPTION] entries: absolute paths as-is; relative ones against [PROJECT_DIR_OPTION] when set.
@@ -113,14 +117,13 @@ public class OntologyProcessor internal constructor(
           // Outside the try: an invalid KSP option is a build configuration error, not a problem of this request.
           val reader = fileReader()
           try {
-            val model = reader.loadOntologyModel(
+            val baseModel = reader.loadOntologyModel(
               request.shaclPath,
               request.contextPath?.takeIf { it.isNotBlank() },
               near = sourceFileOf(symbol),
             )
-            // The ontology named by `ontologyPath` is read with the shapes: a file that is missing or is not an
-            // ontology is reported here, and its named classes (anonymous class expressions are skipped) are logged.
-            request.ontologyPath?.let { reader.loadOntologyClasses(it, near = sourceFileOf(symbol)) }
+            val ontologyClasses = request.ontologyPath?.let { reader.loadOntologyClasses(it, near = sourceFileOf(symbol)) }.orEmpty()
+            val model = mergeOntologyClasses(baseModel, ontologyClasses)
             warnUntracked(reader)
             coordinator.generateInstanceDsl(
               model = model,
@@ -141,11 +144,13 @@ public class OntologyProcessor internal constructor(
           if (!firstOfKind(generatedOntologies, key, request, symbol)) return@let
           val reader = fileReader()
           try {
-            val model = reader.loadOntologyModel(
+            val baseModel = reader.loadOntologyModel(
               request.shaclPath,
               request.contextPath.takeIf { it.isNotBlank() },
               near = sourceFileOf(symbol),
             )
+            val ontologyClasses = request.ontologyPath?.let { reader.loadOntologyClasses(it, near = sourceFileOf(symbol)) }.orEmpty()
+            val model = mergeOntologyClasses(baseModel, ontologyClasses)
             warnUntracked(reader)
             coordinator.generateFromOntology(
               model = model,
@@ -238,6 +243,12 @@ public class OntologyProcessor internal constructor(
      * re-run KSP; silences the staleness warning.
      */
     public const val RESOURCES_TRACKED_OPTION: String = "kastor.gen.resources.tracked"
+
+    /**
+     * KSP option: `true` to allow absolute file paths in `@Rdf(shacl/context/ontologyPath)`. Disabled by default so
+     * ontology lookups stay confined to the project/resource roots.
+     */
+    public const val ALLOW_ABSOLUTE_PATHS_OPTION: String = "kastor.gen.allowAbsolutePaths"
   }
 }
 
@@ -248,4 +259,46 @@ public class OntologyProcessorProvider : SymbolProcessorProvider {
       logger = environment.logger,
       options = environment.options,
     )
+}
+
+/**
+ * Merges OWL/RDFS class metadata and `rdfs:subClassOf` relationships from [classes] into [model].
+ * Direct superclasses (and nearest shaped ancestors reachable through unshaped intermediate ontology classes)
+ * are added to each matching shape's `parentClasses`, and all class metadata is preserved on [OntologyModel.ontologyClasses].
+ */
+internal fun mergeOntologyClasses(model: OntologyModel, classes: List<OntologyClass>): OntologyModel {
+  if (classes.isEmpty()) return model
+  val superByClass = classes.groupBy { it.classIri }
+    .mapValues { (_, group) -> group.flatMap { it.superClasses }.distinct() }
+  val shapedClasses = model.shapes.map { it.targetClass }.toSet()
+
+  fun inheritedParents(targetClass: String): List<String> {
+    val result = LinkedHashSet<String>()
+    val visited = HashSet<String>().apply { add(targetClass) }
+    val queue = ArrayDeque(superByClass[targetClass].orEmpty())
+    while (queue.isNotEmpty()) {
+      val current = queue.removeFirst()
+      if (!visited.add(current)) continue
+      if (current in shapedClasses) {
+        result.add(current)
+      } else {
+        // Walk through unshaped intermediate OWL/RDFS classes to find shaped ancestors.
+        superByClass[current].orEmpty().forEach { queue.addLast(it) }
+      }
+    }
+    // Also retain direct ontology superclasses so metadata stays intact.
+    superByClass[targetClass].orEmpty().filter { it != targetClass }.forEach { result.add(it) }
+    return result.toList()
+  }
+
+  val mergedShapes = model.shapes.map { shape ->
+    val extraParents = inheritedParents(shape.targetClass)
+    if (extraParents.isEmpty()) {
+      shape
+    } else {
+      shape.copy(parentClasses = (shape.parentClasses + extraParents).filter { it != shape.targetClass }.distinct().sorted())
+    }
+  }
+  val mergedClasses = (model.ontologyClasses + classes).distinctBy { it.classIri }.sortedBy { it.classIri }
+  return model.copy(shapes = mergedShapes, ontologyClasses = mergedClasses)
 }

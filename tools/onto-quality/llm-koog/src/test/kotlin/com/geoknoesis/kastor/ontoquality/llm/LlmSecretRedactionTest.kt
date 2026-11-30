@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.llm
 
 import kotlin.test.Test
@@ -30,8 +31,8 @@ class LlmSecretRedactionTest {
     }
 
     @Test
-    fun `short URL credentials are redacted in the URL only`() {
-        val config = LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = "http://u:a@ollama.internal:11434")
+    fun `short URL credentials in provider error messages are redacted in the URL only`() {
+        val config = LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = "https://ollama.internal:11434")
         val out = reason("HTTP 401 at http://u:a@ollama.internal:11434/api/chat: unauthorized, a user and a password are needed", config)
         assertEquals("HTTP 401 at http://***@ollama.internal:11434/api/chat: unauthorized, a user and a password are needed", out)
     }
@@ -58,11 +59,19 @@ class LlmSecretRedactionTest {
     }
 
     @Test
-    fun `only the configured key is a secret of an Ollama run`() {
+    fun `only the configured key is a secret of an Ollama run and URL credentials in baseUrl are rejected`() {
         // Whatever OPENAI_API_KEY / ANTHROPIC_API_KEY hold in this environment, they are not secrets of this run.
         val secrets = DefaultQualityExplanationEnricher.secretsToRedact(LlmExplanationConfig(provider = LlmProvider.OLLAMA))
         assertTrue(secrets.isEmpty(), "secrets of an Ollama run without credentials: ${secrets.size}")
-        val withUrl = DefaultQualityExplanationEnricher.secretsToRedact(LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = "http://user:password1234@host"))
-        assertEquals(listOf("user:password1234", "password1234"), withUrl)
+        kotlin.test.assertFailsWith<IllegalArgumentException> {
+            LlmExplanationConfig(provider = LlmProvider.OLLAMA, baseUrl = "https://user:password1234@host")
+        }
+        val creds = urlCredentials("https://user:password1234@host")
+        assertEquals(listOf("user:password1234", "password1234", "dXNlcjpwYXNzd29yZDEyMzQ="), creds)
+        val basicOut = DefaultQualityExplanationEnricher.failureReason(
+            "HTTP 401: header Authorization: Basic dXNlcjpwYXNzd29yZDEyMzQ= rejected",
+            creds,
+        )
+        assertEquals("HTTP 401: header Authorization: Basic *** rejected", basicOut)
     }
 }

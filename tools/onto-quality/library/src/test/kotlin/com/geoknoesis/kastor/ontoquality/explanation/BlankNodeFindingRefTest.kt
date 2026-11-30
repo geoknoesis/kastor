@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.explanation
 
 import com.geoknoesis.kastor.ontoquality.QualityCategory
@@ -10,6 +11,8 @@ import com.geoknoesis.kastor.rdf.BlankNode
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -85,4 +88,23 @@ class BlankNodeFindingRefTest {
         assertEquals(keys(g1), keys(g2))
         assertEquals(2, keys(g1).size)
     }
+
+    @Test
+    fun `checkAsync attaches blankNodeKeys matching check`() =
+        runBlocking {
+            val checker = QualityChecker.builder(ShaclValidation.validator()).addCatalog(catalog).build()
+            val g = Rdf.parse(ontology, "TURTLE")
+            val sync = checker.check(g).findings
+            val async = checker.checkAsync(g).toList()
+            assertEquals(sync.size, async.size)
+            assertTrue(async.all { it.blankNodeKeys.isNotEmpty() }, "checkAsync must attach blankNodeKeys")
+            assertEquals(
+                sync.map { FindingRef.from(it).hexSha256 }.toSet(),
+                async.map { FindingRef.from(it).hexSha256 }.toSet(),
+            )
+            assertEquals(
+                sync.map { it.stableMessage }.toSet(),
+                async.map { it.stableMessage }.toSet(),
+            )
+        }
 }

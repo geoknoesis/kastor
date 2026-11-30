@@ -1,6 +1,6 @@
 # Design: onto-quality v0.3 — LLM-generated explanations
 
-This note defines **v0.3 only**: adding **optional, heuristic natural-language explanations** for findings that already exist in a [`QualityReport`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/QualityReport.kt) after SHACL (and optionally embedding) validation.
+This note defines **v0.3 only**: adding **optional, heuristic natural-language explanations** for findings that already exist in a [`QualityReport`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/QualityReport.kt) after SHACL (and optionally embedding) validation.
 
 It does **not** define methodology-driven modeling review, hot-spot metrics, RAG packs, or reasoning-backed checks. Those remain separate tracks ([LLM-assisted ontology modeling review](llm-assisted-ontology-modeling-review.md), v0.4 reasoning).
 
@@ -75,7 +75,7 @@ Exact naming is illustrative; final API lives in `onto-quality` (or optional `on
 - **`--explain-max N`**, **`--explain-severity …`**: caps.
 - **`--explain-dry-run`**: print prompt size / finding count without calling the model.
 
-*Implemented:* `check --explain` (and `pipeline --explain`) with `--explain-max` (1–500), `--explain-batch` (1–100), `--llm-timeout` (seconds per request), `--llm-retries` (0–10, transient failures only), `--llm-max-duration` (seconds for the whole run, default 600) and `--fail-on-explain-error` (exit status 3). JSON output also carries `llmExplanationFailures`. The full CLI option and exit-code reference is in the [module README](../../../tools/onto-quality/library/README.md#llm-explanations).
+*Implemented:* `check --explain` (and `pipeline --explain`) with `--explain-max` (1–500), `--explain-batch` (1–100), `--llm-timeout` (seconds per request), `--llm-retries` (0–10, transient failures only), `--llm-max-duration` (seconds for the whole run, default 600) and `--fail-on-explain-error` (exit status 3). JSON output also carries `llmExplanationFailures`. The full CLI option and exit-code reference is in the [module README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#llm-explanations).
 
 ---
 

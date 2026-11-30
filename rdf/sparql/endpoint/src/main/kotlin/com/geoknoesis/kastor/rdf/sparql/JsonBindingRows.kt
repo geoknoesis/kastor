@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.BindingSet
@@ -33,7 +34,7 @@ import java.io.InputStream
  *   surrogate must be followed at once by the escape of a low surrogate, and a low surrogate
  *   must follow a high one. (Such text is not Unicode and cannot be part of an RDF term.)
  * - No single value (a row, a field name, `head`, or a skipped value) may be longer than
- *   [maxValueChars] characters of JSON text, and none may be nested deeper than [MAX_DEPTH].
+ *   `maxValueChars` characters of JSON text, and none may be nested deeper than `MAX_DEPTH`.
  *
  * SPARQL results:
  * - The members this decoder reads must not be repeated: `head`, `vars`, `results`, `bindings` (and
@@ -44,12 +45,15 @@ import java.io.InputStream
  *   variables that `vars` lists, when a `head` with `vars` precedes `results`; a `head` that follows
  *   the rows is only checked for its form (the rows were delivered by then), and a result without
  *   `head` or `vars` is read as it is.
- * - `type`, `value`, `xml:lang` and `datatype` are strings; a number, `true`, `false` or `null` in
- *   their place is an error. An empty `xml:lang` is read as no language tag.
- * - A language tag goes with no `datatype` or with `rdf:langString`; with any other datatype the
- *   binding is contradictory and rejected.
- * - RDF 1.2 result terms (`"type":"triple"`, and literals with a base direction, `its:dir` or
- *   `direction`) are not supported and are rejected by name.
+ * - `type`, `value`, `xml:lang`, `datatype` and `its:dir` are strings (except `value` of a
+ *   SPARQL 1.2 `"type":"triple"` binding, which is a `{"subject":...,"predicate":...,"object":...}`
+ *   object); a number, `true`, `false` or `null` in their place is an error. An empty `xml:lang` is
+ *   read as no language tag.
+ * - A language tag goes with no `datatype` or with `rdf:langString`; a directional literal
+ *   (`its:dir` `"ltr"` or `"rtl"`) requires a non-empty `xml:lang` and no `datatype` or
+ *   `rdf:dirLangString`. Any other combination is contradictory and rejected.
+ * - SPARQL 1.2 triple terms (`"type":"triple"`) are decoded recursively up to
+ *   [JsonBindingTerms.MAX_TRIPLE_DEPTH] nesting levels into [com.geoknoesis.kastor.rdf.TripleTerm].
  *
  * Terms the RDF model refuses (an invalid IRI or datatype IRI, a language tag that is not
  * well-formed, a blank node without a label, an unpaired surrogate inside a row) are handled as
@@ -358,9 +362,9 @@ internal class JsonBindingRows(
         while (true) {
             if (c != '"'.code) malformed(c, "a field name")
             val variable = string()
-            check(!assembler.binds(variable)) { "Malformed SPARQL JSON: more than one binding for variable '${excerpt(variable)}' in a row" }
+            check(!assembler.binds(variable)) { "Malformed SPARQL JSON: more than one binding for variable '${JsonBindingTerms.excerpt(variable)}' in a row" }
             check(declared == null || variable in declared) {
-                "Malformed SPARQL JSON: a row binds variable '${excerpt(variable)}', which 'vars' in 'head' does not declare"
+                "Malformed SPARQL JSON: a row binds variable '${JsonBindingTerms.excerpt(variable)}', which 'vars' in 'head' does not declare"
             }
             expect(':')
             val open = skipWhitespace()
@@ -388,14 +392,15 @@ internal class JsonBindingRows(
      * Decodes the binding (an RDF term) of [variable] whose opening brace is the next character;
      * `null` when the term is malformed and its row is skipped.
      */
-    private fun binding(variable: String): RdfTerm? {
+    private fun binding(variable: String, tripleDepth: Int = 0): RdfTerm? {
         advance()
         var type: String? = null
         var value: String? = null
         var lang: String? = null
         var datatype: String? = null
+        var dir: String? = null
+        var triple: DecodedTriple? = null
         var structuredValue = false
-        var directional = false
         var seen = 0
         var c = skipWhitespace()
         if (c == '}'.code) {
@@ -404,15 +409,8 @@ internal class JsonBindingRows(
             while (true) {
                 if (c != '"'.code) malformed(c, "a field name")
                 fieldName()
-                val member = when {
-                    nameIs("type") -> TYPE
-                    nameIs("value") -> VALUE
-                    nameIs("xml:lang") -> LANG
-                    nameIs("datatype") -> DATATYPE
-                    nameIs("its:dir") || nameIs("direction") -> DIRECTION
-                    else -> OTHER
-                }
-                if (member in TYPE..DATATYPE) {
+                val member = bindingMember()
+                if (member in TYPE..DIRECTION) {
                     once(seen and (1 shl member) != 0, MEMBER_NAMES[member])
                     seen = seen or (1 shl member)
                 }
@@ -420,18 +418,18 @@ internal class JsonBindingRows(
                 val start = skipWhitespace()
                 when (member) {
                     TYPE -> type = memberText("type", start)
-                    VALUE -> {
-                        // The value of a triple term is an object; it is reported once the type is known.
-                        structuredValue = start == '{'.code || start == '['.code
-                        if (structuredValue) skip(BINDING_MEMBER_DEPTH) else value = memberText("value", start)
+                    VALUE -> when (start) {
+                        '{'.code -> triple = tripleValue(variable, tripleDepth)
+                        '['.code -> {
+                            structuredValue = true
+                            skip(BINDING_MEMBER_DEPTH + tripleDepth * 2)
+                        }
+                        else -> value = memberText("value", start)
                     }
                     LANG -> lang = memberText("xml:lang", start)
                     DATATYPE -> datatype = memberText("datatype", start)
-                    DIRECTION -> {
-                        directional = true
-                        skip(BINDING_MEMBER_DEPTH)
-                    }
-                    else -> skip(BINDING_MEMBER_DEPTH)
+                    DIRECTION -> dir = memberText("its:dir", start)
+                    else -> skip(BINDING_MEMBER_DEPTH + tripleDepth * 2)
                 }
                 c = skipWhitespace()
                 if (c == '}'.code) {
@@ -443,27 +441,26 @@ internal class JsonBindingRows(
                 c = skipWhitespace()
             }
         }
-        check(type != TRIPLE_TYPE) {
-            "RDF 1.2 triple terms in SPARQL results (\"type\":\"triple\") are not supported by this adapter, " +
-                "which decodes SPARQL 1.1 results only"
+        if (type == JsonBindingTerms.TRIPLE_TYPE) {
+            check(triple != null && value == null && !structuredValue) {
+                "Malformed SPARQL JSON: a triple binding must have a JSON object 'value'"
+            }
+            check(lang == null && datatype == null && dir == null) {
+                "Malformed SPARQL JSON: a triple binding may not carry 'xml:lang', 'datatype', or 'its:dir'"
+            }
+            return JsonBindingTerms.buildTripleTerm(triple, defect != null) { recordTermFault(variable, it) }
         }
-        if (structuredValue) notAString("value")
+        if (triple != null || structuredValue) notAString("value")
         val kind = type ?: error("SPARQL binding missing required field")
         val text = value ?: error("SPARQL binding missing required field")
         val tag = lang?.takeIf { it.isNotEmpty() }
         val datatypeIri = datatype
         val literal = kind == "literal" || kind == "typed-literal"
-        check(literal || kind == "uri" || kind == "bnode") { "Unsupported SPARQL result binding type: '${excerpt(kind)}'" }
-        if (literal) {
-            check(!directional) {
-                "Literals with a base direction in SPARQL results (RDF 1.2 'its:dir' / 'direction') are not supported " +
-                    "by this adapter, which decodes SPARQL 1.1 results only"
-            }
-            check(tag == null || datatypeIri == null || datatypeIri == LANG_STRING) {
-                "Malformed SPARQL JSON: a literal has the 'xml:lang' '${excerpt(tag.orEmpty())}' and the 'datatype' " +
-                    "'${excerpt(datatypeIri.orEmpty())}'; a language tag only goes with rdf:langString"
-            }
+        check(literal || kind == "uri" || kind == "bnode") {
+            "Unsupported SPARQL result binding type: '${JsonBindingTerms.excerpt(kind)}'"
         }
+        check(literal || dir == null) { "Malformed SPARQL JSON: 'its:dir' is only valid on a literal binding" }
+        val direction = if (literal) JsonBindingTerms.validateLiteralMetadata(tag, datatypeIri, dir) else null
         // A fault met while this row's strings were read (an unpaired surrogate) is one of this row, whatever the term.
         if (defect != null) return null
         return try {
@@ -471,16 +468,88 @@ internal class JsonBindingRows(
                 kind == "uri" -> Iri(text)
                 // Kept verbatim (e.g. Virtuoso `nodeID://b1`); see SparqlGraph for what can be done with it.
                 kind == "bnode" -> BlankNode(text)
-                tag != null -> LangString(text, assembler.share(tag))
+                tag != null -> LangString(text, assembler.share(tag), direction)
                 datatypeIri != null -> Literal(text, assembler.datatype(datatypeIri))
                 else -> Literal(text, XSD.string)
             }
         } catch (e: IllegalArgumentException) {
-            val fault = excerpt(e.message.orEmpty())
-            if (!skipping) throw IllegalStateException("SPARQL result holds an invalid term: $fault", e)
-            defect = "variable '${excerpt(variable, VARIABLE_EXCERPT_CHARS)}': $fault"
-            null
+            recordTermFault(variable, e)
         }
+    }
+
+    private fun bindingMember(): Int = when {
+        nameIs("type") -> TYPE
+        nameIs("value") -> VALUE
+        nameIs("xml:lang") -> LANG
+        nameIs("datatype") -> DATATYPE
+        nameIs("its:dir") -> DIRECTION
+        else -> OTHER
+    }
+
+    /** Decodes a SPARQL 1.2 triple-term value object `{"subject":..., "predicate":..., "object":...}`. */
+    private fun tripleValue(variable: String, tripleDepth: Int): DecodedTriple {
+        check(tripleDepth < JsonBindingTerms.MAX_TRIPLE_DEPTH) {
+            "SPARQL JSON triple term is nested more than ${JsonBindingTerms.MAX_TRIPLE_DEPTH} levels deep"
+        }
+        val memberDepth = BINDING_MEMBER_DEPTH + (tripleDepth + 1) * 2
+        checkDepth(memberDepth)
+        advance()
+        var hasSubject = false
+        var hasPredicate = false
+        var hasObject = false
+        var subject: RdfTerm? = null
+        var predicate: RdfTerm? = null
+        var obj: RdfTerm? = null
+        var c = skipWhitespace()
+        if (c == '}'.code) {
+            advance()
+        } else {
+            while (true) {
+                if (c != '"'.code) malformed(c, "a field name")
+                fieldName()
+                val slot = when {
+                    nameIs("subject") -> 1
+                    nameIs("predicate") -> 2
+                    nameIs("object") -> 3
+                    else -> 0
+                }
+                expect(':')
+                val start = skipWhitespace()
+                when (slot) {
+                    1 -> {
+                        once(hasSubject, "subject"); hasSubject = true
+                        if (start != '{'.code) malformed(start, "a triple 'subject' binding (an object)")
+                        subject = binding(variable, tripleDepth + 1)
+                    }
+                    2 -> {
+                        once(hasPredicate, "predicate"); hasPredicate = true
+                        if (start != '{'.code) malformed(start, "a triple 'predicate' binding (an object)")
+                        predicate = binding(variable, tripleDepth + 1)
+                    }
+                    3 -> {
+                        once(hasObject, "object"); hasObject = true
+                        if (start != '{'.code) malformed(start, "a triple 'object' binding (an object)")
+                        obj = binding(variable, tripleDepth + 1)
+                    }
+                    else -> skip(memberDepth)
+                }
+                c = skipWhitespace()
+                if (c == '}'.code) { advance(); break }
+                if (c != ','.code) malformed(c, "',' or '}'")
+                advance()
+                c = skipWhitespace()
+            }
+        }
+        return DecodedTriple(hasSubject, hasPredicate, hasObject, subject, predicate, obj)
+    }
+
+    private fun recordTermFault(variable: String, e: IllegalArgumentException): RdfTerm? {
+        val fault = JsonBindingTerms.excerpt(e.message.orEmpty())
+        if (!skipping) throw IllegalStateException("SPARQL result holds an invalid term: $fault", e)
+        if (defect == null) {
+            defect = "variable '${JsonBindingTerms.excerpt(variable, JsonBindingTerms.VARIABLE_EXCERPT_CHARS)}': $fault"
+        }
+        return null
     }
 
     private fun notAString(member: String): Nothing = error("Malformed SPARQL JSON: the '$member' of a binding must be a string")
@@ -497,8 +566,6 @@ internal class JsonBindingRows(
     private companion object {
         /** A row is at depth 0, its bindings at 1, their members at 2. */
         const val BINDING_MEMBER_DEPTH = 2
-        const val TRIPLE_TYPE = "triple"
-        const val LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
 
         /** Stands for the binding of a variable in a row that is skipped. */
         val PLACEHOLDER: RdfTerm = BlankNode("skipped")
@@ -512,15 +579,6 @@ internal class JsonBindingRows(
         const val DIRECTION = 5
 
         /** The members that must not be repeated, by their number. */
-        val MEMBER_NAMES = arrayOf("", "type", "value", "xml:lang", "datatype")
-
-        const val EXCERPT_CHARS = 80
-        const val VARIABLE_EXCERPT_CHARS = 40
-
-        /** At most [EXCERPT_CHARS] characters of [text], with anything that is not printable ASCII replaced. */
-        fun excerpt(text: String, chars: Int = EXCERPT_CHARS): String {
-            val shown = text.take(chars).map { if (it in ' '..'~') it else '?' }.joinToString("")
-            return if (text.length > chars) "$shown..." else shown
-        }
+        val MEMBER_NAMES = arrayOf("", "type", "value", "xml:lang", "datatype", "its:dir")
     }
 }

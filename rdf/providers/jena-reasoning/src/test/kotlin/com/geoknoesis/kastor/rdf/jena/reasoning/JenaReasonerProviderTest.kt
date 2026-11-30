@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena.reasoning
 
 import com.geoknoesis.kastor.rdf.*
@@ -74,6 +75,34 @@ class JenaReasonerProviderTest {
             inferred,
         )
         assertThrows(IllegalArgumentException::class.java) { provider.createReasoner(ReasonerConfig(reasonerType = ReasonerType.CUSTOM)) }
+    }
+
+    @Test
+    fun `custom rule names reject syntax-injection characters`() {
+        val validRule = CustomRule(
+            name = "_valid_Rule-1",
+            pattern = "(?a <http://example.org/p> ?b)",
+            conclusion = "(?b <http://example.org/q> ?a)",
+        )
+        provider.createReasoner(ReasonerConfig(reasonerType = ReasonerType.CUSTOM, customRules = listOf(validRule)))
+
+        val maliciousNames = listOf(
+            "",
+            "1startsWithDigit",
+            "r1: (?a ?b ?c) -> (?a ?b ?c)] [r2",
+            "bad:name",
+            "bad]name",
+            "bad[name",
+            "bad\nname",
+            "bad name",
+        )
+        for (badName in maliciousNames) {
+            val badRule = validRule.copy(name = badName)
+            val err = assertThrows(IllegalArgumentException::class.java, {
+                provider.createReasoner(ReasonerConfig(reasonerType = ReasonerType.CUSTOM, customRules = listOf(badRule)))
+            }, "expected rejection for rule name '$badName'")
+            assertTrue(err.message.orEmpty().contains("Invalid custom rule name"), err.message)
+        }
     }
 
     @Test

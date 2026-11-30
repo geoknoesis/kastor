@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -498,7 +499,9 @@ class JsonBindingRowsTest {
             binding(""""type":"resource","value":"urn:x""""),
             binding(""""type":"uri""""),
             binding(""""type":"triple","value":{"subject":{"type":"uri","value":"urn:s"}}"""),
-            binding(""""type":"literal","value":"v","xml:lang":"ar","its:dir":"rtl""""),
+            binding(""""type":"literal","value":"v","xml:lang":"ar","its:dir":"up""""),
+            binding(""""type":"literal","value":"v","its:dir":"rtl""""),
+            binding(""""type":"literal","value":"v","xml:lang":"ar","its:dir":"rtl","datatype":"http://www.w3.org/1999/02/22-rdf-syntax-ns#langString""""),
             binding(""""type":"literal","value":"v","xml:lang":"en","datatype":"urn:dt""""),
             binding(""""type":"literal","value":"a${1.toChar()}b""""),
             """{"q":{"type":"uri","value":"urn:x"}}""",

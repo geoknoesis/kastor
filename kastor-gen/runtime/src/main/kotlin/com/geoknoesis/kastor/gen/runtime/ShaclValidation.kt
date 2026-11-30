@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -5,7 +6,7 @@ import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTerm
 
-enum class ShaclSeverity {
+public enum class ShaclSeverity {
     Violation,
     Warning,
     Info
@@ -23,20 +24,85 @@ enum class ShaclSeverity {
  * @property message Human-readable error message
  * @property severity The severity level of the violation
  */
-data class ShaclViolation(
-    val focusNode: RdfResource,
-    val shapeIri: Iri,
-    val constraintIri: Iri,
-    val path: Iri? = null,
-    val actualValue: RdfTerm? = null,
-    val expectedValue: RdfTerm? = null,
-    val message: String,
-    val severity: ShaclSeverity = ShaclSeverity.Violation
-)
+public data class ShaclViolation(
+    public val focusNode: RdfResource,
+    public val shapeIri: Iri,
+    public val constraintIri: Iri,
+    public val path: Iri? = null,
+    public val actualValue: RdfTerm? = null,
+    public val expectedValue: RdfTerm? = null,
+    public val message: String,
+    public val severity: ShaclSeverity = ShaclSeverity.Violation
+) {
+    /** IRI string of [focusNode] when it is an [Iri], or `null` for a blank node (Java-friendly accessor). */
+    public val focusNodeIri: String? get() = (focusNode as? Iri)?.value
 
-sealed interface ValidationResult {
-    data object Ok : ValidationResult
-    data class Violations(val items: List<ShaclViolation>) : ValidationResult
+    /** IRI string of [shapeIri] (Java-friendly accessor without inline-class mangling). */
+    public val shapeIriValue: String get() = shapeIri.value
+
+    /** IRI string of [constraintIri] (Java-friendly accessor without inline-class mangling). */
+    public val constraintIriValue: String get() = constraintIri.value
+
+    /** IRI string of [path], or `null` when absent (Java-friendly accessor without inline-class mangling). */
+    public val pathIriValue: String? get() = path?.value
+
+    public companion object {
+        /**
+         * Java-friendly factory constructing a [ShaclViolation] from plain [String] IRIs without `@JvmInline`
+         * constructor mangling.
+         */
+        @JvmStatic
+        @JvmOverloads
+        public fun of(
+            focusNode: RdfResource,
+            shapeIri: String,
+            constraintIri: String,
+            message: String,
+            pathIri: String? = null,
+            actualValue: RdfTerm? = null,
+            expectedValue: RdfTerm? = null,
+            severity: ShaclSeverity = ShaclSeverity.Violation,
+        ): ShaclViolation = ShaclViolation(
+            focusNode = focusNode,
+            shapeIri = Iri(shapeIri),
+            constraintIri = Iri(constraintIri),
+            path = pathIri?.let(::Iri),
+            actualValue = actualValue,
+            expectedValue = expectedValue,
+            message = message,
+            severity = severity,
+        )
+
+        /**
+         * Java-friendly factory constructing a [ShaclViolation] whose focus node is an IRI given as a [String].
+         */
+        @JvmStatic
+        @JvmOverloads
+        public fun ofIri(
+            focusNodeIri: String,
+            shapeIri: String,
+            constraintIri: String,
+            message: String,
+            pathIri: String? = null,
+            actualValue: RdfTerm? = null,
+            expectedValue: RdfTerm? = null,
+            severity: ShaclSeverity = ShaclSeverity.Violation,
+        ): ShaclViolation = of(
+            focusNode = Iri(focusNodeIri),
+            shapeIri = shapeIri,
+            constraintIri = constraintIri,
+            message = message,
+            pathIri = pathIri,
+            actualValue = actualValue,
+            expectedValue = expectedValue,
+            severity = severity,
+        )
+    }
+}
+
+public sealed interface ValidationResult {
+    public data object Ok : ValidationResult
+    public data class Violations(public val items: List<ShaclViolation>) : ValidationResult
 }
 
 /**
@@ -45,8 +111,8 @@ sealed interface ValidationResult {
  * Validators may hold resources (an RDF4J repository, parsed shapes); callers that create one should close it
  * (`use { }`). The default [close] does nothing.
  */
-interface ValidationContext : AutoCloseable {
-    fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult
+public interface ValidationContext : AutoCloseable {
+    public fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult
 
     /**
      * Validates every node of [focuses] against one state of [data] and returns the result of each, in the order of
@@ -59,7 +125,7 @@ interface ValidationContext : AutoCloseable {
      *
      * The default implementation calls [validate] for each node.
      */
-    fun validateAll(data: RdfGraph, focuses: Collection<RdfTerm>): Map<RdfTerm, ValidationResult> {
+    public fun validateAll(data: RdfGraph, focuses: Collection<RdfTerm>): Map<RdfTerm, ValidationResult> {
         val results = LinkedHashMap<RdfTerm, ValidationResult>()
         for (focus in focuses) {
             if (focus !in results) results[focus] = validate(data, focus)
@@ -80,7 +146,7 @@ interface ValidationContext : AutoCloseable {
  * Instances are grouped by the graph object their handle refers to: materialize the instances of one graph from one
  * graph handle (`val graph = repository.getGraph(name)`) to get one group.
  */
-fun <T : RdfBacked> ValidationContext.validateAll(instances: Iterable<T>): List<Pair<T, ValidationResult>> {
+public fun <T : RdfBacked> ValidationContext.validateAll(instances: Iterable<T>): List<Pair<T, ValidationResult>> {
     val all = instances.toList()
     val byGraph = java.util.IdentityHashMap<RdfGraph, MutableList<RdfTerm>>()
     all.forEach { byGraph.getOrPut(it.rdf.graph) { ArrayList() } += it.rdf.node }
@@ -104,31 +170,113 @@ fun <T : RdfBacked> ValidationContext.validateAll(instances: Iterable<T>): List<
  * reloadable module) shuts down to release the resources held by the validators. Do not close a shared validator
  * directly while wrappers may still use it.
  */
-object SharedValidators {
-    private val validators = java.util.concurrent.ConcurrentHashMap<Class<*>, ValidationContext>()
+public object SharedValidators {
+    private class Slot {
+        val lock = java.util.concurrent.locks.ReentrantReadWriteLock()
+        @Volatile var validator: ValidationContext? = null
+    }
+
+    /**
+     * Per-class validator slots attached to the validator [Class] via [ClassValue], so holding a shared validator
+     * never pins the class loader of a discarded/reloaded module.
+     */
+    private val slots = object : ClassValue<Slot>() {
+        override fun computeValue(type: Class<*>): Slot = Slot()
+    }
+
+    /** Validator classes that currently have a live shared instance, weakly referenced (for [closeAll]). */
+    private val activeTypes: MutableSet<Class<*>> =
+        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap<Class<*>, Boolean>()))
 
     /** The shared validator of [type], created with [create] on first use. */
     @JvmStatic
-    fun <V : ValidationContext> get(type: Class<V>, create: () -> V): V {
-        @Suppress("UNCHECKED_CAST")
-        return validators.computeIfAbsent(type) { create() } as V
+    public fun <V : ValidationContext> get(type: Class<V>, create: () -> V): V {
+        val slot = slots.get(type)
+        slot.validator?.let {
+            @Suppress("UNCHECKED_CAST")
+            return it as V
+        }
+        val writeLock = slot.lock.writeLock()
+        writeLock.lock()
+        try {
+            slot.validator?.let {
+                @Suppress("UNCHECKED_CAST")
+                return it as V
+            }
+            val created = create()
+            activeTypes.add(type)
+            slot.validator = created
+            return created
+        } finally {
+            writeLock.unlock()
+        }
+    }
+
+    /**
+     * Validates [focus] in [data] using the shared validator of [type], creating it with [create] on first use.
+     * Holds the validator slot's read lock across [ValidationContext.validate] so concurrent validations run in
+     * parallel while [close] / [closeAll] wait for in-flight validations to complete before closing the validator.
+     */
+    @JvmStatic
+    public fun <V : ValidationContext> validate(
+        type: Class<V>,
+        data: RdfGraph,
+        focus: RdfTerm,
+        create: () -> V,
+    ): ValidationResult {
+        val slot = slots.get(type)
+        val readLock = slot.lock.readLock()
+        val writeLock = slot.lock.writeLock()
+        while (true) {
+            if (slot.validator == null) {
+                writeLock.lock()
+                try {
+                    if (slot.validator == null) {
+                        val created = create()
+                        activeTypes.add(type)
+                        slot.validator = created
+                    }
+                } finally {
+                    writeLock.unlock()
+                }
+            }
+            readLock.lock()
+            try {
+                val validator = slot.validator ?: continue
+                return validator.validate(data, focus)
+            } finally {
+                readLock.unlock()
+            }
+        }
     }
 
     /** Closes and removes the shared validator of [type]; returns false when there was none. */
     @JvmStatic
-    fun close(type: Class<out ValidationContext>): Boolean {
-        val validator = validators.remove(type) ?: return false
-        validator.close()
-        return true
+    public fun close(type: Class<out ValidationContext>): Boolean {
+        if (type !in activeTypes) return false
+        val slot = slots.get(type)
+        val writeLock = slot.lock.writeLock()
+        writeLock.lock()
+        try {
+            val validator = slot.validator ?: return false
+            slot.validator = null
+            activeTypes.remove(type)
+            validator.close()
+            return true
+        } finally {
+            writeLock.unlock()
+        }
     }
 
     /** Closes and removes every shared validator. A failure to close one does not prevent closing the others. */
     @JvmStatic
-    fun closeAll() {
+    public fun closeAll() {
         var failure: Exception? = null
-        validators.keys.toList().forEach { type ->
+        val snapshot = synchronized(activeTypes) { activeTypes.toList() }
+        snapshot.forEach { type ->
             try {
-                validators.remove(type)?.close()
+                @Suppress("UNCHECKED_CAST")
+                close(type as Class<out ValidationContext>)
             } catch (e: Exception) {
                 failure?.addSuppressed(e) ?: run { failure = e }
             }
@@ -137,9 +285,9 @@ object SharedValidators {
     }
 }
 
-class ValidationException(
+public class ValidationException(
     message: String,
-    val violations: List<ShaclViolation> = emptyList(),
+    public val violations: List<ShaclViolation> = emptyList(),
     cause: Throwable? = null
 ) : RuntimeException(message, cause)
 
@@ -148,13 +296,13 @@ class ValidationException(
  * `sh:Info` do not make data invalid (SHACL `sh:conforms` is still false, but they are advisory) and are ignored;
  * use the overload with a minimum severity to fail on them too.
  */
-fun ValidationResult.orThrow(): Unit = orThrow(ShaclSeverity.Violation)
+public fun ValidationResult.orThrow(): Unit = orThrow(ShaclSeverity.Violation)
 
 /**
  * Throws [ValidationException] carrying the items at least as severe as [minimumSeverity]
  * (Violation > Warning > Info); does nothing when there are none.
  */
-fun ValidationResult.orThrow(minimumSeverity: ShaclSeverity) {
+public fun ValidationResult.orThrow(minimumSeverity: ShaclSeverity) {
     if (this !is ValidationResult.Violations) return
     val failing = items.filter { it.severity.ordinal <= minimumSeverity.ordinal }
     if (failing.isEmpty()) return

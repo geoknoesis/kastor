@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.*
@@ -12,8 +13,6 @@ import org.eclipse.rdf4j.rio.helpers.AbstractRDFHandler
 import org.eclipse.rdf4j.rio.helpers.RDFHandlerWrapper
 import java.io.InputStream
 import java.io.StringWriter
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.TimeUnit
 
 /**
  * RDF4J format support utilities for serialization and parsing.
@@ -45,26 +44,11 @@ import java.util.concurrent.TimeUnit
  */
 internal object Rdf4jFormatSupport {
 
-    /**
-     * Prefix of the IRIs that replace blank-node graph names when a dataset is loaded into a repository (the same
-     * scheme as the Jena provider's).
-     */
-    const val SKOLEM_GRAPH_PREFIX = "urn:kastor:skolem:"
+    /** Prefix of the IRIs that replace blank-node graph names when a dataset is loaded into a repository. */
+    const val SKOLEM_GRAPH_PREFIX = SkolemGraphs.SKOLEM_GRAPH_PREFIX
 
     /** `urn:kastor:skolem:<load>:<label>`, with every byte of [label] outside `[A-Za-z0-9._-]` percent-encoded. */
-    fun skolemGraphName(load: String, label: String): String {
-        val name = StringBuilder(SKOLEM_GRAPH_PREFIX.length + load.length + 1 + label.length)
-            .append(SKOLEM_GRAPH_PREFIX).append(load).append(':')
-        for (byte in label.toByteArray(Charsets.UTF_8)) {
-            val c = byte.toInt().toChar()
-            if (c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '.' || c == '_' || c == '-') {
-                name.append(c)
-            } else {
-                name.append('%').append("%02X".format(byte.toInt() and 0xFF))
-            }
-        }
-        return name.toString()
-    }
+    fun skolemGraphName(load: String, label: String): String = SkolemGraphs.skolemGraphName(load, label)
 
     /** Formats RDF4J 5.3 really implements (RDF 1.1 syntaxes; no RDF 1.2 `-1.2` aliases). */
     val ADVERTISED_FORMATS = listOf(
@@ -111,9 +95,10 @@ internal object Rdf4jFormatSupport {
      * [DocumentBlankNodes]). Rio keeps the labels as written (`PRESERVE_BNODE_IDS`), and they are renamed here, so
      * that labels inside triple terms get the same treatment as the others.
      */
-    private fun parser(format: RDFFormat, handle: (Statement) -> Unit): org.eclipse.rdf4j.rio.RDFParser {
+    internal fun parser(format: RDFFormat, handle: (Statement) -> Unit): org.eclipse.rdf4j.rio.RDFParser {
         val parser = Rio.createParser(format)
         parser.parserConfig.set(org.eclipse.rdf4j.rio.helpers.BasicParserSettings.PRESERVE_BNODE_IDS, true)
+        Rdf4jParsingHelpers.hardenXmlParser(parser.parserConfig)
         // JSON-LD: never load a context named by URL (RDF4J's default loads the ones on its whitelist, unbounded).
         parser.parserConfig.set(org.eclipse.rdf4j.rio.jsonld.JSONLDSettings.DOCUMENT_LOADER, Rdf4jJsonLd.REFUSING_DOCUMENT_LOADER)
         // A warning of the JSON-LD processor goes with a statement it skips: an error instead (after Rdf4jJsonLd.checked).
@@ -139,6 +124,9 @@ internal object Rdf4jFormatSupport {
      */
     private class HandlerFailure(cause: RuntimeException) : RuntimeException(cause)
 
+    /** Wraps a handler failure from non-Rio parsers (such as [Rdf4jJsonLd]) so [formatErrors] rethrows [cause] unchanged. */
+    internal fun wrapHandlerFailure(cause: RuntimeException): RuntimeException = HandlerFailure(cause)
+
     /** The failure of the statement handler that [error] carries, or null when [error] is a failure of Rio. */
     private fun handlerFailure(error: Throwable): RuntimeException? =
         generateSequence(error) { it.cause }.take(16).filterIsInstance<HandlerFailure>().firstOrNull()?.cause as RuntimeException?
@@ -157,7 +145,7 @@ internal object Rdf4jFormatSupport {
      * Maps the failures of Rio to [RdfFormatException], including unchecked exceptions Rio throws on input it does
      * not handle; a failure of the statement handler ([HandlerFailure]) and a Kastor [RdfException] propagate unchanged.
      */
-    private inline fun <T> formatErrors(what: String, block: () -> T): T = try {
+    internal fun <T> formatErrors(what: String, block: () -> T): T = try {
         block()
     } catch (e: RdfException) { throw e } catch (e: RuntimeException) {
         handlerFailure(e)?.let { throw it }
@@ -188,13 +176,24 @@ internal object Rdf4jFormatSupport {
         if (format in TURTLE_FAMILY) Rdf4jTripleTermSyntax.toRdf12(text) else text
 
     /**
-     * [input] for Rio, with RDF 1.2 triple terms in the form Rio reads (see [TURTLE_FAMILY]); a JSON-LD document is
-     * first checked to lose no statement in its conversion to RDF ([Rdf4jJsonLd.checked]).
+     * [input] for Rio, with RDF 1.2 triple terms in the form Rio reads (see [TURTLE_FAMILY]).
      */
-    private fun rdf12Input(format: RDFFormat, input: InputStream, baseIri: String): InputStream = when (format) {
+    internal fun rdf12Input(format: RDFFormat, input: InputStream, baseIri: String): InputStream = when (format) {
         in TURTLE_FAMILY -> Rdf4jTripleTermSyntax.fromRdf12(input)
         in LINE_FORMATS -> Rdf4jLineSyntax.fromRdf12(input)
-        else -> Rdf4jJsonLd.checked(format, input, baseIri)
+        else -> input
+    }
+
+    /**
+     * Parses [input] in [format] and delivers document-scoped statements to [handle]. JSON-LD uses single-pass
+     * Titanium expansion ([Rdf4jJsonLd.parseToHandler]); other formats delegate to Rio's [parser].
+     */
+    internal fun parseInput(format: RDFFormat, input: InputStream, baseIri: String, handle: (Statement) -> Unit) {
+        if (format == RDFFormat.JSONLD) {
+            Rdf4jJsonLd.parseToHandler(input, baseIri, handle)
+        } else {
+            parser(format, handle).parse(rdf12Input(format, input, baseIri), baseIri)
+        }
     }
 
     /** Refuses a statement with a triple term in a format without triple-term syntax (RDF/XML, JSON-LD). */
@@ -220,16 +219,22 @@ internal object Rdf4jFormatSupport {
             // Turtle / TriG: RDF-star writers (`<< s p o >>`, turned into RDF 1.2 `<<( s p o )>>` by rdf12Text).
             val writerFormat = when (format) { RDFFormat.TURTLE -> RDFFormat.TURTLESTAR; RDFFormat.TRIG -> RDFFormat.TRIGSTAR; else -> format }
             val rioWriter = if (base != null) Rio.createWriter(writerFormat, writer, base) else Rio.createWriter(writerFormat, writer)
+            rioWriter.writerConfig.set(org.eclipse.rdf4j.rio.helpers.BasicWriterSettings.PRETTY_PRINT, options.prettyPrint)
             if (format in TURTLE_FAMILY) rioWriter.writerConfig.set(org.eclipse.rdf4j.rio.helpers.BasicWriterSettings.ENCODE_RDF_STAR, false)
             // Rio's Turtle / TriG writers write numbers and booleans bare by default, in their canonical form ("+1", "01"
             // and "1"^^xsd:boolean as 1, 1 and true): another literal. Written quoted, every lexical form is kept.
             rioWriter.writerConfig.set(org.eclipse.rdf4j.rio.turtle.TurtleWriterSettings.ABBREVIATE_NUMBERS, false)
             if (format in TURTLE_FAMILY) rioWriter else TripleTermRefusal(format, rioWriter)
         }
+        val suppressPrefixes = format in TURTLE_FAMILY && !options.useAbbreviatedSyntax
         return object : RDFHandlerWrapper(target) {
             override fun startRDF() {
                 super.startRDF()
-                options.prefixMappings.forEach { (prefix, uri) -> super.handleNamespace(prefix, uri) }
+                if (!suppressPrefixes) options.prefixMappings.forEach { (prefix, uri) -> super.handleNamespace(prefix, uri) }
+            }
+
+            override fun handleNamespace(prefix: String, uri: String) {
+                if (!suppressPrefixes) super.handleNamespace(prefix, uri)
             }
 
             // One label per blank node, inside and outside a triple term, whatever the writer (see WriterLabels).
@@ -275,7 +280,7 @@ internal object Rdf4jFormatSupport {
         val triples = mutableListOf<RdfTriple>()
         val seen = HashSet<org.eclipse.rdf4j.model.Triple>()
         formatErrors("$format data") {
-            parser(rdf4jFormat) { statement -> triples.addAll(checkedTriples(graphStatement(format, statement), seen)) }.parse(rdf12Input(rdf4jFormat, inputStream, baseIri), baseIri)
+            parseInput(rdf4jFormat, inputStream, baseIri) { statement -> triples.addAll(checkedTriples(graphStatement(format, statement), seen)) }
         }
         return com.geoknoesis.kastor.rdf.provider.MemoryGraph(triples)
     }
@@ -284,7 +289,7 @@ internal object Rdf4jFormatSupport {
      * [statement] of a graph parse; a statement in a named graph (JSON-LD `@graph` under an `@id`) is a parse error
      * instead of being merged into the one graph, as the Jena provider does.
      */
-    private fun graphStatement(format: String, statement: Statement): Statement {
+    internal fun graphStatement(format: String, statement: Statement): Statement {
         val graph = statement.context ?: return statement
         throw RDFParseException(
             "the $format document holds statements in the named graph " +
@@ -299,7 +304,7 @@ internal object Rdf4jFormatSupport {
      * subjects; those map to the RDF 1.2 reified form (see [Rdf4jTerms.triplesOf]), with each `rdf:reifies`
      * triple emitted once per [seen] set.
      */
-    private fun checkedTriples(statement: Statement, seen: MutableSet<org.eclipse.rdf4j.model.Triple>?): List<RdfTriple> = try {
+    internal fun checkedTriples(statement: Statement, seen: MutableSet<org.eclipse.rdf4j.model.Triple>?): List<RdfTriple> = try {
         Rdf4jTerms.triplesOf(statement, seen).onEach { Rdf4jTerms.requireWellFormed(it.obj); Rdf4jLiteralChecks.requireValid(it) }
     } catch (e: IllegalArgumentException) {
         throw RDFParseException("Invalid RDF term: ${e.message}").also { it.initCause(e) }
@@ -340,141 +345,6 @@ internal object Rdf4jFormatSupport {
     ): TripleStream {
         val rdf4jFormat = graphFormat(format)
         return Rdf4jTripleStream(inputStream, rdf4jFormat, format, baseIri ?: "", registerCleanup, hooks)
-    }
-
-    /**
-     * Background-parser triple stream.
-     *
-     * Lifecycle guarantees:
-     * - [close] (from any thread) stops the parser, closes the input and wakes a consumer blocked waiting for
-     *   the next triple; that consumer then fails with [IllegalStateException].
-     * - The producer always delivers a terminal item (end, failure, or a pre-allocated failure marker when even
-     *   the failure cannot be allocated), so a consumer never waits forever for a dead producer.
-     * - A stream abandoned without [close] is closed by a [java.lang.ref.Cleaner] once it becomes unreachable,
-     *   which stops its producer thread (the producer holds no reference to the stream itself).
-     */
-    private class Rdf4jTripleStream(
-        input: InputStream,
-        rdf4jFormat: RDFFormat,
-        private val formatName: String,
-        baseIri: String,
-        registerCleanup: (Any, Runnable) -> java.lang.ref.Cleaner.Cleanable,
-        hooks: StreamHooks,
-    ) : TripleStream {
-        private class Failure(val error: Throwable)
-        private class Cancelled : RuntimeException(null, null, false, false)
-
-        /** State shared with the producer thread; it must not reference the stream so an abandoned stream is collectable. */
-        private class State(val input: InputStream) : Runnable {
-            val queue = ArrayBlockingQueue<Any>(QUEUE_CAPACITY)
-            @Volatile var closed = false
-
-            /** Close action (also run by the cleaner): stop the producer and wake a waiting consumer. */
-            override fun run() {
-                if (closed) return
-                closed = true
-                try {
-                    input.close()
-                } catch (_: Exception) {
-                    // closing is best effort
-                } finally {
-                    do { queue.clear() } while (!queue.offer(CLOSED))
-                }
-            }
-        }
-
-        private val state = State(input)
-        private val cleanable = registerCleanup(this, state)
-        private var next: Any? = null
-        private var finished = false
-        private var iterated = false
-
-        init {
-            val shared = state
-            Thread({ produce(shared, rdf4jFormat, baseIri, hooks) }, PRODUCER_THREAD).apply { isDaemon = true }.also(hooks.producerCreated).start()
-        }
-
-        private fun advance(): Boolean {
-            check(!state.closed) { "Triple stream is closed" }
-            if (finished) return false
-            if (next == null) next = state.queue.take()
-            val item = next
-            return when {
-                item === CLOSED -> {
-                    finished = true
-                    throw IllegalStateException("Triple stream is closed")
-                }
-                item === END -> {
-                    finished = true
-                    false
-                }
-                item is Failure -> {
-                    finished = true
-                    val error = item.error
-                    formatErrors("$formatName data") { throw error }
-                }
-                else -> true
-            }
-        }
-
-        override fun iterator(): Iterator<RdfTriple> {
-            check(!state.closed) { "Triple stream is closed" }
-            check(!iterated) { "Triple stream can only be iterated once" }
-            iterated = true
-            return object : Iterator<RdfTriple> {
-                override fun hasNext(): Boolean = advance()
-                override fun next(): RdfTriple {
-                    if (!advance()) throw NoSuchElementException()
-                    return (next as RdfTriple).also { next = null }
-                }
-            }
-        }
-
-        override fun close() = cleanable.clean()
-
-        companion object {
-            const val PRODUCER_THREAD = "kastor-rdf4j-stream-parser"
-            const val QUEUE_CAPACITY = 1024
-            const val POLL_MILLIS = 50L
-            val CLEANER: java.lang.ref.Cleaner = java.lang.ref.Cleaner.create()
-            val END = Any()
-            val CLOSED = Any()
-
-            /** Delivered when the producer died and not even a [Failure] could be allocated (e.g. out of memory). */
-            val PRODUCER_DIED = Failure(IllegalStateException("RDF4J stream parser thread terminated abnormally"))
-
-            fun produce(state: State, format: RDFFormat, baseIri: String, hooks: StreamHooks) {
-                var terminal: Any = PRODUCER_DIED
-                try {
-                    val seen = HashSet<org.eclipse.rdf4j.model.Triple>()
-                    parser(format) { statement -> checkedTriples(graphStatement(format.name, statement), seen).forEach { offer(state, it, hooks) } }.parse(rdf12Input(format, state.input, baseIri), baseIri)
-                    terminal = END
-                } catch (_: Cancelled) {
-                    // closed: the close action already woke the consumer
-                } catch (e: Throwable) {
-                    // Cancelled is thrown by the statement handler, so it comes back wrapped (HandlerFailure).
-                    if (generateSequence(e) { it.cause }.take(16).none { it is Cancelled }) {
-                        terminal = try { Failure(e) } catch (_: Throwable) { PRODUCER_DIED }
-                    }
-                } finally {
-                    while (!state.closed) {
-                        if (try { state.queue.offer(terminal, POLL_MILLIS, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { false }) break
-                    }
-                }
-            }
-
-            fun offer(state: State, item: Any, hooks: StreamHooks) {
-                var full = false
-                while (!state.queue.offer(item, POLL_MILLIS, TimeUnit.MILLISECONDS)) {
-                    if (state.closed) throw Cancelled()
-                    if (!full) {
-                        full = true
-                        hooks.queueFull()
-                    }
-                }
-                if (state.closed) throw Cancelled()
-            }
-        }
     }
 
     /**
@@ -590,6 +460,10 @@ internal object Rdf4jFormatSupport {
      *
      * Blank node labels are scoped to the document, also inside triple terms (see [DocumentBlankNodes]).
      */
+    internal fun parseStatements(format: String, rdf4jFormat: RDFFormat, inputStream: InputStream, baseIri: String, handle: (Statement) -> Unit) {
+        formatErrors("$format dataset") { parseInput(rdf4jFormat, inputStream, baseIri, handle) }
+    }
+
     fun parseDataset(
         repository: RdfRepository,
         inputStream: InputStream,
@@ -598,14 +472,17 @@ internal object Rdf4jFormatSupport {
     ) {
         val rdf4jFormat = toRdf4jFormat(format)
         val rdf4jRepo = repository as? Rdf4jRepository
-            ?: throw UnsupportedOperationException("Rdf4jFormatSupport can only parse into RDF4J repositories")
+        if (rdf4jRepo == null) {
+            Rdf4jParsingHelpers.parseForeignDataset(repository, inputStream, format, rdf4jFormat, baseIri)
+            return
+        }
 
         rdf4jRepo.withWriteConnection { connection ->
             // withWriteConnection runs inside a transaction (joining an outer transaction { } on this
             // thread), so a parse failure mid-stream rolls back instead of leaving partial data.
             formatErrors("$format dataset") {
                 val load = java.util.UUID.randomUUID().toString().replace("-", "")
-                parser(rdf4jFormat) { statement ->
+                parseInput(rdf4jFormat, inputStream, baseIri) { statement ->
                     checkedTriples(statement, null)
                     rdf4jRepo.noteQuotedWrite(Rdf4jTerms.quotedLevel(statement.subject, statement.`object`))
                     if (statement.`object` is org.eclipse.rdf4j.model.Triple) rdf4jRepo.noteTripleValue()
@@ -620,7 +497,7 @@ internal object Rdf4jFormatSupport {
                     } else {
                         connection.add(statement.subject, statement.predicate, statement.`object`)
                     }
-                }.parse(rdf12Input(rdf4jFormat, inputStream, baseIri), baseIri)
+                }
             }
         }
     }

@@ -1,11 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.LangString
 import com.geoknoesis.kastor.rdf.Literal
+import com.geoknoesis.kastor.rdf.RdfGraph
+import com.geoknoesis.kastor.rdf.RdfResource
+import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.TypedLiteral
 import com.geoknoesis.kastor.rdf.provider.MemoryGraph
+import com.geoknoesis.kastor.rdf.vocab.SHACL
 import com.geoknoesis.kastor.rdf.vocab.XSD
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
@@ -61,6 +66,63 @@ class MaterializationSafetyTest {
         acyclic.addTriple(RdfTriple(a, knows, b))
         val person = OntoMapper.materialize(RdfRef(a, acyclic), PersonSnapshot::class.java)
         assertEquals(listOf("urn:b"), person.knows.map { it.id.removePrefix("<").removeSuffix(">") })
+    }
+
+    @Test
+    fun `materializeValidated validates before invoking eager factory and guards cycles in scope`() {
+        var factoryCalls = 0
+        OntoMapper.register(PersonSnapshot::class.java, replace = true) { handle ->
+            factoryCalls++
+            PersonSnapshot(
+                id = handle.node.toString(),
+                knows = KastorGraphOps.getObjectValues(handle.graph, handle.node, knows) { child ->
+                    OntoMapper.materialize(RdfRef(child, handle.graph), PersonSnapshot::class.java)
+                },
+            )
+        }
+        val a = Iri("urn:a")
+        val b = Iri("urn:b")
+        val cyclic = MemoryGraph().apply {
+            addTriple(RdfTriple(a, knows, b))
+            addTriple(RdfTriple(b, knows, a))
+        }
+        val rejectingValidator = object : ValidationContext {
+            override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult =
+                ValidationResult.Violations(
+                    listOf(
+                        ShaclViolation(
+                            focusNode = focus as RdfResource,
+                            shapeIri = Iri("urn:shape"),
+                            constraintIri = SHACL.minCount,
+                            message = "invalid person",
+                        ),
+                    ),
+                )
+        }
+        assertFailsWith<ValidationException> {
+            OntoMapper.materializeValidated(RdfRef(a, cyclic), PersonSnapshot::class.java, rejectingValidator)
+        }
+        assertEquals(0, factoryCalls, "validation must fail before invoking eager factory")
+
+        val acceptingValidator = object : ValidationContext {
+            override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult = ValidationResult.Ok
+        }
+        val cycleError = assertFailsWith<MaterializationException> {
+            OntoMapper.materializeValidated(RdfRef(a, cyclic), PersonSnapshot::class.java, acceptingValidator)
+        }
+        assertTrue(cycleError.message!!.contains("Cyclic reference"), cycleError.message)
+
+        // A validator that materializes the same focus node during validate() must not trip cycle detection.
+        val acyclic = MemoryGraph().apply { addTriple(RdfTriple(a, knows, b)) }
+        val inspectingValidator = object : ValidationContext {
+            override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult {
+                val preview = OntoMapper.materialize(RdfRef(focus as RdfResource, data), PersonSnapshot::class.java)
+                assertEquals(1, preview.knows.size)
+                return ValidationResult.Ok
+            }
+        }
+        val materialized = OntoMapper.materializeValidated(RdfRef(a, acyclic), PersonSnapshot::class.java, inspectingValidator)
+        assertEquals(1, materialized.knows.size)
     }
 
     @Test

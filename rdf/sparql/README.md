@@ -6,4 +6,4 @@
 | [`lang/`](lang/) | `:rdf:sparql-lang` | AST, renderer, `select {}` DSL |
 | [`endpoint/`](endpoint/) | `:rdf:sparql` | Remote SPARQL endpoint / repository integration |
 
-Maven artifact IDs are unchanged (`rdf-sparql-contract`, `sparql-lang`, `rdf-sparql`). Paths are wired in [`settings.gradle.kts`](../../settings.gradle.kts).
+Maven artifact IDs are `rdf-sparql-contract`, `rdf-sparql-lang`, and `rdf-sparql`. Paths are wired in [`settings.gradle.kts`](../../settings.gradle.kts).

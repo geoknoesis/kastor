@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -36,6 +37,7 @@ class NativeEngineShaclValidationTest {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun `providerId memory selects legacy validator`() {
         val validator = ValidatorRegistry.createValidator(
             ValidationConfig(profile = ValidationProfile.SHACL_CORE, providerId = "memory"),

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.annotations.ValidationMode
@@ -12,13 +13,24 @@ import com.geoknoesis.kastor.gen.processor.internal.utils.EffectiveMember
 import com.geoknoesis.kastor.gen.processor.internal.utils.GenerationNames
 import com.geoknoesis.kastor.gen.processor.internal.utils.KotlinPoetUtils
 import com.geoknoesis.kastor.gen.processor.internal.utils.NamingUtils
-import com.geoknoesis.kastor.gen.processor.internal.utils.ShaclPatterns
 import com.geoknoesis.kastor.gen.processor.internal.utils.TypeMapper
 import com.geoknoesis.kastor.gen.processor.internal.utils.ValueKind
+import com.geoknoesis.kastor.gen.processor.internal.utils.fileCommentText
 import com.geoknoesis.kastor.gen.processor.internal.utils.kdocText
 import com.google.devtools.ksp.processing.KSPLogger
-import com.squareup.kotlinpoet.*
-import com.squareup.kotlinpoet.KModifier.*
+import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
+import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.FunSpec
+import com.squareup.kotlinpoet.KModifier.INTERNAL
+import com.squareup.kotlinpoet.KModifier.OVERRIDE
+import com.squareup.kotlinpoet.KModifier.PRIVATE
+import com.squareup.kotlinpoet.MemberName
+import com.squareup.kotlinpoet.ParameterSpec
+import com.squareup.kotlinpoet.PropertySpec
+import com.squareup.kotlinpoet.TypeSpec
+import com.squareup.kotlinpoet.asTypeName
+import com.squareup.kotlinpoet.joinToCode
 
 /** Alias under which generated wrappers import the runtime `writeToGraph` extension (their member shadows the name). */
 private const val WRITE_TO_GRAPH_ALIAS = "kastorWriteToGraph"
@@ -33,7 +45,8 @@ private const val WRITE_TO_GRAPH_ALIAS = "kastorWriteToGraph"
 public class OntologyWrapperGenerator(
     private val logger: KSPLogger,
     private val validationMode: ValidationMode = ValidationMode.EMBEDDED,
-    private val externalValidatorClass: String? = null
+    private val externalValidatorClass: String? = null,
+    private val strictEmbeddedValidation: Boolean = false,
 ) {
 
     private class Ctx(
@@ -43,14 +56,20 @@ public class OntologyWrapperGenerator(
         val knownTypes: Set<String>?,
         val enumsByName: Map<String, EnumModel>,
         val members: Map<String, List<EffectiveMember>>,
+        val embeddedValidation: EmbeddedValidationGenerator?,
     )
 
     private val runtime = CodegenConstants.RUNTIME_PACKAGE
     private val iriClass = ClassName(CodegenConstants.RDF_PACKAGE, "Iri")
+    private val mutableGraphClass = ClassName(CodegenConstants.RDF_PACKAGE, "MutableRdfGraph")
+    private val rdfResourceClass = ClassName(CodegenConstants.RDF_PACKAGE, "RdfResource")
+    private val rdfBackedClass = ClassName(runtime, "RdfBacked")
     private val graphOps = ClassName(runtime, "KastorGraphOps")
-    private val xsdLiterals = ClassName(runtime, "XsdLiterals")
-    private val literalClass = ClassName(CodegenConstants.RDF_PACKAGE, "Literal")
     private val materializationPolicy = ClassName(runtime, "MaterializationPolicy")
+    private val ontoMapperClass = ClassName(runtime, "OntoMapper")
+    private val rdfRefClass = ClassName(runtime, "RdfRef")
+    private val defaultRdfHandleClass = ClassName(runtime, "DefaultRdfHandle")
+    private val lazyThreadSafetyMode = ClassName("kotlin", "LazyThreadSafetyMode")
 
     /**
      * Generates Kotlin wrapper code from SHACL shapes.
@@ -61,15 +80,25 @@ public class OntologyWrapperGenerator(
      * @param fallbackUnshapedToIri when true, `sh:class` targets without a shape are exposed as IRI strings
      * @return Map of wrapper class names to generated FileSpec
      */
-    public fun generateWrappers(ontologyModel: OntologyModel, packageName: String, interfacePackage: String = packageName, fallbackUnshapedToIri: Boolean = false): Map<String, FileSpec> {
+    public fun generateWrappers(
+        ontologyModel: OntologyModel,
+        packageName: String,
+        interfacePackage: String = packageName,
+        fallbackUnshapedToIri: Boolean = false,
+    ): Map<String, FileSpec> {
         GenerationNames.checkCollisions(ontologyModel)
+        val knownTypes = if (fallbackUnshapedToIri) GenerationNames.knownTypes(ontologyModel) else null
+        val embedded = if (validationMode == ValidationMode.EMBEDDED) {
+            EmbeddedValidationGenerator(logger, ontologyModel, packageName, knownTypes, strictEmbeddedValidation)
+        } else null
         val ctx = Ctx(
             model = ontologyModel,
             packageName = packageName,
             domainPackage = interfacePackage,
-            knownTypes = if (fallbackUnshapedToIri) GenerationNames.knownTypes(ontologyModel) else null,
+            knownTypes = knownTypes,
             enumsByName = ontologyModel.enums.associateBy { it.name },
             members = GenerationNames.effectiveMembers(ontologyModel, GenerationNames.superTypes(ontologyModel)),
+            embeddedValidation = embedded,
         )
         val wrappers = sortedMapOf<String, FileSpec>()
 
@@ -89,16 +118,11 @@ public class OntologyWrapperGenerator(
         val members = ctx.members[shape.targetClass].orEmpty()
 
         val fileBuilder = FileSpec.builder(ctx.packageName, wrapperName)
-            .addFileComment("GENERATED FILE - DO NOT EDIT")
-            .addFileComment("Generated from SHACL shape: %L", shape.shapeIri)
+            .addFileComment("GENERATED FILE - DO NOT EDIT\nGenerated from SHACL shape: %L", fileCommentText(shape.shapeIri))
 
-        // Add imports
-        fileBuilder.addImport(runtime, "RdfBacked", "OntoMapper", "KastorGraphOps", "RdfRef", "RdfHandle", "DefaultRdfHandle", "ShaclViolation", "ValidationResult")
-        fileBuilder.addImport(CodegenConstants.RDF_PACKAGE, "Iri", "RdfResource", "MutableRdfGraph", "BlankNode")
         // The member writeToGraph delegates to the runtime extension of the same name, imported under an alias.
         fileBuilder.addAliasedImport(MemberName(CodegenConstants.RUNTIME_PACKAGE, "writeToGraph"), WRITE_TO_GRAPH_ALIAS)
 
-        // Build wrapper class
         val classBuilder = TypeSpec.classBuilder(wrapperName)
             .addModifiers(INTERNAL)
             .addKdoc("%L", kdocText("RDF-backed wrapper for $interfaceName\nGenerated from SHACL shape: ${shape.shapeIri}"))
@@ -106,10 +130,10 @@ public class OntologyWrapperGenerator(
                 FunSpec.constructorBuilder()
                     .addParameter("input", ClassName(runtime, "RdfHandle"))
                     .addModifiers(PRIVATE)
-                    .build()
+                    .build(),
             )
             .addSuperinterface(ClassName(ctx.domainPackage, interfaceName))
-            .addSuperinterface(ClassName(runtime, "RdfBacked"))
+            .addSuperinterface(rdfBackedClass)
 
         val companionBuilder = TypeSpec.companionObjectBuilder()
 
@@ -117,22 +141,23 @@ public class OntologyWrapperGenerator(
         companionBuilder.addProperty(
             PropertySpec.builder("KNOWN", KotlinPoetUtils.setOf(iriClass))
                 .addModifiers(PRIVATE)
-                .initializer("setOf(%L)", members.map { it.path }.distinct().map { CodeBlock.of("Iri(%S)", it) }.joinToCode(", "))
-                .build()
+                .initializer("setOf(%L)", members.map { it.path }.distinct().map { CodeBlock.of("%T(%S)", iriClass, it) }.joinToCode(", "))
+                .build(),
         )
 
-        // RDF handle property
         classBuilder.addProperty(
             PropertySpec.builder("rdf", ClassName(runtime, "RdfHandle"))
                 .addModifiers(OVERRIDE)
                 .delegate(
                     CodeBlock.of(
-                        "lazy(LazyThreadSafetyMode.PUBLICATION) {\n" +
-                        "  if (input is DefaultRdfHandle) input.withKnownPredicates(KNOWN) else input\n" +
-                        "}"
-                    )
+                        "lazy(%T.PUBLICATION) {\n" +
+                            "  if (input is %T) input.withKnownPredicates(KNOWN) else input\n" +
+                            "}",
+                        lazyThreadSafetyMode,
+                        defaultRdfHandleClass,
+                    ),
                 )
-                .build()
+                .build(),
         )
 
         members.forEach { member ->
@@ -148,34 +173,36 @@ public class OntologyWrapperGenerator(
                 classBuilder.addFunction(generateExternalValidation())
             }
             ValidationMode.EMBEDDED -> {
-                classBuilder.addFunction(generateEmbeddedValidation(shape, members.filter { it.primaryForPath }, ctx, companionBuilder))
+                classBuilder.addFunction(
+                    ctx.embeddedValidation!!.generate(shape, members.filter { it.primaryForPath }, companionBuilder),
+                )
             }
         }
 
-        classBuilder.addFunction(generateWriteToGraph())
+        generateWriteToGraphFunctions().forEach { classBuilder.addFunction(it) }
 
-        // Property mappings - sorted by path IRI for deterministic output
         val mappingEntries = members.map { it.typing }.map { property ->
             val jsonLdName = context.propertyMappings.entries
                 .filter { it.value.id.value == property.path }
                 .minByOrNull { it.key }
                 ?.key
                 ?: property.name
-            CodeBlock.of("%S to Iri(%S)", jsonLdName, property.path)
+            CodeBlock.of("%S to %T(%S)", jsonLdName, iriClass, property.path)
         }
         companionBuilder.addProperty(
             PropertySpec.builder("propertyMappings", KotlinPoetUtils.mapOf(String::class.asTypeName(), iriClass))
                 .addKdoc("Mapping metadata: JSON-LD property names → RDF predicate IRIs")
                 .initializer("mapOf(%L)", mappingEntries.joinToCode(", "))
-                .build()
+                .build(),
         )
 
         companionBuilder.addInitializerBlock(
             CodeBlock.builder().addStatement(
-                "OntoMapper.register(%T::class.java) { handle -> %T(handle) }",
+                "%T.register(%T::class.java) { handle -> %T(handle) }",
+                ontoMapperClass,
                 ClassName(ctx.domainPackage, interfaceName),
-                ClassName(ctx.packageName, wrapperName)
-            ).build()
+                ClassName(ctx.packageName, wrapperName),
+            ).build(),
         )
 
         classBuilder.addType(companionBuilder.build())
@@ -190,178 +217,17 @@ public class OntologyWrapperGenerator(
             .returns(ClassName(runtime, "ValidationResult"))
 
         if (validatorRef != null) {
+            require(EXTERNAL_VALIDATOR_FQN.matches(validatorRef)) {
+                "Invalid externalValidatorClass '$validatorRef': must be a fully-qualified class name (e.g. com.example.MyValidator)"
+            }
             val validatorType = ClassName.bestGuess(validatorRef)
-            // One process-wide validator per validator class (SharedValidators), shared by every wrapper type naming it:
-            // validators parse shapes or keep a copy of the data (RDF4J), so one per wrapper class multiplies that cost.
-            // The instance lives until SharedValidators.close / closeAll.
             functionBuilder.addStatement(
-                "return %T.get(%T::class.java) { %T() }.validate(rdf.graph, rdf.node)",
+                "return %T.validate(%T::class.java, rdf.graph, rdf.node) { %T() }",
                 ClassName(runtime, "SharedValidators"), validatorType, validatorType,
             )
         } else {
             functionBuilder.addStatement("return rdf.validate()")
         }
-
-        return functionBuilder.build()
-    }
-
-    private fun generateEmbeddedValidation(
-        shape: ShaclShape,
-        members: List<EffectiveMember>,
-        ctx: Ctx,
-        companion: TypeSpec.Builder,
-    ): FunSpec {
-        val violationClass = ClassName(runtime, "ShaclViolation")
-        val shaclCn = ClassName(CodegenConstants.VOCAB_PACKAGE, "SHACL")
-        val functionBuilder = FunSpec.builder("validate")
-            .returns(ClassName(runtime, "ValidationResult"))
-            .addStatement("val violations = mutableListOf<%T>()", violationClass)
-
-        // The property shape whose constraints are being emitted: supplies sh:severity and sh:message.
-        lateinit var current: ShaclProperty
-
-        fun violation(constraintTerm: String, pathPred: String, message: String, value: CodeBlock?): CodeBlock =
-            CodeBlock.builder()
-                .add("%T(\n", violationClass).indent()
-                .add("focusNode = rdf.node as RdfResource,\n")
-                .add("shapeIri = Iri(%S),\n", shape.shapeIri)
-                .apply {
-                    // `class` has no usable vocabulary member; spell its IRI out.
-                    if (constraintTerm == "class") add("constraintIri = Iri(%S),\n", "http://www.w3.org/ns/shacl#class")
-                    else add("constraintIri = %T.%N,\n", shaclCn, constraintTerm)
-                }
-                .add("path = Iri(%S),\n", pathPred)
-                .apply { if (value != null) add("actualValue = %L,\n", value) }
-                .add("message = %S,\n", current.message ?: message)
-                .apply {
-                    // sh:Violation (and any custom severity IRI) keeps the default ShaclSeverity.Violation.
-                    when (current.severity) {
-                        "http://www.w3.org/ns/shacl#Warning" -> add("severity = %T.Warning,\n", ClassName(runtime, "ShaclSeverity"))
-                        "http://www.w3.org/ns/shacl#Info" -> add("severity = %T.Info,\n", ClassName(runtime, "ShaclSeverity"))
-                    }
-                }
-                .unindent().add(")")
-                .build()
-
-        fun check(condition: CodeBlock, constraintTerm: String, pred: String, message: String, value: CodeBlock?) {
-            functionBuilder.beginControlFlow("if (%L)", condition)
-            functionBuilder.addStatement("violations += %L", violation(constraintTerm, pred, message, value))
-            functionBuilder.endControlFlow()
-        }
-
-        var patternIndex = 0
-        // A deactivated node shape validates nothing; a deactivated property shape contributes no constraints.
-        members.filterNot { shape.deactivated || it.constraints.deactivated }.forEach { member ->
-            val property = member.constraints
-            current = property
-            val pred = property.path
-            val kind = TypeMapper.valueKind(member.typing, ctx.model.context, ctx.knownTypes)
-            val min = property.minCount
-            val max = property.maxCount
-
-            if (min != null || max != null) {
-                // sh:minCount / sh:maxCount count every value node of the path, whatever its term kind; checking the
-                // kind is the job of sh:datatype / sh:nodeKind / sh:class.
-                functionBuilder.beginControlFlow("run")
-                functionBuilder.addStatement("val count = %T.getValues(rdf.graph, rdf.node, Iri(%S)).size", graphOps, pred)
-                min?.let { check(CodeBlock.of("count < %L", it), "minCount", pred, "minCount $it violated for $pred", null) }
-                max?.let { check(CodeBlock.of("count > %L", it), "maxCount", pred, "maxCount $it violated for $pred", null) }
-                functionBuilder.endControlFlow()
-            }
-
-            // Value-type constraints apply to every value of the path, whatever its term type.
-            val values = CodeBlock.of("%T.getValues(rdf.graph, rdf.node, Iri(%S))", graphOps, pred)
-            property.datatype?.takeIf { kind == ValueKind.LITERAL || kind == ValueKind.ENUM }?.let { datatype ->
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                check(
-                    CodeBlock.of("!%T.hasDatatype(value, Iri(%S))", xsdLiterals, datatype),
-                    "datatype", pred, "sh:datatype <$datatype> violated for $pred", CodeBlock.of("value"),
-                )
-                functionBuilder.endControlFlow()
-            }
-            if (property.nodeKindUnsatisfiable) {
-                // The node kinds that apply (own and inherited) have no kind in common: no value satisfies them.
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                functionBuilder.addStatement(
-                    "violations += %L",
-                    violation("nodeKind", pred, "the sh:nodeKind constraints that apply to $pred have no node kind in common", CodeBlock.of("value")),
-                )
-                functionBuilder.endControlFlow()
-            } else {
-                property.nodeKind?.let { nodeKind ->
-                    functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                    check(
-                        CodeBlock.of("!%T.hasNodeKind(value, Iri(%S))", graphOps, nodeKind),
-                        "nodeKind", pred, "sh:nodeKind <$nodeKind> violated for $pred", CodeBlock.of("value"),
-                    )
-                    functionBuilder.endControlFlow()
-                }
-            }
-            property.targetClass?.let { cls ->
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                check(
-                    CodeBlock.of("!%T.isInstanceOf(rdf.graph, value, Iri(%S))", graphOps, cls),
-                    "class", pred, "sh:class <$cls> violated for $pred", CodeBlock.of("value"),
-                )
-                functionBuilder.endControlFlow()
-            }
-
-            val literalKind = kind == ValueKind.LITERAL || (kind == ValueKind.ENUM && property.inValuesTyped?.none { it.isIri } != false)
-
-            // String-based constraints apply to the string of every value node: the lexical form of a literal or the
-            // IRI string of an IRI. A blank node (or triple term) has no string and violates them (SHACL 4.4).
-            if (property.patterns.isNotEmpty() || property.minLength != null || property.maxLength != null) {
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                functionBuilder.addStatement(
-                    "val str: String? = when (value) { is %T -> value.lexical; is %T -> value.value; else -> null }",
-                    literalClass, iriClass,
-                )
-                // Every pattern that applies (own and inherited) must match.
-                property.patterns.forEach { (pat, flags) ->
-                    val constant = "PATTERN_${patternIndex++}"
-                    // Lazy: a pattern the JVM cannot compile only fails validate(), never class initialisation.
-                    companion.addProperty(ShaclPatterns.lazyProperty(pat, flags, constant))
-                    check(CodeBlock.of("str == null || !%N.containsMatchIn(str)", constant), "pattern", pred, "pattern $pat violated for $pred", CodeBlock.of("value"))
-                }
-                property.minLength?.let {
-                    check(CodeBlock.of("str == null || str.codePointCount(0, str.length) < %L", it), "minLength", pred, "minLength $it violated for $pred", CodeBlock.of("value"))
-                }
-                property.maxLength?.let {
-                    check(CodeBlock.of("str == null || str.codePointCount(0, str.length) > %L", it), "maxLength", pred, "maxLength $it violated for $pred", CodeBlock.of("value"))
-                }
-                functionBuilder.endControlFlow()
-            }
-
-            if (literalKind && property.numericBounds.isNotEmpty()) {
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                property.numericBounds.forEach { bound ->
-                    val lexical = bound.value.toPlainString()
-                    val term = bound.kind.shaclName
-                    check(
-                        CodeBlock.of("%T.compareNumeric(value, %S, %T(%S)).let { it == null || it %L 0 }",
-                            xsdLiterals, lexical, ClassName(CodegenConstants.RDF_PACKAGE, "Iri"), bound.datatype, bound.kind.violationOperator),
-                        term, pred, "$term $lexical violated for $pred", CodeBlock.of("value"),
-                    )
-                }
-                functionBuilder.endControlFlow()
-            }
-
-            // sh:in: every value node (of any term kind) must be one of the members, compared as RDF terms: an IRI, a
-            // language-tagged literal (lexical form and language tag) or a literal (lexical form and datatype). Members
-            // of a hand-built model without typed members (literal-valued properties only) are literals of the
-            // property's sh:datatype, or compare by lexical form when there is none.
-            val inMembers = ShaclInCode.members(property.inValuesTyped, property.inValues?.takeIf { literalKind }, iriValued = false)
-            inMembers?.let { members ->
-                functionBuilder.beginControlFlow("%L.forEach { value ->", values)
-                check(
-                    CodeBlock.of("!(%L)", ShaclInCode.isMember("value", members, property.datatype)),
-                    "in", pred, "sh:in violated for $pred", CodeBlock.of("value"),
-                )
-                functionBuilder.endControlFlow()
-            }
-        }
-
-        functionBuilder.addStatement("return if (violations.isEmpty()) ValidationResult.Ok else ValidationResult.Violations(violations)")
 
         return functionBuilder.build()
     }
@@ -377,13 +243,12 @@ public class OntologyWrapperGenerator(
 
         val initializer = valuesInitializer(property, ctx, shapeIri)
 
-        // The wrapper captures the MaterializationPolicy in effect when it is created; properties read later use it.
         propertyBuilder.delegate(
             CodeBlock.builder()
                 .add("%T.lazyWithCurrentPolicy {\n", materializationPolicy).indent()
                 .add(initializer)
                 .unindent().add("\n}")
-                .build()
+                .build(),
         )
 
         return propertyBuilder.build()
@@ -397,21 +262,18 @@ public class OntologyWrapperGenerator(
             ValueKind.ENUM -> {
                 val enum = ctx.enumsByName.getValue(property.enumName!!)
                 val enumType = ClassName(ctx.domainPackage, enum.name)
-                // Values of the wrong term kind (a literal for an IRI enum, an IRI for a literal enum) follow
-                // MaterializationPolicy instead of disappearing.
                 val base = if (enum.memberKind == EnumMemberKind.IRI) {
-                    CodeBlock.of("%T.getIriValues(rdf.graph, rdf.node, Iri(%S), %S).map { %T.from(it) }", graphOps, path, label, enumType)
+                    CodeBlock.of("%T.getIriValues(rdf.graph, rdf.node, %T(%S), %S).map { %T.from(it) }", graphOps, iriClass, path, label, enumType)
                 } else {
-                    CodeBlock.of("%T.getLiteralValues(rdf.graph, rdf.node, Iri(%S), %S).map { %T.from(it.lexical) }", graphOps, path, label, enumType)
+                    CodeBlock.of("%T.getLiteralValues(rdf.graph, rdf.node, %T(%S), %S).map { %T.from(it.lexical) }", graphOps, iriClass, path, label, enumType)
                 }
                 cardinalityWrap(base, property, label)
             }
             ValueKind.IRI -> cardinalityWrap(
                 if (TypeMapper.isResourceReference(property)) {
-                    // sh:BlankNodeOrIRI / sh:BlankNode: RdfResource keeps blank nodes.
-                    CodeBlock.of("%T.getResourceValues(rdf.graph, rdf.node, Iri(%S), %S)", graphOps, path, label)
+                    CodeBlock.of("%T.getResourceValues(rdf.graph, rdf.node, %T(%S), %S)", graphOps, iriClass, path, label)
                 } else {
-                    CodeBlock.of("%T.getIriValues(rdf.graph, rdf.node, Iri(%S), %S).map { it.value }", graphOps, path, label)
+                    CodeBlock.of("%T.getIriValues(rdf.graph, rdf.node, %T(%S), %S).map { it.value }", graphOps, iriClass, path, label)
                 },
                 property, label,
             )
@@ -419,17 +281,16 @@ public class OntologyWrapperGenerator(
                 val target = ClassName(ctx.domainPackage, NamingUtils.domainName(property.targetClass!!, context))
                 cardinalityWrap(
                     CodeBlock.of(
-                        "%T.getObjectValues(rdf.graph, rdf.node, Iri(%S), %S) { child ->\n⇥OntoMapper.materialize(RdfRef(child, rdf.graph), %T::class.java)\n⇤}",
-                        graphOps, path, label, target,
+                        "%T.getObjectValues(rdf.graph, rdf.node, %T(%S), %S) { child ->\n⇥%T.materialize(%T(child, rdf.graph), %T::class.java)\n⇤}",
+                        graphOps, iriClass, path, label, ontoMapperClass, rdfRefClass, target,
                     ),
                     property, label,
                 )
             }
             ValueKind.LITERAL -> {
                 val mapping = TypeMapper.literalMapping(property.datatype)
-                val values = CodeBlock.of("%T.getLiteralValues(rdf.graph, rdf.node, Iri(%S), %S)", graphOps, path, label)
+                val values = CodeBlock.of("%T.getLiteralValues(rdf.graph, rdf.node, %T(%S), %S)", graphOps, iriClass, path, label)
                 val base = if (mapping.isString) CodeBlock.of("%L.map { it.lexical }", values)
-                // Ill-typed values follow MaterializationPolicy (throw by default) instead of disappearing.
                 else CodeBlock.of(
                     "%L.mapNotNull { lit -> %L ?: %T.illTyped(lit, %S, %S) }",
                     values, mapping.decode(CodeBlock.of("lit")), materializationPolicy, label, mapping.expectedDescription(),
@@ -439,10 +300,6 @@ public class OntologyWrapperGenerator(
         }
     }
 
-    /**
-     * Applies the member's cardinality to the list of decoded values. Required members (`sh:minCount >= 1`) without
-     * a value throw `MaterializationException` via `MaterializationPolicy.missingRequired`, for lists and singles.
-     */
     private fun cardinalityWrap(base: CodeBlock, property: ShaclProperty, label: String): CodeBlock =
         when {
             Cardinality.isList(property) && Cardinality.isRequired(property) ->
@@ -453,38 +310,53 @@ public class OntologyWrapperGenerator(
             else -> CodeBlock.of("%L.firstOrNull()", base)
         }
 
-    private fun generateWriteToGraph(): FunSpec {
-        val rdfResource = ClassName(CodegenConstants.RDF_PACKAGE, "RdfResource")
-        return FunSpec.builder("writeToGraph")
+    /**
+     * Emits Kotlin and Java-callable `writeToGraph` overloads. The 1-arg and `subjectIri: String` overloads avoid
+     * Kotlin inline-value-class JVM name mangling on `Iri?` so Java callers can invoke them directly.
+     */
+    private fun generateWriteToGraphFunctions(): List<FunSpec> {
+        val noSubject = FunSpec.builder("writeToGraph")
             .addKdoc(
-                "Writes the CBD (Concise Bounded Description) closure of this instance to the target graph.\n\n" +
-                "CBD includes:\n" +
-                "1. All triples where this resource is the subject (direct properties)\n" +
-                "2. Recursively, for any blank node object, all triples where that blank node is the subject\n\n" +
-                "This method extracts the complete resource description from the backing graph and writes it\n" +
-                "to the target graph, following blank nodes recursively but not following IRIs. Blank nodes are\n" +
-                "written as fresh nodes (one per source node within this call), so they never merge with nodes of\n" +
-                "the target graph and a copy never shares nested nodes with the original.\n\n" +
-                "@param targetGraph The mutable graph to write triples to\n" +
-                "@param subject Optional subject IRI. If not provided, uses rdf.node (a fresh blank node when it is one)\n" +
-                "@return the subject the description was written for\n" +
-                "@throws IllegalArgumentException if subject is required but not available"
+                "Writes the CBD (Concise Bounded Description) closure of this instance to [targetGraph], " +
+                    "using `rdf.node` as subject (Java-callable overload without inline `Iri` mangling).",
             )
-            .addParameter(
-                ParameterSpec.builder("targetGraph", ClassName(CodegenConstants.RDF_PACKAGE, "MutableRdfGraph"))
-                    .build()
+            .addParameter("targetGraph", mutableGraphClass)
+            .returns(rdfResourceClass)
+            .addStatement("val backed: %T = this", rdfBackedClass)
+            .addStatement("return backed.%N(targetGraph, null)", WRITE_TO_GRAPH_ALIAS)
+            .build()
+
+        val withIri = FunSpec.builder("writeToGraph")
+            .addKdoc(
+                "Writes the CBD (Concise Bounded Description) closure of this instance to [targetGraph].\n\n" +
+                    "@param targetGraph The mutable graph to write triples to\n" +
+                    "@param subject Optional subject IRI. If null, uses rdf.node (a fresh blank node when it is one)\n" +
+                    "@return the subject the description was written for\n" +
+                    "@throws IllegalArgumentException if subject is required but not available",
             )
-            .addParameter(
-                ParameterSpec.builder("subject", iriClass.copy(nullable = true))
-                    .defaultValue("null")
-                    .build()
-            )
-            .returns(rdfResource)
-            // Through the RdfBacked type the runtime extension is called (not this member).
-            .addStatement("val backed: %T = this", ClassName(CodegenConstants.RUNTIME_PACKAGE, "RdfBacked"))
+            .addParameter(ParameterSpec.builder("targetGraph", mutableGraphClass).build())
+            .addParameter(ParameterSpec.builder("subject", iriClass.copy(nullable = true)).build())
+            .returns(rdfResourceClass)
+            .addStatement("val backed: %T = this", rdfBackedClass)
             .addStatement("return backed.%N(targetGraph, subject)", WRITE_TO_GRAPH_ALIAS)
             .build()
+
+        val withSubjectIri = FunSpec.builder("writeToGraph")
+            .addKdoc(
+                "Writes the CBD (Concise Bounded Description) closure of this instance to [targetGraph] under " +
+                    "[subjectIri] (Java-callable overload without inline `Iri` mangling).",
+            )
+            .addParameter("targetGraph", mutableGraphClass)
+            .addParameter("subjectIri", String::class)
+            .returns(rdfResourceClass)
+            .addStatement("val backed: %T = this", rdfBackedClass)
+            .addStatement("return backed.%N(targetGraph, %T(subjectIri))", WRITE_TO_GRAPH_ALIAS, iriClass)
+            .build()
+
+        return listOf(noSubject, withIri, withSubjectIri)
     }
 
+    private companion object {
+        val EXTERNAL_VALIDATOR_FQN = Regex("^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)+$")
+    }
 }
-

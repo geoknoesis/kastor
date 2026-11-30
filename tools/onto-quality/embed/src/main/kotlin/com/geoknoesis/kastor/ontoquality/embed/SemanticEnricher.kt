@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -11,6 +12,7 @@ import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -25,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Constructor-supplied models remain caller-owned. [default] creates an owned model;
  * close that enricher with `use` to release its native resources.
  */
-class SemanticEnricher(
+public class SemanticEnricher(
     private val model: EmbeddingModel,
     private val threshold: Double = 0.85,
 ) : AutoCloseable {
@@ -34,14 +36,16 @@ class SemanticEnricher(
     private var limitsPolicy: SimilarityLimitsPolicy = SimilarityLimitsPolicy.scaled()
     private var searchMode: SimilaritySearchMode = SimilaritySearchMode.Exact
     private var labelLanguage: String? = null
+    private var clock: Clock = Clock.systemUTC()
+    private var enrichmentIdProvider: () -> String = { UUID.randomUUID().toString() }
     init { require(threshold.isFinite() && threshold in -1.0..1.0) }
 
     /** Exact search with the same fixed [limits] for every ontology. */
-    constructor(model: EmbeddingModel, threshold: Double, limits: SimilaritySearchLimits) : this(model, threshold) {
+    public constructor(model: EmbeddingModel, threshold: Double, limits: SimilaritySearchLimits) : this(model, threshold) {
         limitsPolicy = SimilarityLimitsPolicy.fixed(limits)
     }
 
-    constructor(
+    public constructor(
         model: EmbeddingModel,
         threshold: Double,
         limitsPolicy: SimilarityLimitsPolicy,
@@ -55,7 +59,7 @@ class SemanticEnricher(
      * As the four-argument constructor, embedding labels in [labelLanguage] (for example `"fr"`) where an entity has
      * one; null uses the ontology's dominant label language (see [LabelExtractor]).
      */
-    constructor(
+    public constructor(
         model: EmbeddingModel,
         threshold: Double,
         limitsPolicy: SimilarityLimitsPolicy,
@@ -64,11 +68,39 @@ class SemanticEnricher(
     ) : this(model, threshold, limitsPolicy, mode) {
         this.labelLanguage = labelLanguage?.let(LabelExtractor::normalizeLanguage)
     }
+
+    /**
+     * Deterministic enrichment constructor allowing callers to inject [clock] and [enrichmentIdProvider]
+     * (for reproducible provenance IRIs and timestamps in CI / snapshot tests).
+     */
+    public constructor(
+        model: EmbeddingModel,
+        threshold: Double,
+        limitsPolicy: SimilarityLimitsPolicy,
+        mode: SimilaritySearchMode,
+        labelLanguage: String?,
+        clock: Clock,
+        enrichmentIdProvider: () -> String = { UUID.randomUUID().toString() },
+    ) : this(model, threshold, limitsPolicy, mode, labelLanguage) {
+        this.clock = clock
+        this.enrichmentIdProvider = enrichmentIdProvider
+    }
+
+    /** Convenience deterministic constructor using default scaled exact limits. */
+    public constructor(
+        model: EmbeddingModel,
+        threshold: Double,
+        clock: Clock,
+        enrichmentIdProvider: () -> String = { UUID.randomUUID().toString() },
+    ) : this(model, threshold) {
+        this.clock = clock
+        this.enrichmentIdProvider = enrichmentIdProvider
+    }
     /**
      * Reads labels from [ontology], embeds them, and returns a NEW [RdfGraph] containing the
      * original triples plus `oqsh:semanticallyCloseTo` triples and enrichment provenance.
      */
-    fun enrich(ontology: RdfGraph): RdfGraph {
+    public fun enrich(ontology: RdfGraph): RdfGraph {
         check(!closed.get()) { "Semantic enricher is closed" }
         val out = JenaBridge.createEmptyModel()
         // Streamed: no list copy of the input graph next to the enriched one.
@@ -80,7 +112,7 @@ class SemanticEnricher(
     /**
      * Like [enrich] but contains only enrichment triples (similarity, drift scores, provenance).
      */
-    fun enrichmentOnly(ontology: RdfGraph): RdfGraph {
+    public fun enrichmentOnly(ontology: RdfGraph): RdfGraph {
         check(!closed.get()) { "Semantic enricher is closed" }
         val labelMap = LabelExtractor.extractLabelTexts(ontology, language = labelLanguage)
         if (labelMap.isEmpty()) {
@@ -128,13 +160,27 @@ class SemanticEnricher(
         if (pairs.isEmpty()) return emptyList()
         val missingLabels = pairs.filter { (iri, _) -> iri !in labelVectors }
         val freshLabels =
-            if (missingLabels.isEmpty()) emptyMap()
-            else missingLabels.map { it.first }.zip(model.embed(missingLabels.map { it.second.first })).toMap()
+            if (missingLabels.isEmpty()) {
+                emptyMap()
+            } else {
+                val freshVectors = model.embed(missingLabels.map { it.second.first })
+                check(freshVectors.size == missingLabels.size) {
+                    "Embedding model returned ${freshVectors.size} vectors for ${missingLabels.size} label inputs"
+                }
+                freshVectors.forEach(::validateUnitVector)
+                missingLabels.map { it.first }.zip(freshVectors).toMap()
+            }
         val labelEmb = pairs.map { (iri, _) -> labelVectors[iri] ?: freshLabels.getValue(iri) }
         val defEmb = model.embed(pairs.map { it.second.second })
+        check(defEmb.size == pairs.size) {
+            "Embedding model returned ${defEmb.size} vectors for ${pairs.size} definition inputs"
+        }
         return pairs.indices.map { i ->
-            val cosine = dotProduct(labelEmb[i], defEmb[i]).coerceIn(-1.0, 1.0)
-            val driftScore = (1.0 - cosine).coerceIn(0.0, 1.0)
+            val labelVec = labelEmb[i]
+            val defVec = defEmb[i]
+            validateUnitVector(defVec, expectedDimension = labelVec.size)
+            val cosine = dotProduct(labelVec, defVec).coerceIn(-1.0, 1.0)
+            val driftScore = (1.0 - cosine).coerceIn(0.0, 2.0)
             val bd = BigDecimal.valueOf(driftScore).setScale(6, RoundingMode.HALF_UP)
             RdfTriple(
                 pairs[i].first,
@@ -155,7 +201,9 @@ class SemanticEnricher(
         similarityTriples: List<RdfTriple>,
     ): RdfGraph {
         val g = JenaBridge.createEmptyModel()
-        val root = Iri("urn:onto-quality:enrichment:${UUID.randomUUID()}")
+        val enrichmentId = enrichmentIdProvider().trim()
+        require(enrichmentId.isNotEmpty()) { "enrichmentIdProvider must return a non-blank id" }
+        val root = Iri("urn:onto-quality:enrichment:$enrichmentId")
         val hash = modelHash
 
         fun stringLit(s: String) = Literal(s, XSD.string)
@@ -170,7 +218,7 @@ class SemanticEnricher(
             RdfTriple(
                 root,
                 EnrichmentVocabulary.timestamp,
-                Literal(Instant.now().toString(), XSD.dateTime),
+                Literal(Instant.now(clock).toString(), XSD.dateTime),
             ),
         )
         g.addTriple(
@@ -197,9 +245,9 @@ class SemanticEnricher(
         if (closed.compareAndSet(false, true)) ownedModel?.close()
     }
 
-    companion object {
+    public companion object {
         /** Creates an enricher that owns its native model. Close the result with `use`. */
-        fun default(): SemanticEnricher {
+        public fun default(): SemanticEnricher {
             val model = OnnxEmbeddingModel.fromMiniLm()
             return try {
                 SemanticEnricher(model).apply { ownedModel = model }
@@ -211,11 +259,19 @@ class SemanticEnricher(
 
         /** [default] under a name Java can call (`default` is a Java keyword). */
         @JvmStatic
-        fun withMiniLm(): SemanticEnricher = default()
+        public fun withMiniLm(): SemanticEnricher = default()
+
+        private fun validateUnitVector(vector: FloatArray, expectedDimension: Int? = null) {
+            require(vector.isNotEmpty() && (expectedDimension == null || vector.size == expectedDimension) && vector.all { it.isFinite() }) {
+                "Embedding dimensions must agree and values must be finite"
+            }
+            val normSq = vector.sumOf { it.toDouble() * it.toDouble() }
+            require(kotlin.math.abs(normSq - 1.0) < 0.001) { "Drift embeddings must be L2 normalized" }
+        }
 
         private fun dotProduct(a: FloatArray, b: FloatArray): Double {
             var s = 0.0
-            for (i in a.indices) s += a[i] * b[i]
+            for (i in a.indices) s += a[i].toDouble() * b[i].toDouble()
             return s
         }
     }

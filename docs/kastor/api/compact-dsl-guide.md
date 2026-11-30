@@ -46,6 +46,7 @@ repo.add {
 With prefix mappings, build predicates from QNames with `qname(...)`:
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.vocab.DCTERMS
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.RDF

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -122,5 +123,54 @@ class CoreJavaApiTest {
         } catch (RdfException e) {
             assertNotNull(e.getErrorCode());
         }
+    }
+
+    @Test
+    void rdfJavaInteropCoversTermsGraphsUpdatesAndTransactions() {
+        RdfResource subject = RdfJava.iri("http://example.org/alice");
+        RdfResource blank = RdfJava.blankNode("b1");
+        Literal name = RdfJava.literal("Alice");
+        Literal age = RdfJava.literal("30", "http://www.w3.org/2001/XMLSchema#integer");
+        Literal label = RdfJava.langLiteral("مرحبا", "ar", Direction.RTL);
+        RdfTriple claim = RdfJava.triple(subject, "http://example.org/age", age);
+        TripleTerm term = RdfJava.tripleTerm(claim);
+
+        assertEquals("http://example.org/alice", RdfJava.iriValue(subject));
+        assertEquals("b1", RdfJava.blankNodeId(blank));
+        assertEquals("http://example.org/age", RdfJava.predicateIri(claim));
+        assertEquals(claim, term.getTriple());
+        assertEquals("ar", ((LangString) label).getLang());
+        assertEquals(Direction.RTL, ((LangString) label).getDirection());
+
+        String graphIri = "http://example.org/g1";
+        try (RdfRepository repository = Rdf.memory()) {
+            RdfJava.transaction(repository, repo -> {
+                RdfJava.addTriple(repo.editDefaultGraph(), subject, "http://example.org/name", name);
+                RdfJava.addTriple(repo.editDefaultGraph(), blank, "http://www.w3.org/1999/02/22-rdf-syntax-ns#reifies", term);
+                RdfJava.createGraph(repo, graphIri);
+                RdfJava.addTriple(RdfJava.editGraph(repo, graphIri), "http://example.org/bob", "http://example.org/label", label);
+            });
+
+            assertTrue(RdfJava.hasGraph(repository, graphIri));
+            assertEquals(Collections.singletonList(graphIri), RdfJava.listGraphIris(repository));
+            assertEquals(1, RdfJava.find(repository.getDefaultGraph(), subject, "http://example.org/name", null).size());
+            assertEquals(1, RdfJava.find(RdfJava.getGraph(repository, graphIri), null, "http://example.org/label", label).size());
+
+            RdfJava.readTransaction(repository, repo -> {
+                assertTrue(repo.ask(RdfJava.askQuery("ASK { <http://example.org/alice> <http://example.org/name> \"Alice\" }")));
+                assertEquals(1, repo.select(RdfJava.selectQuery("SELECT ?o WHERE { <http://example.org/alice> <http://example.org/name> ?o }")).count());
+                assertTrue(repo.construct(RdfJava.constructQuery("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }")).iterator().hasNext());
+                assertTrue(repo.describe(RdfJava.describeQuery("DESCRIBE <http://example.org/alice>")).iterator().hasNext());
+            });
+
+            RdfJava.update(repository, "INSERT DATA { <http://example.org/alice> <http://example.org/age> 30 }");
+            assertEquals(1, RdfJava.find(repository.getDefaultGraph(), subject, "http://example.org/age", age).size());
+
+            assertTrue(RdfJava.removeGraph(repository, graphIri));
+            assertFalse(RdfJava.hasGraph(repository, graphIri));
+        }
+
+        String skolem = "urn:kastor:skolem:0123456789abcdef0123456789abcdef:b_1";
+        assertEquals("b_1", RdfJava.blankNodeIdOfSkolemGraph(skolem));
     }
 }

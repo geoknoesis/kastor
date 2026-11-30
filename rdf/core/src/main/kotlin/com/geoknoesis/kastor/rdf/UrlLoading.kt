@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import java.io.FilterInputStream
@@ -10,9 +11,9 @@ internal class RdfUrlBody(
     val connection: java.net.URLConnection,
     val stream: InputStream,
     private val limits: List<LimitedStream>,
+    /** IRI that relative references in the body resolve against: the final logical URL, after redirects. */
+    val baseIri: String = connection.url.toString(),
 ) {
-    /** IRI that relative references in the body resolve against: the final URL, after redirects. */
-    val baseIri: String get() = connection.url.toString()
 
     /**
      * Runs [block] on the body and closes it. Parsers may report a tripped limit only in their own message (Jena
@@ -54,15 +55,33 @@ internal class UrlLoadRuntime(
     /** The helper threads of the loads that use this runtime. */
     val helpers: UrlLoadHelperPool = UrlLoadHelpers.shared,
     /** Creates the connection for a URL; the load configures and connects it. */
-    val open: (java.net.URI) -> java.net.URLConnection = { it.toURL().openConnection() },
+    val open: (java.net.URI) -> java.net.URLConnection = DEFAULT_OPEN,
     /** Told once about every connection of a load when it is released (disconnected, or its stream closed). */
     val onRelease: (java.net.URLConnection) -> Unit = {},
     /** The clock the overall deadline is measured with. */
     val nanoTime: () -> Long = System::nanoTime,
 ) {
+    internal val usesDefaultOpener: Boolean get() = open === DEFAULT_OPEN
+
     companion object {
+        internal val DEFAULT_OPEN: (java.net.URI) -> java.net.URLConnection = { it.toURL().openConnection() }
         val DEFAULT: UrlLoadRuntime by lazy { UrlLoadRuntime() }
     }
+}
+
+/**
+ * Opens [url] under [options] (scheme allowlist, address policy, size cap, timeouts, and redirects) and passes the
+ * bounded body stream and final base IRI to [reader]. Shared with provider bridges such as `JenaBridge.fromUrl`.
+ */
+@InternalKastorApi
+public fun <T> readRdfUrl(
+    url: String,
+    format: RdfFormat?,
+    options: UrlLoadOptions = UrlLoadOptions.DEFAULT,
+    reader: (InputStream, baseIri: String) -> T,
+): T {
+    val body = openRdfUrlStream(url, format, options)
+    return body.read { stream -> reader(stream, body.baseIri) }
 }
 
 /**
@@ -98,23 +117,12 @@ internal fun openRdfUrlStream(
     fun remainingMillis(): Long = if (total <= 0) 0 else (total - elapsedMillis()).coerceAtLeast(1)
     var redirects = 0
     while (true) {
-        val addressPolicy = options.addressPolicy
-        if (addressPolicy !== UrlAddressPolicy.ALLOW_ALL) {
-            val target = uri
-            // The policy may look host names up, so it runs within the deadline like the request itself.
-            if (!withinDeadline(runtime, started, total, onAbandon = {}) { addressPolicy.allows(target) }.getOrThrow()) {
-                throw RdfAddressRefusedException(
-                    target.toString(),
-                    (if (redirects == 0) "Loading RDF from $target" else "The redirect to $target (from $url)") +
-                        " was refused by the address policy $addressPolicy",
-                )
-            }
-        }
+        val pinnedAddress = checkAddressPolicy(uri, url, redirects, options.addressPolicy, runtime, started, total)
         // When both socket timeouts of this hop are the time left, a socket timeout is the deadline expiring.
         val hopRemaining = remainingMillis()
         val timeoutsAreDeadline = total > 0 &&
             listOf(options.connectTimeoutMillis, options.readTimeoutMillis).all { it == 0 || it >= hopRemaining }
-        val connection = runtime.open(uri).apply {
+        val connection = openConnection(uri, runtime, pinnedAddress).apply {
             connectTimeout = cappedTimeout(options.connectTimeoutMillis, remainingMillis())
             readTimeout = cappedTimeout(options.readTimeoutMillis, remainingMillis())
             setRequestProperty("Accept", format?.let { "${it.mediaType()}, */*;q=0.1" } ?: "*/*")
@@ -200,9 +208,9 @@ internal fun openRdfUrlStream(
                     runCatching { deadline.close() }
                     throw e
                 }
-                return RdfUrlBody(connection, deadline, listOf(deadline, bounded))
+                return RdfUrlBody(connection, deadline, listOf(deadline, bounded), baseIri = uri.toString())
             }
-            return RdfUrlBody(connection, ReleasingInputStream(bounded, releaseConnection), listOf(bounded))
+            return RdfUrlBody(connection, ReleasingInputStream(bounded, releaseConnection), listOf(bounded), baseIri = uri.toString())
         } catch (e: Throwable) {
             if (!releasedElsewhere) releaseConnection()
             // An interrupt is reported as what it is, also when it arrives after the deadline.
@@ -214,6 +222,45 @@ internal fun openRdfUrlStream(
             throw e
         }
     }
+}
+
+/** Validates [target] against [addressPolicy] within the load deadline, returning a pinned IP when resolved. */
+private fun checkAddressPolicy(
+    target: java.net.URI,
+    originalUrl: String,
+    redirects: Int,
+    addressPolicy: UrlAddressPolicy,
+    runtime: UrlLoadRuntime,
+    started: Long,
+    total: Long,
+): java.net.InetAddress? {
+    if (addressPolicy === UrlAddressPolicy.ALLOW_ALL) return null
+    val publicPolicy = UrlAddressPolicy.asPublicAddressesPolicy(addressPolicy)
+    val (allowed, pinned) = if (publicPolicy != null) {
+        val resolved = withinDeadline(runtime, started, total, onAbandon = {}) { publicPolicy.resolveAllowed(target) }.getOrThrow()
+        (resolved != null) to resolved?.firstOrNull()
+    } else {
+        withinDeadline(runtime, started, total, onAbandon = {}) { addressPolicy.allows(target) }.getOrThrow() to null
+    }
+    if (!allowed) {
+        throw RdfAddressRefusedException(
+            target.toString(),
+            (if (redirects == 0) "Loading RDF from $target" else "The redirect to $target (from $originalUrl)") +
+                " was refused by the address policy $addressPolicy",
+        )
+    }
+    return pinned
+}
+
+/** Opens a connection for [uri], pinning [pinnedAddress] on HTTPS connections when validated by [UrlAddressPolicy.PUBLIC_ADDRESSES]. */
+private fun openConnection(
+    uri: java.net.URI,
+    runtime: UrlLoadRuntime,
+    pinnedAddress: java.net.InetAddress?,
+): java.net.URLConnection {
+    if (pinnedAddress == null) return runtime.open(uri)
+    if (runtime.usesDefaultOpener) return UrlLoadPinning.openPinned(uri, pinnedAddress)
+    return runtime.open(uri).also { UrlLoadPinning.pinIfHttps(it, uri.host, pinnedAddress) }
 }
 
 /** Parses [url] and checks that it is absolute with an allowed scheme. */

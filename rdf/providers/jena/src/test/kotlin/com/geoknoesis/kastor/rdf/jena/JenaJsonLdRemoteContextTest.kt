@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.*
@@ -64,9 +65,9 @@ class JenaJsonLdRemoteContextTest {
         val options = UrlLoadOptions(addressPolicy = UrlAddressPolicy { asked.add(it.toString()); true })
         val doc = "http://127.0.0.1:${server.address.port}/doc.jsonld"
         assertRefused { Rdf.parseFromUrl(doc, RdfFormat.JSON_LD, options) }
-        assertRefused { JenaBridge.fromUrl(doc, "JSON-LD") }
+        assertRefused { JenaBridge.fromUrl(doc, "JSON-LD", options) }
         assertEquals(listOf("/doc.jsonld", "/doc.jsonld"), requests.toList())
-        assertEquals(listOf(doc), asked.toList())
+        assertEquals(listOf(doc, doc), asked.toList())
     }
 
     @Test

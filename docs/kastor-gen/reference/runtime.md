@@ -44,8 +44,8 @@ import com.geoknoesis.kastor.gen.runtime.*
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfTerm
 
-val node: RdfTerm = /* subject IRI or blank node */
-val graph: RdfGraph = /* graph containing that subject's triples */
+// Inputs: node is an existing IRI or blank node; graph is its backing graph.
+
 val person: Person = graph.materialize(node)
 val rdfHandle = person.asRdf()  // Extension on RdfBacked
 ```
@@ -458,7 +458,7 @@ This method extracts the complete resource description from the backing graph an
 import com.geoknoesis.kastor.gen.runtime.writeToGraph
 import com.geoknoesis.kastor.rdf.Rdf
 
-val person: Person = // ... your instance
+// Input: person is an existing Person supplied by the application (your instance).
 val targetGraph = Rdf.graph()
 
 // Write CBD closure (uses rdf.node as subject)
@@ -794,7 +794,7 @@ val name2 = person.name.firstOrNull()  // Uses cached result
 // _:b1 foaf:knows _:b2
 // _:b2 foaf:name "Charlie"
 
-val person: Person = // ... alice instance
+// Input: person is an existing Person supplied by the application (alice instance).
 
 val targetGraph = Rdf.graph()
 person.writeToGraph(targetGraph)

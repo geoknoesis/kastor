@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import java.io.InputStream
@@ -78,7 +79,8 @@ internal class UrlLoadHelperPool(
 
     /** Tasks that were handed to a thread and count as busy: not finished, and not given up on. */
     private val busyCount = java.util.concurrent.atomic.AtomicInteger()
-    private val idleLock = Object()
+    private val idleLock = java.util.concurrent.locks.ReentrantLock()
+    private val idleCondition = idleLock.newCondition()
 
     /** Helpers given up on whose work is still running; guarded by [resizeLock]. */
     private var hung = 0
@@ -175,7 +177,14 @@ internal class UrlLoadHelperPool(
     }
 
     private fun uncount() {
-        if (busyCount.decrementAndGet() <= 0) synchronized(idleLock) { idleLock.notifyAll() }
+        if (busyCount.decrementAndGet() <= 0) {
+            idleLock.lock()
+            try {
+                idleCondition.signalAll()
+            } finally {
+                idleLock.unlock()
+            }
+        }
     }
 
     /** Gives up on the helpers whose abandoned work has outlived the grace period; true if there was one. */
@@ -253,13 +262,16 @@ internal class UrlLoadHelperPool(
     /** Waits up to [millis] until no helper counts as busy; true if that happened. */
     fun awaitIdle(millis: Long): Boolean {
         val end = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(millis)
-        synchronized(idleLock) {
+        idleLock.lock()
+        try {
             while (busyCount.get() > 0) {
                 val left = end - System.nanoTime()
                 if (left <= 0) return false
-                TimeUnit.NANOSECONDS.timedWait(idleLock, left)
+                idleCondition.awaitNanos(left)
             }
             return true
+        } finally {
+            idleLock.unlock()
         }
     }
 

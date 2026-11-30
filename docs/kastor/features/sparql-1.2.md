@@ -194,7 +194,8 @@ println("Built-in functions: ${functions.map { it.name }}")
 The W3C SPARQL Service Description vocabulary has no terms for most SPARQL 1.2 capability flags, and Kastor does not invent terms in the W3C-owned `http://www.w3.org/ns/sparql#` namespace. The terms that service descriptions use are in `KastorSparqlVocabulary` (module `rdf-sparql-lang`, namespace `https://kastor.geoknoesis.com/ns/sparql#`, prefix `ksparql`):
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.KastorSparqlVocabulary
+import com.geoknoesis.kastor.rdf.add
+import com.geoknoesis.kastor.rdf.sparql.lang.KastorSparqlVocabulary
 
 val service = KastorSparqlVocabulary.Sparql12Service                // ksparql:Sparql12Service
 val supportsRdfStar = KastorSparqlVocabulary.supportsRdfStar        // ksparql:supportsRdfStar
@@ -247,7 +248,7 @@ val query = """
 SPARQL 1.2 services can describe their capabilities. The bundled providers do not generate descriptions themselves (`generateServiceDescription` returns `null`), so build one from a provider's capabilities:
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.SparqlServiceDescriptionGenerator
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlServiceDescriptionGenerator
 
 val serviceDescription = SparqlServiceDescriptionGenerator("http://example.org/sparql", provider.getCapabilities())
     .generateServiceDescription()

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.*
@@ -184,6 +185,74 @@ class MaterializationTest {
         assertThrows(IllegalStateException::class.java) {
             regularObject.asRdf()
         }
+    }
+
+    interface ValidatedParent {
+        val lazyChild: ValidatedChild?
+        val eagerChild: ValidatedChild?
+    }
+
+    interface ValidatedChild {
+        val label: String?
+    }
+
+    @Test
+    fun `materializeValidated propagates validationContext to both lazy and eager nested reads`() {
+        val validatedFocuses = mutableListOf<RdfTerm>()
+        val validator = object : ValidationContext {
+            override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult {
+                validatedFocuses += focus
+                return ValidationResult.Ok
+            }
+        }
+        OntoMapper.register(ValidatedChild::class.java, replace = true) { handle ->
+            object : ValidatedChild, RdfBacked {
+                override val rdf: RdfHandle = handle
+                override val label: String? by MaterializationPolicy.lazyWithCurrentPolicy {
+                    KastorGraphOps.getLiteralValues(rdf.graph, rdf.node, FOAF.name).firstOrNull()?.lexical
+                }
+            }
+        }
+        OntoMapper.register(ValidatedParent::class.java, replace = true) { handle ->
+            val eager = KastorGraphOps.getObjectValues(handle.graph, handle.node, FOAF.knows) { child ->
+                OntoMapper.materialize(RdfRef(child, handle.graph), ValidatedChild::class.java)
+            }.firstOrNull()
+            object : ValidatedParent, RdfBacked {
+                override val rdf: RdfHandle = handle
+                override val eagerChild: ValidatedChild? = eager
+                override val lazyChild: ValidatedChild? by MaterializationPolicy.lazyWithCurrentPolicy {
+                    KastorGraphOps.getObjectValues(rdf.graph, rdf.node, FOAF.knows) { child ->
+                        OntoMapper.materialize(RdfRef(child, rdf.graph), ValidatedChild::class.java)
+                    }.firstOrNull()
+                }
+            }
+        }
+
+        val repo = Rdf.memory()
+        val parentIri = Iri("http://example.org/parent")
+        val childIri = Iri("http://example.org/child")
+        repo.add {
+            parentIri - FOAF.knows - childIri
+            childIri - FOAF.name - "Junior"
+        }
+
+        val parent = repo.defaultGraph.materializeValidated<ValidatedParent>(parentIri, validator)
+        assertTrue(parent.asRdf().isValidationConfigured)
+
+        // Eager nested read inherited validationContext during materializeValidated
+        assertNotNull(parent.eagerChild)
+        val eagerChild = parent.eagerChild!!
+        assertTrue(eagerChild.asRdf().isValidationConfigured)
+        assertEquals(ValidationResult.Ok, eagerChild.asRdf().validate())
+
+        // Lazy nested read evaluated AFTER materializeValidated returned also inherits validationContext
+        assertNotNull(parent.lazyChild)
+        val lazyChild = parent.lazyChild!!
+        assertTrue(lazyChild.asRdf().isValidationConfigured)
+        assertEquals("Junior", lazyChild.label)
+        assertEquals(ValidationResult.Ok, lazyChild.asRdf().validate())
+
+        assertEquals(listOf(parentIri, childIri, childIri), validatedFocuses)
     }
 }
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.provider
 
 import com.geoknoesis.kastor.rdf.*
@@ -20,29 +21,29 @@ import kotlin.concurrent.write
  * resolves, but it is never selected by the `Rdf.memory()` / `Rdf.persistent()`
  * factory methods.
  */
-class MemoryRepositoryProvider : RdfProvider {
+public class MemoryRepositoryProvider : RdfProvider {
 
-    override val id: String = "memory"
+    public override val id: String = "memory"
 
-    override val name: String = "Memory Repository"
+    public override val name: String = "Memory Repository"
 
-    override val version: String = "1.0.0"
+    public override val version: String = "1.0.0"
 
     /** Graph-only (no parsing, serialization or SPARQL): try every other provider first. */
-    override val priority: Int = -100
+    public override val priority: Int = -100
 
-    override fun variants(): List<RdfVariant> {
+    public override fun variants(): List<RdfVariant> {
         return listOf(RdfVariant("memory", "In-memory store"))
     }
 
-    override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
+    public override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
         if (variantId != "memory") {
             throw IllegalArgumentException("Unsupported memory variant: $variantId")
         }
         return MemoryRepository(config)
     }
 
-    override fun getCapabilities(variantId: String?): ProviderCapabilities {
+    public override fun getCapabilities(variantId: String?): ProviderCapabilities {
         // Graph-only provider with serializable, undo-log backed transactions. Terms are stored as
         // given, so RDF 1.2 triple terms (object position) round-trip.
         return ProviderCapabilities(
@@ -84,13 +85,14 @@ class MemoryRepositoryProvider : RdfProvider {
  * **Resource Management:**
  * - Always use [use] or call [close] explicitly
  */
-class MemoryRepository(private val config: RdfConfig) : RdfRepository {
+public class MemoryRepository(private val config: RdfConfig) : RdfRepository {
     private val lock = ReentrantReadWriteLock()
     private val graphs = linkedMapOf<Iri, MemoryGraph>()
     /** Graphs created explicitly with [createGraph]; listed even while empty. Guarded by [lock]. */
     private val createdGraphs = HashSet<Iri>()
     @Volatile private var closed = false
     private val transactionMode = ThreadLocal<Boolean?>()
+    private val readOnlyDepth = ThreadLocal<Int>()
     /** Undo actions of the active write transaction; only touched while holding the write lock. */
     private var undoLog: MutableList<() -> Unit>? = null
     /**
@@ -120,7 +122,9 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
     // the lock, since close() may have run while this operation waited to acquire it.
     private fun checkAccess(write: Boolean) {
         check(!closed) { "Repository is closed" }
-        check(!write || transactionMode.get() != false) { "Cannot write inside a read transaction" }
+        check(!write || (transactionMode.get() != false && (readOnlyDepth.get() ?: 0) == 0)) {
+            "Cannot write inside a read transaction"
+        }
     }
 
     internal fun recordUndo(undo: () -> Unit) {
@@ -169,12 +173,12 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
 
     private val default = newGraph(null)
 
-    override val defaultGraph: RdfGraph get() { checkAccess(false); return default }
-    override fun getGraph(name: Iri): RdfGraph { checkAccess(false); return NamedGraphView(name) }
+    public override val defaultGraph: RdfGraph get() { checkAccess(false); return default }
+    public override fun getGraph(name: Iri): RdfGraph { checkAccess(false); return NamedGraphView(name) }
     private fun existsUnlocked(name: Iri): Boolean = name in createdGraphs || (graphs[name]?.size() ?: 0) > 0
-    override fun hasGraph(name: Iri): Boolean = lock.read { checkAccess(false); existsUnlocked(name) }
-    override fun listGraphs(): List<Iri> = lock.read { checkAccess(false); graphs.keys.filter(::existsUnlocked) }
-    override fun createGraph(name: Iri): RdfGraph {
+    public override fun hasGraph(name: Iri): Boolean = lock.read { checkAccess(false); existsUnlocked(name) }
+    public override fun listGraphs(): List<Iri> = lock.read { checkAccess(false); graphs.keys.filter(::existsUnlocked) }
+    public override fun createGraph(name: Iri): RdfGraph {
         checkAccess(true)
         lock.write {
             checkAccess(true)
@@ -186,7 +190,7 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
         }
         return NamedGraphView(name)
     }
-    override fun removeGraph(name: Iri): Boolean {
+    public override fun removeGraph(name: Iri): Boolean {
         checkAccess(true)
         return lock.write {
             checkAccess(true)
@@ -204,15 +208,15 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
             changed || wasCreated
         }
     }
-    override fun editDefaultGraph(): MutableRdfGraph { checkAccess(false); return default }
-    override fun editGraph(name: Iri): MutableRdfGraph { checkAccess(false); return NamedGraphView(name) }
-    override fun select(query: SparqlSelect): SparqlQueryResult = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
-    override fun ask(query: SparqlAsk): Boolean = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
-    override fun construct(query: SparqlConstruct): Sequence<RdfTriple> = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
-    override fun describe(query: SparqlDescribe): Sequence<RdfTriple> = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
-    override fun update(query: UpdateQuery): Unit = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
+    public override fun editDefaultGraph(): MutableRdfGraph { checkAccess(false); return default }
+    public override fun editGraph(name: Iri): MutableRdfGraph { checkAccess(false); return NamedGraphView(name) }
+    public override fun select(query: SparqlSelect): SparqlQueryResult = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
+    public override fun ask(query: SparqlAsk): Boolean = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
+    public override fun construct(query: SparqlConstruct): Sequence<RdfTriple> = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
+    public override fun describe(query: SparqlDescribe): Sequence<RdfTriple> = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
+    public override fun update(query: UpdateQuery): Unit = throw UnsupportedOperationException("Memory provider has no SPARQL engine")
 
-    override fun transaction(operations: RdfRepository.() -> Unit) {
+    public override fun transaction(operations: RdfRepository.() -> Unit): Unit {
         checkAccess(true)
         if (transactionMode.get() != null) { operations(this); return } // nested: join the outer transaction
         lock.write {
@@ -251,17 +255,32 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
         }
     }
 
-    override fun readTransaction(operations: RdfRepository.() -> Unit) {
+    public override fun readTransaction(operations: RdfRepository.() -> Unit): Unit {
         checkAccess(false)
-        if (transactionMode.get() != null) { operations(this); return }
+        val prevDepth = readOnlyDepth.get() ?: 0
+        if (transactionMode.get() != null) {
+            readOnlyDepth.set(prevDepth + 1)
+            try {
+                operations(this)
+            } finally {
+                if (prevDepth == 0) readOnlyDepth.remove() else readOnlyDepth.set(prevDepth)
+            }
+            return
+        }
         lock.read {
             checkAccess(false)
             transactionMode.set(false)
-            try { operations(this) } finally { transactionMode.remove() }
+            readOnlyDepth.set(prevDepth + 1)
+            try {
+                operations(this)
+            } finally {
+                if (prevDepth == 0) readOnlyDepth.remove() else readOnlyDepth.set(prevDepth)
+                transactionMode.remove()
+            }
         }
     }
 
-    override fun clear(): Boolean {
+    public override fun clear(): Boolean {
         checkAccess(true)
         return lock.write {
             checkAccess(true)
@@ -278,9 +297,9 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
         }
     }
 
-    override fun isClosed(): Boolean = closed
+    public override fun isClosed(): Boolean = closed
 
-    override fun close() {
+    public override fun close(): Unit {
         check(transactionMode.get() == null) { "Cannot close inside a transaction" }
         lock.write {
             if (!closed) {
@@ -289,7 +308,7 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
         }
     }
 
-    override fun getCapabilities(): ProviderCapabilities = MemoryRepositoryProvider().getCapabilities("memory")
+    public override fun getCapabilities(): ProviderCapabilities = MemoryRepositoryProvider().getCapabilities("memory")
 
     /**
      * Live view of a named graph; resolves the backing graph on every call. Its [modificationStamp] is the stamp the
@@ -360,7 +379,7 @@ class MemoryRepository(private val config: RdfConfig) : RdfRepository {
  * Reads return snapshots ([getTriples] / [getTriplesSequence] copy the current triples), so they are
  * safe to iterate while the graph is modified.
  */
-class MemoryGraph internal constructor(
+public class MemoryGraph internal constructor(
     initialTriples: Collection<RdfTriple>,
     private val lock: ReentrantReadWriteLock,
     private val access: (Boolean) -> Unit,
@@ -370,8 +389,8 @@ class MemoryGraph internal constructor(
     /** The stamp the owning repository keeps for this graph, as the calling thread sees it; `null` as [onChange]. */
     private val repositoryStamp: (() -> Long)? = null,
 ) : AtomicMutableRdfGraph, VersionedRdfGraph, SourceTrackedGraph {
-    constructor() : this(emptyList())
-    constructor(initialTriples: Collection<RdfTriple>) : this(initialTriples, ReentrantReadWriteLock(), {}, null)
+    public constructor() : this(emptyList())
+    public constructor(initialTriples: Collection<RdfTriple>) : this(initialTriples, ReentrantReadWriteLock(), {}, null)
 
     private val triples = linkedSetOf<RdfTriple>()
     private val subjects = mutableMapOf<RdfResource, MutableSet<RdfTriple>>()
@@ -380,13 +399,13 @@ class MemoryGraph internal constructor(
     internal var atomicTransaction: ((() -> Unit) -> Unit)? = null
     internal var ownerRepository: MemoryRepository? = null
     internal var ownerGraphName: Iri? = null
-    override val sourceRepository: RdfRepository? get() = ownerRepository
-    override val sourceGraphName: Iri? get() = ownerGraphName
+    public override val sourceRepository: RdfRepository? get() = ownerRepository
+    public override val sourceGraphName: Iri? get() = ownerGraphName
     private var atomicUndo: MutableList<() -> Unit>? = null
     @Volatile private var atomicThread: Thread? = null
     private var atomicStamp = 0L
 
-    override fun mutateAtomically(operations: MutableRdfGraph.() -> Unit) {
+    public override fun mutateAtomically(operations: MutableRdfGraph.() -> Unit): Unit {
         atomicTransaction?.let { transaction -> transaction { operations(this) }; return }
         access(true)
         lock.write {
@@ -426,7 +445,7 @@ class MemoryGraph internal constructor(
      * other thread the last committed stamp. It fails with [IllegalStateException] once the owning repository is
      * closed, like a read of the content (a stand-alone graph has no repository and never fails).
      */
-    override val modificationStamp: Long get() {
+    public override val modificationStamp: Long get() {
         val ofRepository = repositoryStamp ?: return if (atomicThread === Thread.currentThread()) atomicStamp else stamp
         return ofRepository()
     }
@@ -462,10 +481,10 @@ class MemoryGraph internal constructor(
         return true
     }
 
-    override fun addTriple(triple: RdfTriple) { access(true); lock.write { access(true); addUnlocked(triple) } }
-    override fun addTriples(triples: Collection<RdfTriple>) { access(true); lock.write { access(true); triples.forEach(::addUnlocked) } }
-    override fun removeTriple(triple: RdfTriple): Boolean { access(true); return lock.write { access(true); removeUnlocked(triple) } }
-    override fun removeTriples(triples: Collection<RdfTriple>): Boolean {
+    public override fun addTriple(triple: RdfTriple): Unit { access(true); lock.write { access(true); addUnlocked(triple) } }
+    public override fun addTriples(triples: Collection<RdfTriple>): Unit { access(true); lock.write { access(true); triples.forEach(::addUnlocked) } }
+    public override fun removeTriple(triple: RdfTriple): Boolean { access(true); return lock.write { access(true); removeUnlocked(triple) } }
+    public override fun removeTriples(triples: Collection<RdfTriple>): Boolean {
         access(true)
         return lock.write {
             access(true)
@@ -474,10 +493,10 @@ class MemoryGraph internal constructor(
             changed
         }
     }
-    override fun hasTriple(triple: RdfTriple): Boolean { access(false); return lock.read { access(false); triple in triples } }
-    override fun getTriples(): List<RdfTriple> { access(false); return lock.read { access(false); ArrayList(triples) } }
-    override fun getTriplesSequence(): Sequence<RdfTriple> = getTriples().asSequence()
-    override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> {
+    public override fun hasTriple(triple: RdfTriple): Boolean { access(false); return lock.read { access(false); triple in triples } }
+    public override fun getTriples(): List<RdfTriple> { access(false); return lock.read { access(false); ArrayList(triples) } }
+    public override fun getTriplesSequence(): Sequence<RdfTriple> = getTriples().asSequence()
+    public override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> {
         access(false)
         return lock.read {
             access(false)
@@ -486,8 +505,8 @@ class MemoryGraph internal constructor(
             candidates.filter { (subject == null || it.subject == subject) && (predicate == null || it.predicate == predicate) && (obj == null || it.obj == obj) }
         }
     }
-    override fun size(): Int { access(false); return lock.read { access(false); triples.size } }
-    override fun clear(): Boolean {
+    public override fun size(): Int { access(false); return lock.read { access(false); triples.size } }
+    public override fun clear(): Boolean {
         access(true)
         return lock.write {
             access(true)
@@ -506,15 +525,15 @@ class MemoryGraph internal constructor(
  * Simple empty SPARQL query result implementation.
  * Implemented as a singleton object for efficiency.
  */
-object EmptySparqlQueryResult : SparqlQueryResult {
+public object EmptySparqlQueryResult : SparqlQueryResult {
 
-    override fun iterator(): Iterator<BindingSet> = emptyList<BindingSet>().iterator()
+    public override fun iterator(): Iterator<BindingSet> = emptyList<BindingSet>().iterator()
 
-    override fun count(): Int = 0
+    public override fun count(): Int = 0
 
-    override fun first(): BindingSet? = null
+    public override fun first(): BindingSet? = null
 
-    override fun toList(): List<BindingSet> = emptyList()
+    public override fun toList(): List<BindingSet> = emptyList()
 
-    override fun asSequence(): Sequence<BindingSet> = emptySequence()
+    public override fun asSequence(): Sequence<BindingSet> = emptySequence()
 }

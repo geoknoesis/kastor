@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -31,7 +32,7 @@ package com.geoknoesis.kastor.rdf
  * @param onError Error handler that receives the exception and returns a fallback result
  * @return SparqlQueryResult if successful, null if an error occurred
  */
-inline fun RdfRepository.selectOrNull(
+public inline fun RdfRepository.selectOrNull(
     query: SparqlSelect,
     onError: (RdfQueryException) -> SparqlQueryResult? = { null }
 ): SparqlQueryResult? = try {
@@ -58,7 +59,7 @@ inline fun RdfRepository.selectOrNull(
  * @param transform Transformation function to apply to the query result
  * @return Result containing the transformed value or the exception
  */
-inline fun <T> RdfRepository.selectResult(
+public inline fun <T> RdfRepository.selectResult(
     query: SparqlSelect,
     transform: (SparqlQueryResult) -> T
 ): Result<T> = runCatching {
@@ -87,7 +88,7 @@ inline fun <T> RdfRepository.selectResult(
  * @param other The other RDF term to compare
  * @return true if the terms are equivalent, false otherwise
  */
-infix fun RdfTerm.equivalentTo(other: RdfTerm): Boolean = when {
+public infix fun RdfTerm.equivalentTo(other: RdfTerm): Boolean = when {
     this is Iri && other is Iri -> value == other.value
     this is Literal && other is Literal -> this == other
     this is BlankNode && other is BlankNode -> id == other.id
@@ -115,7 +116,7 @@ infix fun RdfTerm.equivalentTo(other: RdfTerm): Boolean = when {
  * 
  * @return A formatted string representation of the graph
  */
-fun RdfGraph.debug(): String = buildString {
+public fun RdfGraph.debug(): String = buildString {
     appendLine("Graph contains ${size()} triples:")
     getTriples().forEach { triple ->
         appendLine("  ${triple.subject} ${triple.predicate} ${triple.obj}")
@@ -138,7 +139,7 @@ fun RdfGraph.debug(): String = buildString {
  * 
  * @return A pretty-printed string representation of all triples
  */
-fun RdfGraph.prettyPrint(): String = 
+public fun RdfGraph.prettyPrint(): String = 
     getTriples().joinToString("\n") { "${it.subject} ${it.predicate} ${it.obj}" }
 
 // === VALIDATION UTILITIES ===
@@ -155,7 +156,7 @@ fun RdfGraph.prettyPrint(): String =
  * @return List of validated Iri instances
  * @throws IllegalArgumentException if any IRI string is invalid
  */
-fun List<String>.validateIris(): List<Iri> = map { it.toIri() }
+public fun List<String>.validateIris(): List<Iri> = map { it.toIri() }
 
 /**
  * Gets all triples from a specific graph or the default graph as a lazy sequence.
@@ -176,7 +177,7 @@ fun List<String>.validateIris(): List<Iri> = map { it.toIri() }
  * @param graphName The name of the graph, or null for the default graph
  * @return Sequence of all triples in the specified graph (lazy evaluation)
  */
-fun RdfRepository.getTriplesSequence(graphName: Iri? = null): Sequence<RdfTriple> =
+public fun RdfRepository.getTriplesSequence(graphName: Iri? = null): Sequence<RdfTriple> =
     if (graphName == null) defaultGraph.getTriplesSequence()
     else getGraph(graphName).getTriplesSequence()
 
@@ -211,7 +212,7 @@ fun RdfRepository.getTriplesSequence(graphName: Iri? = null): Sequence<RdfTriple
  * @param resource The resource to extract CBD for
  * @return Set of all triples in the CBD closure
  */
-fun RdfGraph.getCbdClosure(resource: RdfResource): Set<RdfTriple> {
+public fun RdfGraph.getCbdClosure(resource: RdfResource): Set<RdfTriple> {
     val result = LinkedHashSet<RdfTriple>()
     val visited = HashSet<RdfResource>()
     val pending = ArrayDeque<RdfResource>()

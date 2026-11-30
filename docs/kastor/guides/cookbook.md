@@ -19,6 +19,7 @@
 ### Discover registered providers and variants
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.RdfProviderRegistry
 
 RdfProviderRegistry.discoverProviders().forEach { provider ->

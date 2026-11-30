@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.testing
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -126,7 +127,12 @@ object SandboxedPathProbe {
                     } catch (e: Exception) {
                         val chain = generateSequence<Throwable>(e) { it.cause }.toList()
                         val sandboxed = chain.any { it is com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException } ||
-                            chain.any { "time" in it.message.orEmpty().lowercase() || "interrupt" in it.message.orEmpty().lowercase() || "cancel" in it.javaClass.name.lowercase() }
+                            chain.any {
+                                "time" in it.message.orEmpty().lowercase() ||
+                                    "interrupt" in it.message.orEmpty().lowercase() ||
+                                    "interrupt" in it.javaClass.name.lowercase() ||
+                                    "cancel" in it.javaClass.name.lowercase()
+                            }
                         if (sandboxed) "limit" else "error:${chain.joinToString(" <- ") { "${it.javaClass.simpleName}: ${it.message?.take(120)}" }}"
                     } catch (e: Throwable) {
                         "error:${e.javaClass.name}"

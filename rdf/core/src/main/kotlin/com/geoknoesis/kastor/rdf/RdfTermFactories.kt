@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:JvmName("RdfTerms")
 @file:JvmMultifileClass
 
@@ -29,14 +30,14 @@ import java.util.Base64
  * @throws IllegalArgumentException if the id is blank
  * @see [BlankNode]
  */
-fun bnode(id: String) = BlankNode(id)
+public fun bnode(id: String): BlankNode = BlankNode(id)
 
 /**
  * Creates an IRI from a string with validation.
  *
  * Prefer this helper in DSLs and call-sites to avoid stringly IRIs.
  */
-fun iri(value: String): Iri = Iri.of(value)
+public fun iri(value: String): Iri = Iri.of(value)
 
 /**
  * Creates a string literal with `xsd:string` datatype.
@@ -58,14 +59,14 @@ fun iri(value: String): Iri = Iri.of(value)
  * @see [Literal]
  * @see [XSD.string]
  */
-fun string(value: String): Literal = Literal(value, XSD.string)
+public fun string(value: String): Literal = Literal(value, XSD.string)
 
 /**
  * Creates a literal from a lexical value and datatype.
  *
  * Prefer this helper for explicit literal construction.
  */
-fun lit(value: String, datatype: Iri = XSD.string): Literal = Literal(value, datatype)
+public fun lit(value: String, datatype: Iri = XSD.string): Literal = Literal(value, datatype)
 
 /**
  * Creates an integer literal.
@@ -79,7 +80,7 @@ fun lit(value: String, datatype: Iri = XSD.string): Literal = Literal(value, dat
  * @param value The integer value
  * @return A new [Literal] with `xsd:integer` datatype
  */
-fun int(value: Int): Literal = Literal(value.toString(), XSD.integer)
+public fun int(value: Int): Literal = Literal(value.toString(), XSD.integer)
 
 /**
  * Creates a decimal literal (xsd:decimal).
@@ -98,7 +99,7 @@ fun int(value: Int): Literal = Literal(value.toString(), XSD.integer)
  * @throws IllegalArgumentException when the lexical form would be longer than
  *   [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] characters (both providers refuse such a literal)
  */
-fun decimal(value: BigDecimal): Literal = Literal(XsdDecimal.canonicalLexical(value), XSD.decimal)
+public fun decimal(value: BigDecimal): Literal = Literal(XsdDecimal.canonicalLexical(value), XSD.decimal)
 
 /**
  * Creates a decimal literal (xsd:decimal) from a double value.
@@ -106,7 +107,7 @@ fun decimal(value: BigDecimal): Literal = Literal(XsdDecimal.canonicalLexical(va
  * @param value The double value
  * @return A new [Literal] with `xsd:decimal` datatype
  */
-fun decimal(value: Double): Literal = decimal(BigDecimal.valueOf(value))
+public fun decimal(value: Double): Literal = decimal(BigDecimal.valueOf(value))
 
 /**
  * Creates a decimal literal (xsd:decimal) from a float value.
@@ -119,9 +120,9 @@ fun decimal(value: Double): Literal = decimal(BigDecimal.valueOf(value))
  * @return A new [Literal] with `xsd:decimal` datatype
  * @throws NumberFormatException for NaN and the infinities, which xsd:decimal cannot represent
  */
-fun decimal(value: Float): Literal = decimal(BigDecimal(value.toString()))
+public fun decimal(value: Float): Literal = decimal(BigDecimal(value.toString()))
 
-fun boolean(value: Boolean): Literal = Literal(value.toString(), XSD.boolean)
+public fun boolean(value: Boolean): Literal = Literal(value.toString(), XSD.boolean)
 
 /**
  * Creates a language-tagged string literal.
@@ -142,7 +143,7 @@ fun boolean(value: Boolean): Literal = Literal(value.toString(), XSD.boolean)
  * @see [Literal]
  * @see [LangString]
  */
-fun lang(value: String, lang: String): Literal = Literal(value, lang)
+public fun lang(value: String, lang: String): Literal = Literal(value, lang)
 
 /**
  * Creates a directional language-tagged string literal (RDF 1.2,
@@ -153,7 +154,7 @@ fun lang(value: String, lang: String): Literal = Literal(value, lang)
  * lang("Hello",   "en", Direction.LTR)  // "Hello"@en--ltr
  * ```
  */
-fun lang(value: String, lang: String, direction: Direction): Literal =
+public fun lang(value: String, lang: String, direction: Direction): Literal =
     LangString(value, lang, direction)
 
 
@@ -180,7 +181,7 @@ fun lang(value: String, lang: String, direction: Direction): Literal =
  * @see [TripleTerm]
  * @see [RdfTriple]
  */
-fun quoted(triple: RdfTriple) = TripleTerm(triple)
+public fun quoted(triple: RdfTriple): TripleTerm = TripleTerm(triple)
 
 
 // ---- Essential Extension Functions ----
@@ -188,12 +189,12 @@ fun quoted(triple: RdfTriple) = TripleTerm(triple)
 /**
  * Converts a boolean to a literal.
  */
-fun Boolean.toLiteral(): Literal = if (this) TrueLiteral else FalseLiteral
+public fun Boolean.toLiteral(): Literal = if (this) TrueLiteral else FalseLiteral
 
 // Essential numeric extensions
-fun Int.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
-fun Long.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
-fun Double.toLiteral(): Literal = Literal(
+public fun Int.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
+public fun Long.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
+public fun Double.toLiteral(): Literal = Literal(
     when {
         isNaN() -> "NaN"
         this == Double.POSITIVE_INFINITY -> "INF"
@@ -202,7 +203,7 @@ fun Double.toLiteral(): Literal = Literal(
     },
     XSD.double,
 )
-fun Float.toLiteral(): Literal = Literal(
+public fun Float.toLiteral(): Literal = Literal(
     when {
         isNaN() -> "NaN"
         this == Float.POSITIVE_INFINITY -> "INF"
@@ -211,20 +212,20 @@ fun Float.toLiteral(): Literal = Literal(
     },
     XSD.float,
 )
-fun BigDecimal.toLiteral(): Literal = Literal(XsdDecimal.canonicalLexical(this), XSD.decimal)
-fun BigInteger.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
+public fun BigDecimal.toLiteral(): Literal = Literal(XsdDecimal.canonicalLexical(this), XSD.decimal)
+public fun BigInteger.toLiteral(): Literal = Literal(this.toString(), XSD.integer)
 
 // Essential date/time extensions. java.time's toString() omits zero seconds ("10:15"), pads years
 // only to 4 digits for LocalDate/YearMonth, and prefixes years > 9999 with '+'; none of which are
 // valid XSD lexical forms, so explicit ISO formatters are used.
-fun LocalDate.toLiteral(): Literal =
+public fun LocalDate.toLiteral(): Literal =
     Literal(xsdYearFix(format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE)), XSD.date)
-fun LocalTime.toLiteral(): Literal = Literal(format(java.time.format.DateTimeFormatter.ISO_LOCAL_TIME), XSD.time)
-fun LocalDateTime.toLiteral(): Literal =
+public fun LocalTime.toLiteral(): Literal = Literal(format(java.time.format.DateTimeFormatter.ISO_LOCAL_TIME), XSD.time)
+public fun LocalDateTime.toLiteral(): Literal =
     Literal(xsdYearFix(format(java.time.format.DateTimeFormatter.ISO_LOCAL_DATE_TIME)), XSD.dateTime)
-fun Instant.toLiteral(): Literal = Literal(xsdYearFix(toString()), XSD.dateTimeStamp)
-fun Year.toLiteral(): Literal = Literal(xsdYear(value), XSD.gYear)
-fun YearMonth.toLiteral(): Literal =
+public fun Instant.toLiteral(): Literal = Literal(xsdYearFix(toString()), XSD.dateTimeStamp)
+public fun Year.toLiteral(): Literal = Literal(xsdYear(value), XSD.gYear)
+public fun YearMonth.toLiteral(): Literal =
     Literal("${xsdYear(year)}-${monthValue.toString().padStart(2, '0')}", XSD.gYearMonth)
 
 private fun xsdYear(year: Int): String =
@@ -234,7 +235,7 @@ private fun xsdYear(year: Int): String =
 internal fun xsdYearFix(isoText: String): String = if (isoText.startsWith('+')) isoText.substring(1) else isoText
 
 // Essential binary extension
-fun ByteArray.toLiteral(): Literal = Literal(Base64.getEncoder().encodeToString(this), XSD.base64Binary)
+public fun ByteArray.toLiteral(): Literal = Literal(Base64.getEncoder().encodeToString(this), XSD.base64Binary)
 
 /**
  * Converts a string to an IRI with validation.
@@ -242,4 +243,4 @@ fun ByteArray.toLiteral(): Literal = Literal(Base64.getEncoder().encodeToString(
  * @return A validated Iri instance
  * @throws IllegalArgumentException if the string is not a valid IRI
  */
-fun String.toIri(): Iri = Iri.of(this)
+public fun String.toIri(): Iri = Iri.of(this)

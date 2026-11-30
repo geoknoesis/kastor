@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
 import com.geoknoesis.kastor.ontoquality.metrics.compute.GraphScanner
@@ -5,37 +6,45 @@ import com.geoknoesis.kastor.ontoquality.metrics.compute.OquareCalculators
 import com.geoknoesis.kastor.ontoquality.metrics.compute.SkosCalculators
 import com.geoknoesis.kastor.ontoquality.metrics.compute.HotSpotExtractor
 import com.geoknoesis.kastor.rdf.RdfGraph
+import java.time.Clock
 import java.time.Instant
 
-object VocabularyMetrics {
-    fun compute(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): VocabularyMetricsReport {
+public object VocabularyMetrics {
+    public fun compute(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): VocabularyMetricsReport =
+        compute(graph, config, Clock.systemUTC())
+
+    /** Computes metrics using [clock] for deterministic [VocabularyMetricsReport.computedAt] timestamps. */
+    public fun compute(
+        graph: RdfGraph,
+        config: MetricsConfig,
+        clock: Clock,
+    ): VocabularyMetricsReport {
         val bundle = GraphScanner.scan(graph, config)
-        val owl = computeOwl(graph, config, bundle)
+        val owl = computeOwl(config, bundle)
         val skos = computeSkos(graph, config, bundle)
         return VocabularyMetricsReport(
             graph = bundle.graphMetrics,
             owl = owl,
             skos = skos,
-            moduleVersion = VocabularyMetricsReport.MODULE_VERSION,
+            moduleVersion = VocabularyMetricsReport.resolvedModuleVersion(),
             oquareVersion = VocabularyMetricsReport.OQUARE_VERSION,
-            computedAt = Instant.now(),
+            computedAt = Instant.now(clock),
         )
     }
 
-    fun computeOwl(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): OwlMetricsSection {
+    public fun computeOwl(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): OwlMetricsSection {
         val bundle = GraphScanner.scan(graph, config)
-        return computeOwl(graph, config, bundle)
+        return computeOwl(config, bundle)
     }
 
-    fun computeSkos(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): SkosMetricsSection {
+    public fun computeSkos(graph: RdfGraph, config: MetricsConfig = MetricsConfig.default()): SkosMetricsSection {
         val bundle = GraphScanner.scan(graph, config)
         return computeSkos(graph, config, bundle)
     }
 
-    fun computeGraph(graph: RdfGraph): GraphMetricsSection = GraphScanner.scan(graph, MetricsConfig.default()).graphMetrics
+    public fun computeGraph(graph: RdfGraph): GraphMetricsSection = GraphScanner.scan(graph, MetricsConfig.default()).graphMetrics
 
     private fun computeOwl(
-        @Suppress("UNUSED_PARAMETER") graph: RdfGraph,
         config: MetricsConfig,
         bundle: com.geoknoesis.kastor.ontoquality.metrics.compute.ScanBundle,
     ): OwlMetricsSection {

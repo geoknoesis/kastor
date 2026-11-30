@@ -31,7 +31,14 @@ replay_pid*.txt
 *.dump
 *.dmp
 
-# --- Documentation site (docs/ is built by Jekyll) -------------------------------------------------
+# --- Documentation site (site/ is built by Astro + Starlight from docs/) ----------------------------
+/site/node_modules/
+/site/.astro/
+/site/dist/
+/site/src/content/docs/
+/site/public/assets/
+/site/public/kastor/
+/site/public/prism/
 /docs/_site/
 /docs/.jekyll-cache/
 /docs/.jekyll-metadata

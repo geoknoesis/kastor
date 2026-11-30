@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.api.model
 
 import com.geoknoesis.kastor.gen.processor.api.exceptions.toException
@@ -97,6 +98,7 @@ public sealed class GenerationResult<out T> {
     /**
      * Maps the failure using the given function.
      */
+    @Suppress("UNCHECKED_CAST")
     public fun <R> mapFailure(transform: (Failure) -> GenerationResult<R>): GenerationResult<R> = when (this) {
         is Success -> Success(value) as GenerationResult<R>
         is Failure -> transform(this)

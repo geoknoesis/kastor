@@ -4,9 +4,9 @@
 @prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh:     <http://www.w3.org/ns/shacl#> .
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
-@prefix oqsh:   <http://example.org/owl-quality-shacl#> .
+@prefix oqsh:   <https://w3id.org/kastor/onto-quality#> .
 
-<http://example.org/owl-quality-shacl-embedding>
+<https://w3id.org/kastor/onto-quality/embedding>
     a            owl:Ontology ;
     rdfs:label   "OWL Ontology Quality SHACL Library — Semantic Tier" ;
     rdfs:comment "Embedding-based shapes for ontology quality. Requires a prior enrichment pass that materializes oqsh:semanticallyCloseTo triples." ;
@@ -14,7 +14,7 @@
                  [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
                  [ sh:prefix "owl"  ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
                  [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
-                 [ sh:prefix "oqsh" ; sh:namespace "http://example.org/owl-quality-shacl#"^^xsd:anyURI ] .
+                 [ sh:prefix "oqsh" ; sh:namespace "https://w3id.org/kastor/onto-quality#"^^xsd:anyURI ] .
 
 # oqsh:Semantics (SKOS concept + category) is declared in owl-quality-shacl.ttl with the other oqsh:category terms.
 
@@ -36,7 +36,7 @@ oqsh:SynonymousClassCandidatesShape
     sh:targetClass   owl:Class , rdfs:Class ;
     sh:sparql        [ a sh:SPARQLConstraint ;
                        sh:message "Class {$this} has near-identical label to {?other} but no equivalentClass or subClassOf link — possible synonym." ;
-                       sh:select """PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX oqsh: <http://example.org/owl-quality-shacl#> SELECT ?other WHERE { $this oqsh:semanticallyCloseTo ?other . FILTER ( isIRI(?other) && str($this) < str(?other) ) FILTER NOT EXISTS { $this owl:equivalentClass ?other } FILTER NOT EXISTS { ?other owl:equivalentClass $this } FILTER NOT EXISTS { $this rdfs:subClassOf+ ?other } FILTER NOT EXISTS { ?other rdfs:subClassOf+ $this } FILTER EXISTS { ?other a ?otherType . FILTER ( ?otherType IN ( owl:Class, rdfs:Class ) ) } }""" ] ;
+                       sh:select """PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX oqsh: <https://w3id.org/kastor/onto-quality#> SELECT ?other WHERE { $this oqsh:semanticallyCloseTo ?other . FILTER ( isIRI(?other) && str($this) < str(?other) ) FILTER NOT EXISTS { $this owl:equivalentClass ?other } FILTER NOT EXISTS { ?other owl:equivalentClass $this } FILTER NOT EXISTS { $this rdfs:subClassOf+ ?other } FILTER NOT EXISTS { ?other rdfs:subClassOf+ $this } FILTER EXISTS { ?other a ?otherType . FILTER ( ?otherType IN ( owl:Class, rdfs:Class ) ) } }""" ] ;
     sh:severity      sh:Info .
 
 ################################################################
@@ -54,7 +54,7 @@ oqsh:SynonymousPropertyCandidatesShape
     sh:targetClass   owl:ObjectProperty , owl:DatatypeProperty ;
     sh:sparql        [ a sh:SPARQLConstraint ;
                        sh:message "Property {$this} has near-identical label to {?other} but no equivalentProperty or subPropertyOf link." ;
-                       sh:select """PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX oqsh: <http://example.org/owl-quality-shacl#> SELECT ?other WHERE { $this oqsh:semanticallyCloseTo ?other . FILTER ( isIRI(?other) && str($this) < str(?other) ) FILTER NOT EXISTS { $this owl:equivalentProperty ?other } FILTER NOT EXISTS { ?other owl:equivalentProperty $this } FILTER NOT EXISTS { $this rdfs:subPropertyOf+ ?other } FILTER NOT EXISTS { ?other rdfs:subPropertyOf+ $this } { ?other a owl:ObjectProperty } UNION { ?other a owl:DatatypeProperty } }""" ] ;
+                       sh:select """PREFIX owl: <http://www.w3.org/2002/07/owl#> PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#> PREFIX oqsh: <https://w3id.org/kastor/onto-quality#> SELECT ?other WHERE { $this oqsh:semanticallyCloseTo ?other . FILTER ( isIRI(?other) && str($this) < str(?other) ) FILTER NOT EXISTS { $this owl:equivalentProperty ?other } FILTER NOT EXISTS { ?other owl:equivalentProperty $this } FILTER NOT EXISTS { $this rdfs:subPropertyOf+ ?other } FILTER NOT EXISTS { ?other rdfs:subPropertyOf+ $this } { ?other a owl:ObjectProperty } UNION { ?other a owl:DatatypeProperty } }""" ] ;
     sh:severity      sh:Info .
 
 ################################################################
@@ -96,6 +96,25 @@ oqsh:SameLabelDifferentClassShape
     sh:severity      sh:Warning .
 
 ################################################################
+# SKOS: synonymous concept candidates
+################################################################
+
+oqsh:SynonymousConceptCandidatesShape
+    a                sh:NodeShape ;
+    # Evaluated on the asserted graph: declarations and labels as the author wrote them.
+    oqsh:evaluatedOn oqsh:AssertedGraph ;
+    oqsh:category    oqsh:Semantics ;
+    oqsh:pitfall     "P02" ;
+    oqsh:tier        oqsh:tier_Semantic ;
+    rdfs:label       "SKOS concept pairs with near-identical labels may be unrecognized synonyms" ;
+    rdfs:comment     "Detects pairs of skos:Concept entities whose labels embed to cosine similarity above whichever threshold was used during enrichment (oqsh:semanticallyCloseTo), with no skos:exactMatch, skos:closeMatch, skos:broader, or skos:narrower link between them." ;
+    sh:targetClass   skos:Concept ;
+    sh:sparql        [ a sh:SPARQLConstraint ;
+                       sh:message "Concept {$this} has near-identical label to {?other} but no skos:exactMatch, skos:closeMatch, skos:broader, or skos:narrower link — possible synonym." ;
+                       sh:select """PREFIX skos: <http://www.w3.org/2004/02/skos/core#> PREFIX oqsh: <https://w3id.org/kastor/onto-quality#> SELECT ?other WHERE { $this oqsh:semanticallyCloseTo ?other . FILTER ( isIRI(?other) && str($this) < str(?other) ) FILTER EXISTS { ?other a skos:Concept } FILTER NOT EXISTS { $this skos:exactMatch|^skos:exactMatch ?other } FILTER NOT EXISTS { $this skos:closeMatch|^skos:closeMatch ?other } FILTER NOT EXISTS { $this (skos:broader|^skos:narrower)+ ?other } FILTER NOT EXISTS { ?other (skos:broader|^skos:narrower)+ $this } }""" ] ;
+    sh:severity      sh:Info .
+
+################################################################
 # Convention: label / definition drift
 # Scores are (1 - cosine(label, definition)); violation when > 0.5 per sh:maxInclusive.
 ################################################################
@@ -107,9 +126,9 @@ oqsh:LabelDefinitionDriftShape
     oqsh:category    oqsh:Semantics ;
     oqsh:pitfall     "convention" ;
     oqsh:tier        oqsh:tier_Semantic ;
-    rdfs:label       "A class's label and its textual definition are semantically far apart" ;
+    rdfs:label       "A class or SKOS concept's label and its textual definition are semantically far apart" ;
     rdfs:comment     "Convention. When enrichment emits oqsh:labelDefinitionDriftScore as (1 - cosine(label, definition)), values above 0.5 indicate the label and definition diverge." ;
-    sh:targetClass   owl:Class , rdfs:Class ;
+    sh:targetClass   owl:Class , rdfs:Class , skos:Concept ;
     sh:property      [ sh:path oqsh:labelDefinitionDriftScore ;
                        sh:severity sh:Info ;
                        sh:datatype xsd:decimal ;

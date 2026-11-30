@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -7,6 +8,9 @@ import com.geoknoesis.kastor.gen.processor.api.model.OntologyModel
 import com.geoknoesis.kastor.gen.processor.api.model.ShaclProperty
 import com.geoknoesis.kastor.gen.processor.api.model.ShaclShape
 import com.geoknoesis.kastor.gen.processor.internal.codegen.DataClassGenerator
+import com.geoknoesis.kastor.gen.processor.testing.KotlinSourceCompiler
+import com.geoknoesis.kastor.gen.processor.testing.XSD_NS
+import com.geoknoesis.kastor.gen.processor.testing.prop
 import com.google.devtools.ksp.processing.KSPLogger
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.BeforeEach
@@ -54,10 +58,44 @@ class DataClassGeneratorTest {
         val shape = ShaclShape(
             shapeIri = "http://example.org/shapes/Person",
             targetClass = "http://example.org/Person",
-            properties = emptyList(),
+            properties = listOf(prop("name")),
         )
         val code = render(generator(suffix = "Record"), shape)
         assertTrue(code.contains("data class PersonRecord"), "Expected 'data class PersonRecord' in:\n$code")
+    }
+
+    @Test
+    fun `empty shape produces an instantiable record with value equality`() {
+        val shape = ShaclShape("urn:shape", "https://example.test/Empty", emptyList())
+        val files = generator().generateDataClasses(OntologyModel(listOf(shape), emptyContext()), "gen.empty")
+        val compiled = KotlinSourceCompiler.compile(files.values)
+        compiled.assertOk()
+        val clazz = compiled.classLoader().loadClass("gen.empty.EmptyRecord")
+        val a = clazz.getConstructor().newInstance()
+        val b = clazz.getConstructor().newInstance()
+        assertTrue(a is com.geoknoesis.kastor.gen.runtime.RdfProjection)
+        assertEquals(a, b)
+        assertEquals(a.hashCode(), b.hashCode())
+        assertEquals("EmptyRecord()", a.toString())
+    }
+
+    @Test
+    fun `record slots emit data class up to 255 slots and builder-backed immutable class above 255 slots`() {
+        val shape = ShaclShape("urn:wide", "https://example.test/Wide", emptyList())
+        val wide = (1..125).map { prop("field$it", datatype = "${XSD_NS}long", minCount = 1) }
+        val accepted = shape.copy(properties = wide.dropLast(1))
+        val files = generator().generateDataClasses(OntologyModel(listOf(accepted), emptyContext()), "gen.wide")
+        val compiled = KotlinSourceCompiler.compile(files.values)
+        compiled.assertOk()
+        assertEquals(124, compiled.classLoader().loadClass("gen.wide.WideRecord").declaredConstructors.single().parameterCount)
+
+        for ((pkg, fields) in listOf("gen.wide125" to wide, "gen.wide260" to (1..260).map { prop("field$it") })) {
+            val generated = generator().generateDataClasses(OntologyModel(listOf(shape.copy(properties = fields)), emptyContext()), pkg)
+            val code = generated.values.single().toString()
+            assertFalse("data class WideRecord" in code, "Over-255-slot class must not be a data class:\n$code")
+            assertTrue("class Builder" in code && "fun toBuilder(): Builder" in code, code)
+            KotlinSourceCompiler.compile(generated.values).assertOk()
+        }
     }
 
     @Test
@@ -85,7 +123,7 @@ class DataClassGeneratorTest {
     }
 
     @Test
-    fun `data class does NOT implement interface when implementsInterface is false`() {
+    fun `record does not implement interface when implementsInterface is false`() {
         val shape = ShaclShape(
             shapeIri = "http://example.org/shapes/Catalog",
             targetClass = "http://www.w3.org/ns/dcat#Catalog",
@@ -93,7 +131,7 @@ class DataClassGeneratorTest {
         )
         val code = render(generator(implementsInterface = false), shape)
         // The class header should not reference Catalog as a supertype
-        val header = code.lines().first { it.contains("data class") }
+        val header = code.lines().first { it.contains("class CatalogRecord") }
         assertFalse(
             header.contains(": Catalog"),
             "Expected no Catalog superinterface when implementsInterface=false; header was: $header",

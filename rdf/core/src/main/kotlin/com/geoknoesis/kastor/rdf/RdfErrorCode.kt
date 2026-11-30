@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -22,10 +23,10 @@ package com.geoknoesis.kastor.rdf
  * - `EXTENSION_*` - Errors of extension modules ([RdfExtensionException])
  * 
  */
-enum class RdfErrorCode(
-    val code: String,
-    val category: String,
-    val description: String
+public enum class RdfErrorCode(
+    public val code: String,
+    public val category: String,
+    public val description: String
 ) {
     // Query Errors (QUERY_*)
     QUERY_SYNTAX_ERROR("QUERY_SYNTAX_ERROR", "QUERY", "SPARQL query syntax error"),
@@ -88,19 +89,19 @@ enum class RdfErrorCode(
     // Generic/Unknown
     UNKNOWN_ERROR("UNKNOWN_ERROR", "GENERIC", "Unknown error occurred");
     
-    companion object {
+    public companion object {
         /**
          * Get error code by string code value.
          */
-        fun fromCode(code: String): RdfErrorCode? {
-            return values().find { it.code == code }
+        public fun fromCode(code: String): RdfErrorCode? {
+            return entries.find { it.code == code }
         }
         
         /**
          * Get all error codes for a specific category.
          */
-        fun byCategory(category: String): List<RdfErrorCode> {
-            return values().filter { it.category == category }
+        public fun byCategory(category: String): List<RdfErrorCode> {
+            return entries.filter { it.category == category }
         }
     }
 }

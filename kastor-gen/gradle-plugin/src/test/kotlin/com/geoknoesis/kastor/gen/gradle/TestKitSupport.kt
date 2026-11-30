@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.gradle
 
 import org.gradle.testkit.runner.BuildResult
@@ -50,7 +51,6 @@ internal object ConsumerBuild {
         org.gradle.workers.max=1
         org.gradle.jvmargs=-Xmx512m -XX:MaxMetaspaceSize=256m -XX:ActiveProcessorCount=2
         kotlin.compiler.execution.strategy=in-process
-        kotlin.internal.collectFUSMetrics=false
     """.trimIndent()
 
     /**

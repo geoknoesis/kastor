@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
@@ -65,8 +66,10 @@ internal object JenaQueryTemplates {
      * text. Either way the text is held to [JenaLiteralBounds.requireBoundedQuery] first.
      */
     fun parse(query: SparqlSelect): Query {
-        val bounded = JenaLiteralBounds.requireBoundedQuery(query.sparql)
-        return (query as? SandboxedSelectQuery)?.substitution?.let { substituted(it, JenaLiteralBounds::requireBoundedQuery) }
+        val sandboxed = query is SandboxedSelectQuery
+        val bounded = JenaLiteralBounds.requireBoundedQuery(query.sparql, sandboxed)
+        val checker: (String) -> String = { JenaLiteralBounds.requireBoundedQuery(it, sandboxed) }
+        return (query as? SandboxedSelectQuery)?.substitution?.let { substituted(it, checker) }
             ?: QueryFactory.create(bounded)
     }
 
@@ -90,7 +93,7 @@ internal object JenaQueryTemplates {
         synchronized(this) { entries[key] }?.let { return it.takeUnless { it === UNUSABLE } }
         val parsed = try {
             QueryFactory.create(bounded(key.text)).also { if (it.isSelectType) it.resultVars }.takeIf { usable(it, key, bounded) }
-        } catch (e: RuntimeException) {
+        } catch (_: RuntimeException) {
             null
         }
         synchronized(this) {
@@ -142,7 +145,7 @@ internal object JenaQueryTemplates {
             val parsed = QueryFactory.create("SELECT * WHERE { <$iri> ?p ?o }", base)
             val block = (parsed.queryPattern as? ElementGroup)?.elements?.singleOrNull() as? ElementPathBlock
             block?.pattern?.singleOrNull()?.subject == NodeFactory.createURI(iri)
-        } catch (e: RuntimeException) {
+        } catch (_: RuntimeException) {
             false
         }
         synchronized(iris) {

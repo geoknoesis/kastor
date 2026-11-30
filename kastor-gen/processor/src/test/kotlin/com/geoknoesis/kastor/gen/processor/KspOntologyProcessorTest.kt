@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor
 
 import com.geoknoesis.kastor.gen.processor.internal.core.OntoMapperProcessorProvider
@@ -402,5 +403,75 @@ class KspOntologyProcessorTest {
         val result = KspRunner.run(OntoMapperProcessorProvider(), mapOf("gen/prefixes/Thing.kt" to source))
         assertTrue(result.errors.any { "nope:label" in it }, result.errors.toString())
         assertTrue(result.generated.isEmpty(), "no wrapper without the unresolved member: " + result.generated.keys)
+    }
+
+    @Test
+    fun `absolute shacl path is rejected unless allowAbsolutePaths KSP option is enabled`() {
+        val absFile = File(resources, "abs-people.shacl.ttl").apply { writeText(shapes) }
+        val escapedPath = absFile.absolutePath.replace("\\", "\\\\")
+        val absMarker = """
+            @file:Rdf(shacl = "$escapedPath", validationAnnotations = ValidationAnnotations.NONE)
+
+            package gen.abs
+
+            import com.geoknoesis.kastor.gen.annotations.Rdf
+            import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
+        """.trimIndent()
+
+        val rejected = KspRunner.run(
+            OntologyProcessorProvider(),
+            mapOf("gen/abs/Marker.kt" to absMarker),
+            mapOf(OntologyProcessor.RESOURCES_TRACKED_OPTION to "true"),
+        )
+        assertTrue(rejected.errors.any { OntologyProcessor.ALLOW_ABSOLUTE_PATHS_OPTION in it }, rejected.errors.toString())
+        assertTrue(rejected.generated.isEmpty(), rejected.generated.keys.toString())
+
+        val allowed = KspRunner.run(
+            OntologyProcessorProvider(),
+            mapOf("gen/abs/Marker.kt" to absMarker),
+            mapOf(
+                OntologyProcessor.RESOURCES_TRACKED_OPTION to "true",
+                OntologyProcessor.ALLOW_ABSOLUTE_PATHS_OPTION to "true",
+            ),
+        )
+        assertEquals(emptyList(), allowed.errors)
+        assertTrue(allowed.generated.keys.any { it.endsWith("gen/abs/Person.kt") }, allowed.generated.keys.toString())
+    }
+
+    @Test
+    fun `requireValidationApi inspects annotations directly and ignores KDoc text mentioning javax validation`() {
+        File(resources, "doc-mention.shacl.ttl").writeText(
+            """
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix ex: <https://example.test/> .
+            @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+            ex:NoteShape a sh:NodeShape ; sh:targetClass ex:Note ;
+                sh:property [
+                    sh:path ex:body ;
+                    sh:name "body" ;
+                    sh:description "Note: unlike import javax.validation.constraints.NotNull, this field has no validation annotations." ;
+                    sh:datatype xsd:string ;
+                    sh:maxCount 1
+                ] .
+            """.trimIndent(),
+        )
+        val noteMarker = """
+            @file:Rdf(shacl = "doc-mention.shacl.ttl", validationAnnotations = ValidationAnnotations.JAVAX)
+
+            package gen.docmention
+
+            import com.geoknoesis.kastor.gen.annotations.Rdf
+            import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
+        """.trimIndent()
+        val result = KspRunner.run(
+            OntologyProcessorProvider(),
+            mapOf("gen/docmention/Marker.kt" to noteMarker),
+            mapOf(
+                OntologyProcessor.RESOURCES_OPTION to resources.absolutePath,
+                OntologyProcessor.RESOURCES_TRACKED_OPTION to "true",
+            ),
+        )
+        assertEquals(emptyList(), result.errors)
+        assertTrue(result.generated.keys.any { it.endsWith("gen/docmention/Note.kt") }, result.generated.keys.toString())
     }
 }

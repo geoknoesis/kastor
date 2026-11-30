@@ -45,10 +45,11 @@ providers.forEach { provider ->
 ### Discovery
 `RdfProviderRegistry` finds providers via Java `ServiceLoader` on JVM. You can also register a provider programmatically.
 
-**⚠️ Android/KMP**: ServiceLoader may not work on Android or KMP native targets. Use explicit registration instead:
+For a controlled JVM deployment, register providers explicitly when automatic
+discovery is undesirable. This does not establish Android or Kotlin/Native support:
 
 ```kotlin
-// Register providers explicitly (recommended for Android/KMP)
+// Register a provider explicitly on a supported JVM runtime.
 RdfProviderRegistry.register(JenaProvider())
 ```
 

@@ -2,7 +2,7 @@
 
 {% include version-banner.md %}
 
-> **Documentation mode: How-to guide (upgrade).** **Explanation:** RDF 1.2 data model in Kastor → [RDF 1.2 in Kastor](../concepts/rdf-1.2.md), [RDF 1.2 conformance](../concepts/rdf-1.2-conformance.md). **Reference:** [CHANGELOG](../../../CHANGELOG.md).
+> **Documentation mode: How-to guide (upgrade).** **Explanation:** RDF 1.2 data model in Kastor → [RDF 1.2 in Kastor](../concepts/rdf-1.2.md), [RDF 1.2 conformance](../concepts/rdf-1.2-conformance.md). **Reference:** [CHANGELOG](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md).
 
 ## Problem
 
@@ -84,22 +84,25 @@ Jena and RDF4J parsers still accept much of the legacy RDF-star surface syntax; 
 Prefer **`TripleTermPatternAst`** and **`ReifierPatternAst`** over deprecated **`QuotedTriplePatternAst`** / **`RdfStarTriplePatternAst`** aliases.
 
 ```kotlin
-// Before
-where {
-    quotedTriple(`var`("s"), `var`("p"), `var`("o"))
-}
+import com.geoknoesis.kastor.rdf.sparql.lang.ReifierPatternAst
+import com.geoknoesis.kastor.rdf.sparql.lang.TripleTermPatternAst
 
-// After (new names; deprecated aliases still compile in 0.2.x)
-import com.geoknoesis.kastor.rdf.sparql.TripleTermPatternAst
-import com.geoknoesis.kastor.rdf.sparql.ReifierPatternAst
+// Before (deprecated AST symbols)
+val legacy = QuotedTriplePatternAst(`var`("s"), `var`("p"), `var`("o"))
+
+// After (RDF 1.2 AST types)
+val reifierPattern = ReifierPatternAst(
+    reifier = `var`("r"),
+    tripleTerm = TripleTermPatternAst(`var`("s"), `var`("p"), `var`("o")),
+)
 ```
 
-Deprecated AST symbols are scheduled for removal in **0.3.0**.
+In the **0.3 line**, `:rdf:sparql-lang` moved to `com.geoknoesis.kastor.rdf.sparql.lang` and legacy/deprecated APIs were cleaned up — see [Migrating from 0.2.x to the 0.3 Line](migrating-to-0.3.md).
 
 ### Step 6: Extend capability handling
 
 ```kotlin
-data class ProviderCapabilities(
+class ProviderCapabilities(
     val rdfVersion: String = "1.1",
     val supportsTripleTerms: Boolean = false,
     // … existing fields …
@@ -142,4 +145,4 @@ Work through this checklist after the code compiles:
 ## Related
 
 - [RDF 1.2 in Kastor](../concepts/rdf-1.2.md)
-- [Changelog](../../../CHANGELOG.md)
+- [Changelog](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md)

@@ -12,8 +12,8 @@
 
 ## Prerequisites
 
-- **`rdf-core`** on the classpath (**`SparqlSelectQuery`** and related marker types come transitively via **`rdf-sparql-contract`** when you use published Maven coordinates).
-- Any **`import com.geoknoesis.kastor.rdf.sparql.*`** (`getAs`, **`asFlow`**, etc.) requires **`rdf-sparql-lang`** (`com.geoknoesis.kastor:rdf-sparql-lang`). **`rdf-sparql-lang`** brings **kotlinx-coroutines** for **`Flow`** helpers it exposes.
+- **`rdf-core`** on the classpath (which defines **`SparqlSelectQuery`** and related marker types directly).
+- Any **`import com.geoknoesis.kastor.rdf.sparql.lang.*`** (`getAs`, **`asFlow`**, etc.) requires **`rdf-sparql-lang`** (`com.geoknoesis.kastor:rdf-sparql-lang`). **`rdf-sparql-lang`** brings **kotlinx-coroutines** for **`Flow`** helpers it exposes.
 
 ## Steps
 
@@ -24,9 +24,9 @@ Variable names are **without** the `?` prefix (same as `BindingSet.get`).
 ```kotlin
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
-import com.geoknoesis.kastor.rdf.sparql.getAs
-import com.geoknoesis.kastor.rdf.sparql.getAsOrThrow
-import com.geoknoesis.kastor.rdf.sparql.requireVariables
+import com.geoknoesis.kastor.rdf.sparql.lang.getAs
+import com.geoknoesis.kastor.rdf.sparql.lang.getAsOrThrow
+import com.geoknoesis.kastor.rdf.sparql.lang.requireVariables
 
 repo.select(SparqlSelectQuery("SELECT ?s ?label WHERE { ?s rdfs:label ?label }")).forEach { row ->
     row.requireVariables("s", "label")
@@ -61,7 +61,7 @@ The **datatype decides**, not the look of the text: `"42"` (an `xsd:string`), `"
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
-import com.geoknoesis.kastor.rdf.sparql.asFlow
+import com.geoknoesis.kastor.rdf.sparql.lang.asFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 

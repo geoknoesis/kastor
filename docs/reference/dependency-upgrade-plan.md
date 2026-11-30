@@ -1,9 +1,6 @@
 # Dependency upgrade plan
 
-Status as of 2026-09-14 (version `0.3.0-SNAPSHOT`). The audit-remediation round deliberately did
-**not** upgrade libraries. Every bump rewrites module lockfiles and `gradle/verification-metadata.xml`,
-and those files were being edited concurrently by several remediation branches. Upgrades happen as
-follow-up pull requests, **one family per PR**, in the order below.
+Status reconciled with [`gradle/libs.versions.toml`](https://github.com/geoknoesis/kastor/blob/main/gradle/libs.versions.toml) and [`gradle/wrapper/gradle-wrapper.properties`](https://github.com/geoknoesis/kastor/blob/main/gradle/wrapper/gradle-wrapper.properties) (version `0.3.0-SNAPSHOT`, Gradle `9.8.2`, Kotlin `2.4.21`, JDK `21`). Every dependency bump rewrites module lockfiles and `gradle/verification-metadata.xml`, so upgrades happen as focused pull requests, **one family per PR**, using the procedure below.
 
 ## Procedure for each upgrade
 
@@ -12,39 +9,39 @@ follow-up pull requests, **one family per PR**, in the order below.
    order of its three Gradle passes matters), then review the lockfile diff.
 3. Record the tool classpaths that are only resolved at execution time by running the build once with
    `--write-verification-metadata sha256` (`check buildHealth jacocoTestReport publishAllPublicationsToStagingRepository`
-   and the benchmark compile tasks), then remove components that are no longer referenced (for example
-   `ai.djl:*:0.28.0`) and confirm with an empty Gradle user home (`-g <empty dir>`) that the build still verifies.
+   and the benchmark compile tasks), prune unreferenced components, and confirm with an empty Gradle user home (`-g <empty dir>`) that the build still verifies.
 4. Run `./gradlew check conformanceSmokeTest` and `python scripts/audit-dependencies.py`.
 5. Update `CHANGELOG.md` under *Changed (build)*.
 
-## Order and rationale
+## Current pinned versions and upgrade tracker
 
-| # | Dependency | Current | Target | Why / risk |
+| # | Dependency | Current (`libs.versions.toml`) | Target / Status | Why / risk |
 |---|---|---|---|---|
-| 1 | GitHub Actions (SHA-pinned) | **done 2026-09-14**: checkout v7.0.1, setup-java v6.0.1, upload-artifact v7.0.1, download-artifact v8.0.1, configure-pages v6.0.0, upload-pages-artifact v5.0.0 | current majors (Node 24) | No build impact. Supersedes Dependabot PR #21. Dependabot keeps SHAs and `# vX.Y.Z` comments in sync. |
-| 2 | `me.champeau.jmh` plugin | **done 2026-09-14**: 0.7.3 | 0.7.3 | Benchmarks only. The plugin is not in any lockfile; only its verification-metadata entries changed. Taken from Dependabot PR #22 (the rest of that group stays pending, steps 3-5 and 7). |
-| 3 | `kotlinx-coroutines` | **done 2026-10-01**: 1.11.0 | 1.11.x | Kotlin 2.4.20 compiles and tests against it; no source changes were needed. From Dependabot PR #28. |
-| 4 | `kotlinpoet` / `kotlinpoet-ksp` | **done 2026-10-01**: 2.4.0 | 2.4.x | Code generator output may change formatting; the processor and gradle-plugin generation tests gate it. From Dependabot PR #28. |
-| 5 | `kotlinx-serialization-json` | **done 2026-10-01**: 1.11.0 | 1.11.x | Used by onto-quality LLM tooling and benchmarks (`benchmarks/shacl/jmh` already uses the catalog entry). From Dependabot PR #28. |
-| 6 | JUnit Jupiter / Platform | **done 2026-10-01**: 6.1.3 (one `junit` catalog version for both) | 6.1.x | Major version (JDK 17+ baseline, removed deprecated APIs). No test code used a removed API. The same tests run and skip as on 5.13.4, so `scripts/test-skip-allowlist.json` and the executed-test floors are unchanged. Only visible change: JUnit 6 quotes string arguments in `@ParameterizedTest` display names (`[1] "jena"` instead of `[1] jena`); no allowlist entry or required suite depends on those names. Supersedes Dependabot PRs #24 and #25. |
-| 7 | ONNX Runtime (with DJL tokenizers) | **done 2026-10-01**: 1.30.0 (DJL tokenizers 0.38.0) | 1.30.x | Native binaries: verified locally on Windows with the opt-in embedding tests; `native-lifecycle.yml` must still pass on Linux and Windows before merging. Large verification-metadata churn. From Dependabot PR #28. |
-| 8 | `ai.koog:koog-agents` | 0.8.0 (pre-1.0) | 1.0.x | Breaking API changes expected. Isolated to `onto-quality-llm-koog`. Coordinate with its explanation tests (OpenAI tests stay opt-in). |
-| 9 | OWL API + HermiT | 5.1.9 + 1.4.5.519 | A maintained OWL API/HermiT pair | The October catalog correction records the 5.1.9 version already selected by HermiT and the lockfiles; it is not a runtime upgrade. A future maintained pair needs a compatibility spike covering reasoning, resource/time limits, dependency audit and mixed-provider consumers. |
+| 1 | GitHub Actions (SHA-pinned) | checkout `v7.0.1`, setup-java `v6.1.0`, upload-artifact `v7.0.2`, download-artifact `v8.0.2`, attest-build-provenance `v4.2.2` | Current majors (Node 24) | SHA-pinned across workflows. Dependabot keeps SHAs and `# vX.Y.Z` comments in sync. |
+| 2 | `me.champeau.jmh` plugin | `0.7.4` (`jmh 1.37`) | Current | Benchmarks only. |
+| 3 | Kotlin / KSP / Gradle wrapper | Kotlin `2.4.21`, KSP `2.3.13`, Gradle `9.8.2` | Current | Verified on JDK 21 across Linux, Windows, and macOS. |
+| 4 | `kotlinx-coroutines` | `1.11.0` | Current | Compiled and tested with Kotlin `2.4.21`. |
+| 5 | `kotlinpoet` / `kotlinpoet-ksp` | `2.4.0` | Current | Gated by `:kastor-gen:processor` and `:kastor-gen:gradle-plugin` TestKit suites. |
+| 6 | `kotlinx-serialization-json` | `1.12.0` | Current | Used by JSON-LD / onto-quality tooling and benchmarks. |
+| 7 | JUnit Jupiter / Platform | `6.1.3` (single `junit` catalog version) | Current | Major version (JDK 17+ baseline). `.github/dependabot.yml` groups `org.junit*`. |
+| 8 | Apache Jena / RDF4J | Jena `6.2.0` (Thrift `0.25.0`), RDF4J `5.3.2` | Current (JDK 21 line) | RDF4J `6.x` requires Java 25 (see spike below) and is deferred while Kastor targets JDK 21. |
+| 9 | ONNX Runtime (`onto-quality-embed`) | `1.31.1` + built-in pure-JVM `WordPieceTokenizer` | Current (**DJL tokenizers removed**) | `:tools:onto-quality-embed` no longer depends on `ai.djl.huggingface:tokenizers` and performs **no DJL native runtime downloads**. HuggingFace `tokenizer.json` files are parsed directly in pure JVM via `jakarta.json` (`2.0.1`). |
+| 10 | `ai.koog:koog-agents` | `0.8.0` (pre-1.0, Ktor `3.6.1`) | `1.0.x` when released | Breaking API changes expected; isolated to `:tools:onto-quality-llm-koog`. |
+| 11 | OWL API + HermiT (`rdf-reasoning-hermit`) | OWL API `5.5.1` + HermiT `1.4.5.519` | Isolated opt-in LGPL module | Isolated strictly to `:rdf:reasoning-hermit` (excluded from `kastor-bom` and guarded by `checkNoLgplPropagation`). |
+| 12 | Build/publish plugins | `dependency-analysis 3.20.0`, `dokka 2.2.0`, `plugin-publish 2.2.1`, `cyclonedx 3.5.1` | Current | Enforces `buildHealth`, Dokka javadoc JARs, Gradle Plugin Portal metadata, and CycloneDX SBOMs. |
 
-Security floors (Jackson, Netty, OpenTelemetry, Guava, HttpComponents, mime4j, Thrift, jsoup,
-commons-lang3, lz4) live in `gradle/build-platform` and the catalog. Raise them as part of the
-same procedure when advisories appear. They are build-internal and are not published to consumers.
+Security floors (Jackson `2.22.4`, Netty `4.2.19.Final`, OpenTelemetry `1.67.0`, Guava `33.7.2-jre`, HttpComponents `httpclient5 5.6.5` / `httpcore5 5.4.4`, `apache-mime4j 0.8.15`, `libthrift 0.25.0`, `jsoup 1.23.2`, `commons-lang3 3.21.0`, `commons-io 2.22.0`, `commons-codec 1.23.0`, `lz4-java 1.12.1`, `caffeine 3.3.1`, `slf4j 2.0.20`, `re2j 1.8`) live in `gradle/build-platform` and `gradle/libs.versions.toml`. Raise them as part of the same procedure when advisories appear. They are build-internal and are not published to consumers.
 
-## Major upgrades: triage (2026-09-14)
+## Major upgrades: triage
 
 Majors are never applied by the grouped minor/patch PR. Each gets its own branch following the procedure above.
 
 | Dependabot PR | Upgrade | Decision | Reason / preconditions |
 |---|---|---|---|
-| #25 + #24 | JUnit Jupiter 5.13.4 -> 6.1.3, Platform launcher 1.13.4 -> 6.1.3 | **Done 2026-10-01 (step 6)** | Applied together on one branch; close both PRs as superseded. JUnit 6 raises the baseline to Java 17 (we build on 21) and removes deprecated APIs, none of which the tests used. The conditional-execution annotations behind `scripts/test-skip-allowlist.json` skip the same tests, and the executed-test floors in `ci.yml`/`release-readiness.yml` count the same tests (4,419 locally, as before). `.github/dependabot.yml` now groups `org.junit*` for all update types so the two artifacts are never proposed separately again. |
-| #23 | RDF4J 5.3.1 -> 6.1.0 (latest 6.x; 6.0.1 has the same constraints) | **Blocked: needs a Java 25 baseline decision** (spiked 2026-10-01, see below) | Every RDF4J 6.x jar is compiled for Java 25 (class file version 69); Kastor builds, tests and documents JDK 21. On top of that the upgrade is a redesign of the RDF-star compatibility layer in `rdf-rdf4j`, not a rename. PR #23 is closed and `.github/dependabot.yml` ignores RDF4J major versions until the baseline question is decided; RDF4J 5.3.2 is available as a patch update. |
-| #22 (group), superseded by #28 | onnxruntime 1.30.0, djl tokenizers 0.38.0, kotlinpoet 2.4.0, serialization 1.11.0, coroutines 1.11.0, clikt 5.1.0, slf4j 2.0.20, httpcore5 5.4.4, lz4-java 1.12.0, dependency-analysis 3.19.2, wrapper 9.8.0 | **Done 2026-10-01** (steps 3-5 and 7) | Applied from PR #28 with refreshed locks and verification metadata. dependency-analysis 3.19.2 resolves its own kotlin-metadata-jvm, so the buildscript pin was dropped (see below). |
-| #12 | httpclient5 5.6.1 | **Close** | Older than the 5.6.4 security floor already in `gradle/build-platform`. |
+| #25 + #24 | JUnit Jupiter 5.13.4 -> 6.1.3, Platform launcher 1.13.4 -> 6.1.3 | **Done** | Applied together on one branch. JUnit 6 raises the baseline to Java 17 (Kastor builds on JDK 21). `.github/dependabot.yml` groups `org.junit*` for all update types. |
+| #23 | RDF4J 5.3.x -> 6.1.0 | **Blocked: needs a Java 25 baseline decision** (spiked 2026-10-01, see below) | Every RDF4J 6.x jar is compiled for Java 25 (class file version 69); Kastor builds, tests and documents JDK 21. `.github/dependabot.yml` ignores RDF4J major versions until the Java baseline is decided; Kastor tracks the RDF4J `5.3.x` line (`5.3.2`). |
+| #22 / #28 | Minor/patch group (since advanced to `onnxruntime 1.31.1`, `kotlinx-serialization-json 1.12.0`, `dependency-analysis 3.20.0`, Gradle wrapper `9.8.2`, Kotlin `2.4.21`; DJL tokenizers subsequently removed from `:tools:onto-quality-embed`) | **Done** | Applied with refreshed locks and verification metadata. `dependency-analysis` resolves its own `kotlin-metadata-jvm`, so no buildscript pin is needed. |
+| #12 | `httpclient5 5.6.1` | **Closed** | Older than the `5.6.5` security floor in `gradle/build-platform`. |
 
 ## RDF4J 6 spike (2026-10-01, branch `deps/rdf4j6`)
 
@@ -85,10 +82,7 @@ Blockers, in order:
    `httpcore5` 5.4.3 and `rdf4j-http-client-{api,jdk,apache5}`, and raises `jsonld-java` to 0.13.6 and `commons-text`
    to 1.15.0. `scripts/audit-dependencies.py` and the staging gate were not run against this set.
 
-The legacy OWL API/HermiT transitive graph includes RDF4J Rio **2.3.2** into `rdf-reasoning-hermit` (and the `onto-quality` tools).
-No module in this build combines it with `rdf-rdf4j`, so those lockfiles do not change. A consumer that puts both on
-one classpath already gets a mixed RDF4J graph today; with 6.x OWL API's Rio parsers would run against a major version
-four releases newer, so that combination should be treated as unsupported until step 9.
+The optional OWL API/HermiT transitive graph is isolated strictly to `:rdf:reasoning-hermit` (excluded from `kastor-bom` and never on the runtime classpath of `:tools:onto-quality*` or any other Apache-2.0 module, enforced by `checkNoLgplPropagation`). A consumer that opts into both `rdf-reasoning-hermit` and `rdf-rdf4j` on one classpath should keep OWL API's Rio dependencies aligned; with RDF4J 6.x that combination should be treated as unsupported.
 
 The Kotlin ABI of the three modules names only `Repository`, `Resource`, `Statement` and `Value`, which all still
 exist, so the ABI dumps would stay unchanged. The break for consumers is the Java baseline, the RDF4J major on their
@@ -133,12 +127,5 @@ metadata. Check out the branch, run steps 2–4 of the procedure, and push.
 
 ## Verification metadata hygiene
 
-- `gradle/verification-metadata.xml` still lists superseded components: 232 of 1,121 components have more
-  than one version (for example `ai.djl:api:0.28.0` next to `0.31.1`). Gradle only ever adds entries, so they
-  accumulate with every upgrade. Regenerate the file periodically (quarterly, or after each upgrade family)
-  on a machine with at least 8 GB free memory with `scripts/regenerate-verification-metadata.sh`, which
-  starts from an empty component list, resolves every configuration and runs the build and consumer checks. Review the
-  diff: it must only remove components (or re-add identical checksums), never change an existing checksum.
-- `verify-signatures` is `false`: only SHA-256 checksums are verified. Enabling PGP signature
-  verification (with `<trusted-keys>`) would detect a compromised upstream re-publication that
-  checksums recorded after the fact cannot. Recommended once the dependency set is stable.
+- `gradle/verification-metadata.xml` accumulates entries over time because Gradle only adds entries during `--write-verification-metadata`. Regenerate the file periodically (quarterly, or after each upgrade family) on a machine with at least 8 GB free memory with `scripts/regenerate-verification-metadata.sh`, which starts from an empty component list, resolves every configuration, and runs the build and consumer checks. Review the diff: it must only remove superseded components (or re-add identical checksums), never change an existing checksum.
+- `verify-signatures` is `false`: only SHA-256 checksums are verified. Enabling PGP signature verification (with `<trusted-keys>`) would detect a compromised upstream re-publication that checksums recorded after the fact cannot. Recommended once the dependency set is stable.

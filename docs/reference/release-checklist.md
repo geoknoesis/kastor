@@ -18,7 +18,7 @@ The settings below are applied. They were last read back with read-only `gh api`
 | Pages source | **workflow** (`build_type: workflow`) | `pages.yml` as the only deployment | 3.3 |
 | Code security | **enabled**: Dependabot vulnerability alerts, Dependabot security updates, secret scanning and push protection | leaked-secret blocking, dependency fixes | 3.3 |
 | Private vulnerability reporting | **enabled** (`{"enabled":true}`) | `SECURITY.md` reporting channel | 3.3 |
-| Environment secrets (4) | **not set** (`gh api repos/geoknoesis/kastor/environments/release/secrets` lists none) | `publish.yml` signing and upload | 3.4 |
+| Environment secrets (6) | **not set** (`gh api repos/geoknoesis/kastor/environments/release/secrets` lists none) | `publish.yml` signing, Maven Central Portal upload, and Gradle Plugin Portal upload (`GRADLE_PUBLISH_KEY`, `GRADLE_PUBLISH_SECRET`) | 3.4 |
 
 `scripts/check-release-checklist.py` (run by the gate-script unit tests) fails when the test floors quoted in step 2 differ from those `release-readiness.yml` enforces. The table above is not generated: it records the live state, so re-read it when settings change.
 
@@ -46,11 +46,13 @@ The settings below are applied. They were last read back with read-only `gh api`
 2. Verify in the run:
    - `staged-consumer (ubuntu-latest)` and `staged-consumer (windows-latest)` both pass, then `local-signing` passes.
    - The *Verify executed test counts and skips* step prints the counts above the floors (overall 5,800; RDF corpus 1,845; SHACL module 460 with `Shacl12NativeConformanceTest=166`).
-   - The *Inspect metadata and documentation jars* step prints `Validated metadata, required artifacts and SBOMs for N staged publications`.
+   - The *Inspect metadata and documentation jars* step prints `Validated metadata, required artifacts and SBOMs for N staged publications`. Confirm `scripts/check-staged-publications.py` verified:
+     - every binary, sources, and javadoc JAR bundles `META-INF/LICENSE` and `META-INF/NOTICE` (and `rdf-reasoning-hermit` carries `META-INF/LGPL-DEPENDENCIES-NOTICE` and LGPL POM comments while remaining excluded from `kastor-bom`);
+     - every published JVM module has normalized CycloneDX SBOMs (`*-cyclonedx.json` and `*-cyclonedx.xml`) using published Maven `artifactId` coordinates (`pkg:maven/com.geoknoesis.kastor/<artifactId>@<version>`) rather than internal Gradle project directory names.
    - The *Verify plugin configuration cache reuse* step passes (`Reusing configuration cache`).
 3. Download and inspect the artifacts (`gh run download <run-id>`):
-   - `staged-release-ubuntu-latest` / `staged-release-windows-latest`: `release-repository/` holds every expected artifact ID (`rdf-*`, `kastor-gen-*`, `onto-quality*`, `kastor-bom`, the plugin marker), unsigned, and each module's `-cyclonedx.json`/`-cyclonedx.xml` SBOM. **This exact artifact is what `publish.yml` signs and uploads for a tag.**
-   - `local-signing-evidence`: `signing-verification.json` lists the verified artifacts with `"tampered_artifact_rejected": true`. Only a run on the release commit counts.
+   - `staged-release-ubuntu-latest` / `staged-release-windows-latest`: `release-repository/` holds every expected artifact ID (`rdf-*`, `kastor-gen-*`, `onto-quality*`, `kastor-bom`, the plugin marker `com.geoknoesis.kastor.gen.gradle.plugin`), unsigned, and each JVM module's normalized `-cyclonedx.json`/`-cyclonedx.xml` SBOM. **This exact artifact is what `publish.yml` signs and uploads for a tag.**
+   - `local-signing-evidence`: `signing-verification.json` lists the verified artifacts (including detached `.asc` signatures on every JAR, POM, `.module`, and `-cyclonedx.{json,xml}` SBOM) with `"tampered_artifact_rejected": true`. Only a run on the release commit counts.
 4. Run **Conformance** manually (`gh workflow run conformance.yml --ref main`) and check that the full RDF 1.2 and SHACL 1.2 floors pass.
 
 ## 3. Configure GitHub (once, maintainer with admin rights)
@@ -86,13 +88,15 @@ Run these in this order.
    - the `main-required-checks` branch ruleset: the strict required checks above, with no bypass actors;
    - GitHub Pages built by GitHub Actions (`pages.yml`) instead of the legacy branch build;
    - code security: Dependabot vulnerability alerts (`PUT vulnerability-alerts`), Dependabot security updates (`PUT automated-security-fixes`), secret scanning with push protection (`PATCH` `security_and_analysis`), and private vulnerability reporting (`PUT private-vulnerability-reporting`). Pass `--no-security-features` to leave these untouched. Private repositories must enable the Dependency graph first (step 1).
-4. **Secrets.** Set the four environment secrets. The script prints these commands; values are entered interactively, never as arguments:
+4. **Secrets.** Set the release environment secrets (Maven Central Portal + signing, plus Gradle Plugin Portal credentials for `com.geoknoesis.kastor.gen`). Values are entered interactively, never as arguments:
 
    ```bash
    gh secret set KASTOR_SIGNING_KEY      --env release < private-key.asc
    gh secret set KASTOR_SIGNING_PASSWORD --env release
    gh secret set CENTRAL_TOKEN_USERNAME  --env release
    gh secret set CENTRAL_TOKEN_PASSWORD  --env release
+   gh secret set GRADLE_PUBLISH_KEY      --env release
+   gh secret set GRADLE_PUBLISH_SECRET   --env release
    gh secret list --env release
    ```
 
@@ -114,11 +118,12 @@ Run these in this order.
    - It refuses a version already on Maven Central.
    - It refuses to upload while an earlier deployment of the same tag is still live (see below).
    - It does **not** rebuild. It downloads the `staged-release-ubuntu-latest` artifact that readiness staged, tested and consumed in this run, and verifies its checksums and metadata.
-   - It signs every file with the release key and verifies each signature, then zips the bundle. The bundle's SHA-256 is written to the job summary.
+   - It signs every published file with the release key and verifies each detached `.asc` signature (including every `.jar`, `.pom`, `.module`, `*-cyclonedx.json`, and `*-cyclonedx.xml` SBOM), then zips the bundle. The bundle's SHA-256 is written to the job summary.
    - It records a GitHub build provenance attestation (`actions/attest-build-provenance`) for every jar, POM, Gradle module file, CycloneDX SBOM and the bundle. Check one with `gh attestation verify <file> --repo geoknoesis/kastor`.
-   - It uploads the bundle and records the deployment id as the artifact `central-deployment-vX.Y.Z` (kept 90 days).
+   - It uploads the bundle to Maven Central Portal (`https://central.sonatype.com/api/v1/publisher`) and records the deployment id as the artifact `central-deployment-vX.Y.Z` (kept 90 days).
    - It polls the Central Portal. It fails with the portal's error details if validation fails, and succeeds at `VALIDATED`.
-5. Release the validated deployment at <https://central.sonatype.com/publishing/deployments>.
+   - Automated Gradle Plugin Portal publication: verify the `:kastor-gen:gradle-plugin:publishPlugins` step publishes `com.geoknoesis.kastor.gen` (`X.Y.Z`) to <https://plugins.gradle.org/plugin/com.geoknoesis.kastor.gen> using `GRADLE_PUBLISH_KEY` / `GRADLE_PUBLISH_SECRET`.
+5. Release the validated deployment at <https://central.sonatype.com/publishing/deployments> (replaces retired OSSRH) and confirm `com.geoknoesis.kastor.gen` is visible on the Gradle Plugin Portal.
 6. Bump `main` to the next `-SNAPSHOT`.
 
 ### Re-running a tag and dropping a deployment
@@ -151,4 +156,4 @@ One gap remains. If the runner dies between the upload's HTTP response and the r
 ## Known limitations
 
 - **Dependency verification is checksum-only.** `gradle/verification-metadata.xml` sets `verify-signatures` to `false` on purpose: SHA-256 checksums of every resolved artifact are pinned and reviewed, but PGP signatures of upstream artifacts are not checked, so a first-seen artifact is trusted on the checksum recorded when the metadata is regenerated (`scripts/regenerate-verification-metadata.sh`). Enabling signature verification is a possible future hardening, not a current guarantee.
-- **Build-script conventions deferred on purpose.** The root `build.gradle.kts` adds `slf4j-api` as an `implementation` dependency (and the test dependencies) to every non-platform module, including examples, and uses an `afterEvaluate` heuristic to attach the build-internal platform to resolvable configurations that extend a project dependency. Narrowing either changes published POM scopes and the dependency locks, so it needs a deliberate lock refresh (`scripts/refresh-dependency-locks.sh`) and a published-POM comparison. The Windows `staged-consumer` job also uploads a `release-repository` that `publish.yml` never uses (it consumes the Ubuntu artifact); it is kept so maintainers can inspect both platforms' staging output.
+- **Build-script conventions deferred on purpose.** The root `build.gradle.kts` adds shared test dependencies (`kotlin-test`, JUnit Jupiter/Platform) to every non-platform module, including examples, and uses an `afterEvaluate` heuristic to attach the build-internal `:build-platform` to resolvable configurations that extend a project dependency (excluding `sbomRuntimeClasspath` so internal alignment BOMs never pollute published SBOMs). Narrowing either requires a deliberate lock refresh (`scripts/refresh-dependency-locks.sh`) and a published-POM comparison. The Windows `staged-consumer` job also uploads a `release-repository` that `publish.yml` never uses (it consumes the Ubuntu artifact); it is kept so maintainers can inspect both platforms' staging output.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.xsd
 
 import com.geoknoesis.kastor.rdf.InternalKastorApi
@@ -8,11 +9,11 @@ import com.geoknoesis.kastor.rdf.InternalKastorApi
  * value ranges of the integer types). See [XsdNumbers], [XsdTemporals] and [isDuration] for the grammars.
  */
 @InternalKastorApi
-object XsdLexical {
+public object XsdLexical {
 
     /** The three duration datatypes. */
     @InternalKastorApi
-    enum class DurationKind(val localName: String) {
+    public enum class DurationKind(public val localName: String) {
         DURATION("duration"),
         DAY_TIME("dayTimeDuration"),
         YEAR_MONTH("yearMonthDuration"),
@@ -26,7 +27,7 @@ object XsdLexical {
      * The lexical form is matched as it is: callers that collapse white space trim it first.
      */
     @JvmStatic
-    fun isValid(datatypeIri: String, lexical: CharSequence): Boolean? {
+    public fun isValid(datatypeIri: String, lexical: CharSequence): Boolean? {
         if (!datatypeIri.startsWith(XSD_NAMESPACE)) return null
         XsdNumbers.integerRange(datatypeIri)?.let { range -> return XsdNumbers.parseInteger(lexical)?.let { it in range } ?: false }
         XsdTemporalKind.of(datatypeIri)?.let { return XsdTemporals.parse(it, lexical) != null }
@@ -41,7 +42,7 @@ object XsdLexical {
 
     /** The value of an `xsd:boolean` lexical form (`true`, `false`, `1`, `0`), or `null`. */
     @JvmStatic
-    fun parseBoolean(lexical: CharSequence): Boolean? = when (lexical.takeIf { it.length <= 5 }?.toString()) {
+    public fun parseBoolean(lexical: CharSequence): Boolean? = when (lexical.takeIf { it.length <= 5 }?.toString()) {
         "true", "1" -> true
         "false", "0" -> false
         else -> null
@@ -53,7 +54,7 @@ object XsdLexical {
      * least one after `T`. A `dayTimeDuration` has no `Y` or date `M`; a `yearMonthDuration` only `Y` and `M`.
      */
     @JvmStatic
-    fun isDuration(kind: DurationKind, lexical: CharSequence): Boolean {
+    public fun isDuration(kind: DurationKind, lexical: CharSequence): Boolean {
         XsdWork.charge(lexical.length)
         val s = lexical
         var i = if (s.startsWith("-")) 1 else 0

@@ -8,8 +8,8 @@
 - **`RdfTriple`**: `subject: RdfResource`, `predicate: Iri`, `obj: RdfTerm`.
 
 ### Query results
-- **`SparqlQueryResult`**: iterable of `BindingSet` rows with `first()`, `toList()`, and `asSequence()`; use **`asFlow("s", "p", "o")`** (from `com.geoknoesis.kastor.rdf.sparql`) to stream rows as a Kotlin **`Flow`** and optionally require that each solution binds the listed variables.
-- **`BindingSet`**: lookup by variable name via `get("name")`, plus typed accessors like `getString`, `getInt`, `getDouble`. Prefer **`getAs<Iri>("s")`** / **`getAsOrThrow<String>("label")`** and **`requireVariables("s", "p", "o")`** (`com.geoknoesis.kastor.rdf.sparql`) for compile-time typed reads and shape checks — see [How to use typed SPARQL bindings and Flow APIs](../guides/how-to-sparql-bindings-and-flows.md).
+- **`SparqlQueryResult`**: iterable of `BindingSet` rows with `first()`, `toList()`, and `asSequence()`; use **`asFlow("s", "p", "o")`** (from `com.geoknoesis.kastor.rdf.sparql.lang`) to stream rows as a Kotlin **`Flow`** and optionally require that each solution binds the listed variables.
+- **`BindingSet`**: lookup by variable name via `get("name")`, plus typed accessors like `getString`, `getInt`, `getDouble`. Prefer **`getAs<Iri>("s")`** / **`getAsOrThrow<String>("label")`** and **`requireVariables("s", "p", "o")`** (`com.geoknoesis.kastor.rdf.sparql.lang`) for compile-time typed reads and shape checks — see [How to use typed SPARQL bindings and Flow APIs](../guides/how-to-sparql-bindings-and-flows.md).
 - **Streaming RDF**: `Rdf.parseStreaming` is still a **`Sequence<RdfTriple>`**; wrap with **`Rdf.parseStreamingFlow(...)`** or **`getTriples().asRdfTriplesFlow()`** (`com.geoknoesis.kastor.rdf`) for **`Flow`**-based pipelines with cooperative cancellation.
 
 ### Graph abstraction
@@ -92,8 +92,9 @@ interface RdfRepository : Dataset, SparqlMutable {
 }
 ```
 
-**Note:** `RdfRepository` implements `Dataset`, so every repository is a SPARQL‑compliant
-dataset (default graph + named graphs). Use `Dataset` for read‑only query scope, and
+**Note:** `RdfRepository` implements `Dataset`, so every repository exposes the
+dataset model (default graph + named graphs). Query support is provider-dependent;
+the bundled graph-only memory provider has no SPARQL engine. Use `Dataset` for read‑only query scope, and
 `RdfRepository` when you need mutations.
 
 ### Factory DSL
@@ -133,7 +134,7 @@ val graph = Rdf.graph {
 }
 ```
 
-See [RDF Terms](../resources/rdfterms.md#triple-dsl-natural-language-for-rdf-statements-) for complete documentation.
+See [RDF Terms](../resources/rdfterms.md#triple-dsl-natural-language-for-rdf-statements) for complete documentation.
 
 
 

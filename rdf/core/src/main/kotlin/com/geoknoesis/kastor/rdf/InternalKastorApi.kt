@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -19,4 +20,4 @@ package com.geoknoesis.kastor.rdf
     AnnotationTarget.TYPEALIAS,
 )
 @MustBeDocumented
-annotation class InternalKastorApi
+public annotation class InternalKastorApi

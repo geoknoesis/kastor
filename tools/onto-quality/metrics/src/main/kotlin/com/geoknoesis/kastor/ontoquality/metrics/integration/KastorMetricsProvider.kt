@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.integration
 
 import com.geoknoesis.kastor.ontoquality.integration.MetricsContext
@@ -23,7 +24,7 @@ import java.util.Locale
  *     .build()
  * ```
  */
-class KastorMetricsProvider(
+public class KastorMetricsProvider @JvmOverloads public constructor(
     config: MetricsConfig = MetricsConfig.default(),
     private val importanceWeights: ImportanceWeights = ImportanceWeights.default(),
 ) : MetricsProvider {
@@ -44,6 +45,17 @@ class KastorMetricsProvider(
 
     private fun renderSummary(report: VocabularyMetricsReport): String =
         buildString {
+            if (report.owl.entityCounts.totalNamedClasses == 0L && report.skos.conceptCount.rawValue > 0.0) {
+                val sk = report.skos
+                appendLine("**SKOS metric summary**")
+                appendLine()
+                appendLine("- Concepts: ${sk.conceptCount.rawValue.toLong()}, Concept schemes: ${sk.conceptSchemeCount}")
+                appendLine("- PrefLabel coverage: ${formatPercent(sk.prefLabelCoverage.rawValue)}")
+                appendLine("- Definition coverage: ${formatPercent(sk.definitionCoverage.rawValue)}")
+                appendLine("- Orphan concepts: ${sk.orphanConceptCount.rawValue.toLong()}")
+                appendLine("- Sibling cohorts: ${sk.siblingCohorts.cohortCount.rawValue.toLong()}")
+                return@buildString
+            }
             appendLine("**OQuaRE metric summary**")
             appendLine()
             val oq = report.owl.oquare

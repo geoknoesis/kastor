@@ -24,14 +24,16 @@ The Kastor RDF framework now includes a comprehensive reasoning system that prov
 
 Which types are actually served depends on the providers on the classpath:
 
-| Provider | Supported `ReasonerType`s | Notes |
-|----------|---------------------------|-------|
-| Memory (built in) | `RDFS` | RDFS rules rdfs2, rdfs3, rdfs5, rdfs7, rdfs9 and rdfs11 applied to a fixpoint; no axiomatic triples |
-| Jena (`rdf-jena-reasoning`) | `RDFS`, `OWL_MICRO`, `OWL_RL`, `CUSTOM` | `OWL_MICRO` uses Jena's OWL Micro rule reasoner (fast, incomplete OWL fragment); `OWL_RL` uses Jena's OWL rule reasoner, which is close to but not a complete OWL 2 RL implementation; `CUSTOM` requires at least one `customRules` entry; `OWL_EL`, `OWL_QL`, `OWL_DL` are rejected |
-| RDF4J (`rdf-rdf4j-reasoning`) | `RDFS` | RDF4J ships no OWL reasoner |
-| HermiT (`rdf-reasoning-hermit`) | `HERMIT`, `OWL_DL` | OWL 2 DL; defaults to `streamingMode = false`; the timeout is enforced by a watchdog that interrupts the reasoner; `owl:imports` is never followed (see below) |
+| Provider | Supported `ReasonerType`s | Capabilities & Notes |
+|----------|---------------------------|----------------------|
+| Memory (`rdf-reasoning`, built in) | `RDFS` | Semi-naive fixpoint of RDFS rules `rdfs2`, `rdfs3`, `rdfs5`, `rdfs7`, `rdfs9`, `rdfs11`; honors `enabledRules` subsets; no axiomatic triples; checks XSD lexical validity (`supportsConsistencyChecking = true`, `supportsClassification = true`); rejects non-empty `customRules`; enforces `timeout` and `materializationThreshold` |
+| Jena (`rdf-jena-reasoning`) | `RDFS`, `OWL_MICRO`, `OWL_RL`, `CUSTOM` | Full `RDFSRuleReasoner` (or `GenericRuleReasoner` for RDFS rule subsets); `OWL_MICRO` (fast, incomplete OWL fragment) and `OWL_RL` (close to, but not complete, OWL 2 RL) require their default `enabledRules`; `CUSTOM` requires at least one `customRules` entry (Jena rule syntax); `OWL_EL`, `OWL_QL`, `OWL_DL` are rejected; suppresses empty-graph axioms by default (`parameters["includeAxiomaticTriples"] = true` to include); enforces `timeout` via bounded daemon workers and `materializationThreshold` |
+| RDF4J (`rdf-rdf4j-reasoning`) | `RDFS` | Forward-chaining `SchemaCachingRDFSInferencer` (RDF4J ships no OWL reasoner); requires all four RDFS rule groups in `enabledRules` (no subsets); checks built-in XSD lexical validity via `XMLDatatypeUtil`; suppresses empty-graph axioms by default (`parameters["includeAxiomaticTriples"] = true` to include); enforces `timeout` via bounded daemon workers and `materializationThreshold` during closure read-back (`maxMemoryUsage` is not enforced inside RDF4J `commit()`) |
+| HermiT (`rdf-reasoning-hermit`, opt-in LGPL, **excluded from `kastor-bom`**) | `HERMIT`, `OWL_DL` | OWL 2 DL via OWL API `5.5.1` + HermiT `1.4.5.519`; defaults to `streamingMode = false`; rejects `streamingMode = true`, `enableIncrementalReasoning = true`, `cacheResults = true`, and non-empty `customRules`; enforces `timeout` via bounded daemon loads + repeated watchdog `OWLReasoner.interrupt()` and `materializationThreshold` per inferred triple; `owl:imports` is never followed (see below) |
 
-Consistency results come from the engine's own checks rather than being assumed.
+Consistency results come from each engine's own checks rather than being assumed.
+
+> **HermiT licensing & BOM exclusion.** `com.geoknoesis.kastor:rdf-reasoning-hermit` is **excluded from `kastor-bom`** and is not a runtime dependency of any other published Kastor module (enforced by `checkNoLgplPropagation`). Kastor's adapter source is Apache-2.0, but HermiT's runtime dependencies carry **LGPL-3.0** (`org.semanticweb.hermit`), **LGPL-2.1(+)** (`trove4j`, `java-getopt`), and dual **LGPL-3.0 / Apache-2.0** (`owlapi-*`). Opt in explicitly by coordinate and version (`com.geoknoesis.kastor:rdf-reasoning-hermit:0.3.0-SNAPSHOT`), and review `NOTICE` and `META-INF/LGPL-DEPENDENCIES-NOTICE` for compliance requirements.
 
 **HermiT never resolves `owl:imports`.** The graph you pass is the whole input: an `owl:imports` triple in it is kept as a declaration, but its target is not fetched over HTTP, not read from a `file:` IRI, and contributes nothing to the result; an import that could not be resolved anyway does not fail the call. Reasoning over an imported ontology means merging it into the graph first, loaded under your own policy (for example `Rdf.parseFromUrl(url, format, UrlLoadOptions(...))`).
 
@@ -151,24 +153,32 @@ val largeGraphConfig = ReasonerConfig.forLargeGraphs()
 // Memory-constrained configuration
 val memoryConfig = ReasonerConfig.forMemoryConstrained()
 
-// Custom configuration
+// Custom configuration (timeout and materializationThreshold are validated in ReasonerConfig.init)
 val customConfig = ReasonerConfig(
     reasonerType = ReasonerType.RDFS,
     enabledRules = setOf(
         ReasoningRule.RDFS_SUBCLASS,
         ReasoningRule.RDFS_SUBPROPERTY
     ),
-    timeout = Duration.ofMinutes(10),
+    timeout = Duration.ofMinutes(10),       // must be strictly positive (> 0), else IllegalArgumentException
+    materializationThreshold = 100_000L,    // must be strictly positive (> 0), else IllegalArgumentException
     includeAxioms = true
 )
 ```
+
+**Validated `ReasonerConfig` limits and option support:**
+- **`timeout`** (default `5` minutes; `10` minutes for `owlDl()` / `hermit()`): validated at construction time — zero or negative durations throw `IllegalArgumentException`. Exceeding the timeout at runtime throws `IllegalStateException`.
+- **`materializationThreshold`** (default `1_000_000L`): validated at construction time — zero or negative values throw `IllegalArgumentException`. Exceeding the inferred-triple threshold at runtime throws `IllegalArgumentException`.
+- **`streamingMode`**: defaults to `false` for `HERMIT` and `OWL_DL` (whole-ontology DL reasoners cannot stream), and `true` otherwise.
+- **`enableIncrementalReasoning` / `cacheResults`**: none of the bundled providers currently supports incremental reasoning (`supportsIncrementalReasoning = false`); HermiT explicitly rejects `streamingMode = true`, `enableIncrementalReasoning = true`, `cacheResults = true`, or non-empty `customRules`. The `forLargeGraphs()` and `forMemoryConstrained()` presets target RDFS workflows and should not be passed directly to HermiT.
+- **Exception hierarchy**: reasoning failures throw `ReasoningException` (which extends `RdfExtensionException`, so `catch (e: RdfException)` also catches reasoning failures).
 
 ## 🔧 **Reasoning Results**
 
 The `ReasoningResult` provides comprehensive information about the reasoning process:
 
 ```kotlin
-data class ReasoningResult(
+class ReasoningResult(
     val originalGraph: RdfGraph,
     val inferredTriples: List<RdfTriple>,
     val classification: ClassificationResult?,
@@ -181,7 +191,7 @@ data class ReasoningResult(
 ### **Classification Results**
 
 ```kotlin
-data class ClassificationResult(
+class ClassificationResult(
     val classHierarchy: Map<Iri, List<Iri>>,      // class -> superclasses
     val instanceClassifications: Map<Iri, List<Iri>>, // instance -> types
     val propertyHierarchy: Map<Iri, List<Iri>>,   // property -> superproperties
@@ -193,7 +203,7 @@ data class ClassificationResult(
 ### **Consistency Checking**
 
 ```kotlin
-data class ConsistencyResult(
+class ConsistencyResult(
     val isConsistent: Boolean,
     val inconsistencies: List<Inconsistency>,
     val warnings: List<String>,
@@ -206,7 +216,7 @@ data class ConsistencyResult(
 `RdfReasoner.validateOntology(graph)` returns the reasoning module's own `com.geoknoesis.kastor.rdf.reasoning.ValidationReport` (not the SHACL `ValidationReport`):
 
 ```kotlin
-data class ValidationReport(
+class ValidationReport(
     val isValid: Boolean,
     val violations: List<ValidationViolation>,
     val warnings: List<String>,
@@ -219,7 +229,7 @@ data class ValidationReport(
 Each reasoner provider reports its capabilities:
 
 ```kotlin
-data class ReasonerCapabilities(
+class ReasonerCapabilities(
     val supportedTypes: Set<ReasonerType>,
     val supportsIncrementalReasoning: Boolean,
     val supportsCustomRules: Boolean,
@@ -235,11 +245,12 @@ data class ReasonerCapabilities(
 
 The framework uses Java ServiceLoader for automatic discovery of reasoner providers:
 
-- **`rdf-reasoning` artifact**: `MemoryReasonerProvider` (always available once `rdf-reasoning` is on the classpath)
-- **`rdf-jena-reasoning` artifact**: `JenaReasonerProvider` (SPI + direct import)
-- **`rdf-rdf4j-reasoning` artifact**: `Rdf4jReasonerProvider` (SPI + direct import)
+- **`rdf-reasoning` artifact**: `MemoryReasonerProvider` (always available once `rdf-reasoning` is on the classpath; priority `-100`)
+- **`rdf-jena-reasoning` artifact**: `JenaReasonerProvider` (SPI + direct import; priority `50`)
+- **`rdf-rdf4j-reasoning` artifact**: `Rdf4jReasonerProvider` (SPI + direct import; priority `40`)
+- **`rdf-reasoning-hermit` artifact** *(opt-in LGPL, excluded from `kastor-bom`)*: `HermitReasonerProvider` (SPI + direct import; priority `100`)
 
-Add **`com.geoknoesis.kastor:rdf-jena-reasoning`** / **`com.geoknoesis.kastor:rdf-rdf4j-reasoning`** alongside **`com.geoknoesis.kastor:rdf-jena`** / **`rdf-rdf4j`** when you need those providers; they are **not** transitive from the store adapters.
+Add **`com.geoknoesis.kastor:rdf-jena-reasoning`** / **`com.geoknoesis.kastor:rdf-rdf4j-reasoning`** alongside **`com.geoknoesis.kastor:rdf-jena`** / **`rdf-rdf4j`** when you need those providers; they are **not** transitive from the store adapters. For OWL 2 DL, add **`com.geoknoesis.kastor:rdf-reasoning-hermit:0.3.0-SNAPSHOT`** with an explicit version (it is intentionally excluded from `kastor-bom` due to its LGPL runtime dependencies).
 
 ## 📊 **Performance Considerations**
 
@@ -301,7 +312,7 @@ To add reasoning to existing Kastor applications:
    implementation(project(":rdf:rdf4j-reasoning")) // RDF4J-backed RdfReasonerProvider
    ```
 
-   For Maven coordinates, use the [**kastor-bom**](https://github.com/geoknoesis/kastor/blob/main/bom/build.gradle.kts); optional reasoners are published as **`rdf-jena-reasoning`** and **`rdf-rdf4j-reasoning`**.
+   For Maven coordinates, use the [**kastor-bom**](https://github.com/geoknoesis/kastor/blob/main/bom/build.gradle.kts) for Apache-2.0 reasoners (**`rdf-reasoning`**, **`rdf-jena-reasoning`**, **`rdf-rdf4j-reasoning`**). The optional OWL 2 DL module **`rdf-reasoning-hermit`** is **excluded from `kastor-bom`** because its runtime dependencies carry LGPL-3.0 / LGPL-2.1(+) terms; declare it with an explicit version only when you accept those terms.
 
 2. **Use Reasoning**:
    ```kotlin

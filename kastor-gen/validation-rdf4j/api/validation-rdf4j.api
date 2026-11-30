@@ -1,7 +1,6 @@
-public final class com/geoknoesis/kastor/gen/validation/rdf4j/Rdf4jValidation : com/geoknoesis/kastor/gen/runtime/ValidationContext, java/lang/AutoCloseable {
+public final class com/geoknoesis/kastor/gen/validation/rdf4j/Rdf4jValidation : com/geoknoesis/kastor/gen/runtime/ValidationContext {
 	public static final field Companion Lcom/geoknoesis/kastor/gen/validation/rdf4j/Rdf4jValidation$Companion;
 	public static final field DEFAULT_MAX_CACHED_GRAPHS I
-	public static final field MAX_CACHED_GRAPHS I
 	public static final field MAX_CACHED_GRAPHS_PROPERTY Ljava/lang/String;
 	public fun <init> ()V
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfGraph;)V

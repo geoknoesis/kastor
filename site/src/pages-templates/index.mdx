@@ -1,0 +1,226 @@
+---
+title: Kastor
+description: Domain-first Kotlin & Java 21 SDK for RDF 1.2, native SHACL 1.2 validation, KSP ontology codegen (Kastor Gen), and ontology-quality tooling across Jena, RDF4J, Memory, and SPARQL.
+template: splash
+editUrl: false
+---
+
+import { Card, CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components';
+
+export const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+<div class="kastor-hero-wrap">
+  <div>
+    <div class="kastor-eyebrow"><span class="kastor-eyebrow-dot" aria-hidden="true"></span><span>Kotlin &amp; Java 21 · RDF 1.2 &amp; SHACL 1.2 · Apache 2.0</span></div>
+    <h1 class="kastor-hero-title">Domain-first RDF for <span class="kastor-gradient">Kotlin &amp; JVM</span> teams</h1>
+    <p class="kastor-hero-lead">
+      Keep your business types pure and vendor-free. Kastor gives you an expressive Kotlin DSL,
+      native <strong>SHACL 1.2</strong> validation, <strong>KSP codegen</strong>, and pluggable
+      <strong>Jena</strong>, <strong>RDF4J</strong>, memory, or <strong>SPARQL</strong> backends—behind one clean, hardened API.
+    </p>
+    <div class="kastor-cta-row">
+      <a class="kastor-btn kastor-btn-primary" href={`${base}/kastor/getting-started/installation/`}>
+        Get started →
+      </a>
+      <a class="kastor-btn kastor-btn-secondary" href={`${base}/kastor/getting-started/kastor-in-5-minutes/`}>
+        5-minute tour
+      </a>
+      <a class="kastor-btn kastor-btn-secondary" href="https://github.com/geoknoesis/kastor" target="_blank" rel="noopener">
+        GitHub
+      </a>
+    </div>
+
+```kotlin title="build.gradle.kts"
+implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
+implementation("com.geoknoesis.kastor:rdf-core")
+implementation("com.geoknoesis.kastor:rdf-jena")
+```
+  </div>
+
+  <div>
+    <Tabs>
+      <TabItem label="Kotlin DSL">
+```kotlin
+import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.vocab.FOAF
+
+fun main() {
+    Rdf.memory().use { repo ->
+        repo.add {
+            val alice = iri("https://example.org/alice")
+            alice has FOAF.name with "Alice"
+            alice has FOAF.knows with iri("https://example.org/bob")
+        }
+
+        val query = SparqlSelectQuery("""
+            PREFIX foaf: <http://xmlns.com/foaf/0.1/>
+            SELECT ?name WHERE {
+              <https://example.org/alice> foaf:name ?name
+            }
+        """.trimIndent())
+        repo.select(query).forEach { println(it.getString("name")) }
+    }
+}
+```
+      </TabItem>
+      <TabItem label="SHACL 1.2">
+```kotlin
+import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
+import com.geoknoesis.kastor.rdf.vocab.*
+
+val shapes = shacl {
+    nodeShape("https://example.org/PersonShape") {
+        targetClass(FOAF.Person)
+        property(FOAF.name) {
+            minCount = 1
+            datatype = XSD.string
+        }
+    }
+}
+
+val report = ShaclValidation.validator().validate(dataGraph, shapes)
+check(report.isValid) { report.violations.joinToString() }
+```
+      </TabItem>
+      <TabItem label="Kastor Gen">
+```kotlin
+import com.geoknoesis.kastor.gen.annotations.Rdf
+import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
+
+@Rdf(
+    ontologyPath = "ontologies/dcat-catalog.ttl",
+    shacl = "shapes/dcat-shapes.shacl.ttl",
+    validationAnnotations = ValidationAnnotations.JAKARTA
+)
+interface Catalog {
+    val title: String
+    val datasets: List<Dataset>
+}
+```
+      </TabItem>
+      <TabItem label="Java 21">
+```java
+import com.geoknoesis.kastor.rdf.*;
+import com.geoknoesis.kastor.rdf.vocab.FOAF;
+
+try (var repo = Rdf.memory()) {
+    var alice = RdfJava.iri("https://example.org/alice");
+    RdfJava.addTriple(repo, alice, FOAF.INSTANCE.getName(), RdfJava.literal("Alice"));
+    var q = RdfJava.selectQuery(
+        "PREFIX foaf: <http://xmlns.com/foaf/0.1/> " +
+        "SELECT ?n WHERE { ?s foaf:name ?n }"
+    );
+    repo.select(q).forEach(r -> System.out.println(r.getString("n")));
+}
+```
+      </TabItem>
+    </Tabs>
+  </div>
+</div>
+
+<div class="kastor-trust-strip" role="region" aria-label="Engineering highlights">
+  <div class="kastor-stat">
+    <strong>RDF 1.2 &amp; SHACL 1.2</strong>
+    <span>W3C suites &amp; linear-time RE2/J validation</span>
+  </div>
+  <div class="kastor-stat">
+    <strong>25 Modules · 0 Split Packages</strong>
+    <span>JDK 21 JPMS-ready with binary ABI checks</span>
+  </div>
+  <div class="kastor-stat">
+    <strong>4 Pluggable Engines</strong>
+    <span>Memory, Apache Jena, Eclipse RDF4J, SPARQL</span>
+  </div>
+  <div class="kastor-stat">
+    <strong>Hardened &amp; SBOM-Backed</strong>
+    <span>DNS pinning, bounded parsers, CycloneDX</span>
+  </div>
+</div>
+
+## Everything you need for production knowledge graphs
+
+<CardGrid>
+  <Card title="Domain-first Kotlin & Java 21" icon="laptop">
+    Model pure Kotlin interfaces or Java 21 types. Reach RDF through explicit handles, typed vocabularies, and <code>RdfJava</code>—never leaking vendor <code>Model</code> types into business logic.
+  </Card>
+  <Card title="Native SHACL 1.2 & RDF 1.2" icon="approve-check-circle">
+    First-class triple terms, directional language strings, SPARQL 1.2 JSON decoding, and a native SHACL 1.2 engine backed by linear-time RE2/J regexes.
+  </Card>
+  <Card title="Kastor Gen (KSP Codegen)" icon="rocket">
+    Turn SHACL shapes, OWL/RDFS ontologies, and JSON-LD contexts into type-safe Kotlin interfaces, wrappers, and Jakarta Bean Validation annotations at compile time.
+  </Card>
+  <Card title="Pluggable Engines" icon="puzzle">
+    Write once against <code>rdf-core</code> and swap in-memory graphs, Apache Jena, Eclipse RDF4J, or remote SPARQL 1.1/1.2 endpoints via configuration.
+  </Card>
+  <Card title="Ontology Quality & Semantic AI" icon="magnifier">
+    Audit ontologies in CI with <code>onto-quality</code>: vocabulary metrics, local ONNX MiniLM embeddings for near-duplicate detection, and optional Koog LLM explanations.
+  </Card>
+  <Card title="Security & Supply-Chain Ready" icon="setting">
+    DNS-pinned <code>https:</code>/<code>http:</code> loading, sandboxed SPARQL execution, single-pass bounded JSON-LD, LGPL-free core BOM, and CycloneDX SBOMs on every artifact.
+  </Card>
+</CardGrid>
+
+## Why teams choose Kastor over raw triple-store APIs
+
+<div class="kastor-table-wrap">
+<table class="kastor-compare-table">
+  <thead>
+    <tr>
+      <th>Engineering Goal</th>
+      <th class="kastor-col">Kastor</th>
+      <th>Typical RDF APIs alone</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Clean domain boundaries</strong></td>
+      <td class="kastor-col">Pure Kotlin/Java types; explicit RDF handles &amp; KSP wrappers</td>
+      <td>Couples domain services directly to vendor <code>Model</code> / <code>Graph</code> APIs</td>
+    </tr>
+    <tr>
+      <td><strong>Shapes &amp; vocabularies → code</strong></td>
+      <td class="kastor-col">Type-safe DSL + <strong>Kastor Gen</strong> (SHACL / OWL / JSON-LD → Kotlin)</td>
+      <td>Hand-written URI string constants and ad hoc mappers</td>
+    </tr>
+    <tr>
+      <td><strong>Backend portability</strong></td>
+      <td class="kastor-col">Same code across Memory, Jena, RDF4J, and remote SPARQL</td>
+      <td>Locked to one vendor’s classes and query model</td>
+    </tr>
+    <tr>
+      <td><strong>RDF 1.2 &amp; SHACL 1.2 depth</strong></td>
+      <td class="kastor-col">W3C RDF 1.2 suites, native linear-time <strong>SHACL 1.2</strong></td>
+      <td>Fragmented 1.2 / SHACL support across separate stacks</td>
+    </tr>
+    <tr>
+      <td><strong>Untrusted input hardening</strong></td>
+      <td class="kastor-col">DNS pinning, sandboxed SPARQL, bounded parsers, RE2/J regexes</td>
+      <td>Caller must assemble SSRF, ReDoS, and memory guards manually</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+## Pick your starting point
+
+<CardGrid>
+  <LinkCard title="Kastor in 5 Minutes" description="Guided tour of the DSL, SPARQL, providers, SHACL, and KSP codegen." href={`${base}/kastor/getting-started/kastor-in-5-minutes/`} />
+  <LinkCard title="Installation & BOM" description="Gradle & Maven coordinates, provider selection, and JDK 21 setup." href={`${base}/kastor/getting-started/installation/`} />
+  <LinkCard title="Kastor Gen (KSP)" description="Generate typed Kotlin interfaces and Jakarta validation from SHACL/OWL." href={`${base}/kastor-gen/`} />
+  <LinkCard title="Spring Boot 3 & Java 21" description="Inject RdfRepository beans and use the idiomatic RdfJava facade." href={`${base}/kastor/getting-started/spring-boot-quickstart/`} />
+  <LinkCard title="Comparison with Other APIs" description="Detailed technical comparison against Apache Jena and Eclipse RDF4J." href={`${base}/kastor/getting-started/comparison-with-other-apis/`} />
+  <LinkCard title="SHACL & Reasoning" description="Native SHACL 1.2, RDFS/OWL reasoning, and optional HermiT support." href={`${base}/kastor/features/shacl-validation/`} />
+  <LinkCard title="KDoc API Reference (Dokka)" description="Aggregated Kotlin & Java API reference across all Kastor modules." href={`${base}/api/`} />
+  <LinkCard title="Migrating to 0.3" description="Upgrade guide covering breaking changes, JPMS modules, and RDF 1.2." href={`${base}/kastor/guides/migrating-to-03/`} />
+</CardGrid>
+
+<div class="kastor-cta-banner">
+  <h2>Ready to build domain-first RDF?</h2>
+  <p>Drop the Kastor BOM into your Gradle build and ship your first validated graph in minutes.</p>
+  <div class="kastor-cta-row">
+    <a class="kastor-btn kastor-btn-primary" href={`${base}/kastor/getting-started/installation/`}>Install Kastor</a>
+    <a class="kastor-btn kastor-btn-banner-secondary" href="https://github.com/geoknoesis/kastor/discussions" target="_blank" rel="noopener">Join Discussions</a>
+  </div>
+</div>

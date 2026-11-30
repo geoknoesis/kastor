@@ -18,8 +18,10 @@
 #   5. The bundle is uploaded with publishingType=USER_MANAGED. The job then polls the Central Portal
 #      until the deployment is VALIDATED (success) or FAILED (job fails with the errors).
 #      A maintainer releases the validated deployment from https://central.sonatype.com.
-#   6. Bump main to the next `-SNAPSHOT`.
-# Gradle Plugin Portal publication of com.geoknoesis.kastor.gen is not automated yet.
+#   6. `publish-gradle-plugin` runs after `publish` validates on Maven Central and publishes
+#      com.geoknoesis.kastor.gen to the Gradle Plugin Portal when GRADLE_PUBLISH_KEY and
+#      GRADLE_PUBLISH_SECRET are configured in the `release` environment.
+#   7. Bump main to the next `-SNAPSHOT`.
 name: Publish release
 
 on:
@@ -307,3 +309,59 @@ jobs:
           name: central-bundle
           path: build/central/
           if-no-files-found: ignore
+
+  publish-gradle-plugin:
+    needs: [readiness, publish]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    environment:
+      name: release
+    steps:
+      - name: Check Gradle Plugin Portal credentials
+        id: secrets
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        shell: bash
+        run: |
+          if [ -n "$(printf '%s' "$GRADLE_PUBLISH_KEY" | tr -d '[:space:]')" ] && \
+             [ -n "$(printf '%s' "$GRADLE_PUBLISH_SECRET" | tr -d '[:space:]')" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Skipping Gradle Plugin Portal publication: GRADLE_PUBLISH_KEY and/or GRADLE_PUBLISH_SECRET are not set in the 'release' environment."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.secrets.outputs.enabled == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify tag matches the release version
+        if: steps.secrets.outputs.enabled == 'true'
+        shell: bash
+        run: |
+          version="$(sed -n 's/^version=//p' gradle.properties | tr -d '[:space:]')"
+          case "$version" in
+            ""|*-SNAPSHOT) echo "::error::gradle.properties version '$version' is not a release version"; exit 1 ;;
+          esac
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match gradle.properties version=$version"; exit 1
+          fi
+
+      - name: Set up JDK 21
+        if: steps.secrets.outputs.enabled == 'true'
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Publish Kastor Gen plugin to Gradle Plugin Portal
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          GRADLE_PUBLISH_KEY: ${{ secrets.GRADLE_PUBLISH_KEY }}
+          GRADLE_PUBLISH_SECRET: ${{ secrets.GRADLE_PUBLISH_SECRET }}
+        shell: bash
+        run: ./gradlew :kastor-gen:gradle-plugin:publishPlugins --no-daemon

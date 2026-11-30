@@ -123,7 +123,7 @@ Providers are registered via **`java.util.ServiceLoader`** using:
 
 `META-INF/services/com.geoknoesis.kastor.rdf.shacl.ShaclValidatorProvider`
 
-The in-repo default registration today lists the memory-based provider; as the native engine ships, its provider replaces or sits alongside that entry. Bridge modules add **additional** service files in their own JARs.
+The in-repo default registration lists `NativeShaclValidatorProvider` (`"kastor"`) as the primary native provider (the legacy `MemoryShaclValidator` / `"memory"` alias is deprecated). Bridge modules add **additional** service files in their own JARs.
 
 **JVM note:** ServiceLoader is the default discovery mechanism on JVM only; see non-goals ([§4](#4-non-goals-initial-phases)) for multiplatform.
 
@@ -141,7 +141,7 @@ Choosing among multiple providers must use a **deterministic policy**. **`AUTO` 
 
 - **Profile satisfaction (superset check):** A provider **matches** the request when, for every capability **required** by the requested `ValidationProfile` (see [§11](#11-capabilities-and-profiles)), the corresponding bit (or structured field) on `getCapabilities()` is **true**. A provider **may** expose additional capabilities (superset).
 - **Granularity vs [§5.1](#51-rdf-12-triple-terms-native-policy):** `ValidatorCapabilities` **must** expose distinct flags for at least **`supportsRdf12TripleTermsInData`** and **`supportsRdf12TripleTermsInShapeParameters`** so `AUTO` does not pick native at P1a (data-only triple terms) when the profile requires shape-parameter triple terms (P1b), nor pick a bridge that omits either bit while the profile demands it.
-- **Ordering among matches:** Prefer **native** when it satisfies the profile and `EnginePreference` allows it; otherwise lowest `priority`, then lexicographic `getType()` as in [§7.1](#71-failure-semantics-normative).
+- **Ordering among matches:** Prefer **native** when it satisfies the profile and `EnginePreference` allows it; otherwise **highest `priority()` wins**, then lexicographic `getType()` tiebreaker as in [§7.1](#71-failure-semantics-normative).
 
 **Observability:** The **Kastor default** `ValidatorRegistry` / factory path **must** log once per constructed validator (or per stable `ValidationConfig` fingerprint) at **INFO**: resolved **`getType()`**, **`EnginePreference`**, and **`ValidationProfile`**. Custom registries **should** do the same so operators can explain “why Jena / why RDF4J” without attaching a debugger.
 
@@ -149,7 +149,7 @@ Choosing among multiple providers must use a **deterministic policy**. **`AUTO` 
 |-----------|-------------|
 | **`providerId: String?`** on `ValidationConfig` | If set, **only** that provider may satisfy the request. |
 | **`EnginePreference`** (new on `ValidationConfig`) | `NATIVE_FIRST`, `BRIDGE_FIRST`, `AUTO` — ordering when several providers match the profile. |
-| **`priority: Int`** on `ShaclValidatorProvider` (new) | Lower value wins when preference and capabilities tie. |
+| **`priority(): Int`** on `ShaclValidatorProvider` (new) | Highest `priority()` wins when preference and capabilities tie (with lexicographic `getType()` tiebreaker). |
 
 ### 7.1 Failure semantics (normative)
 
@@ -172,7 +172,7 @@ When **`EngineMetadata`** (or equivalent) exposes engine/vendor SHACL versions, 
 
 | Artifact | Purpose |
 |----------|---------|
-| **`shacl-validation` (existing)** | API: `ShaclValidator`, `ValidationConfig`, `ValidationReport`, `ShaclValidatorProvider`, registry, façade. Minimal or no engine-specific code. |
+| **`rdf-shacl-validation`** | API: `ShaclValidator`, `ValidationConfig`, `ValidationReport`, `ShaclValidatorProvider`, registry, façade. Minimal or no engine-specific code. |
 | **Native implementation** (split internally when size warrants) | `shacl-model`, `shacl-parse`, `shacl-core`, `shacl-sparql`, `shacl-expr`, `shacl-rules` as subprojects or packages; published under the same or coordinated version as Kastor. |
 | **`shacl-validation-jena` (optional)** | Depends on Jena + Kastor Jena adapter; converts graphs, runs Jena SHACL, maps report to Kastor types. |
 | **`shacl-validation-rdf4j` (optional)** | Same pattern for RDF4J. |
@@ -361,13 +361,13 @@ Phases below are **ordered**; each should add **exit criteria** in the issue tra
 
 | Phase | Deliverable |
 |-------|-------------|
-| **P0a** | Registry: `providerId`, `EnginePreference`, `priority`, failure semantics ([§7](#7-provider-resolution-required-hardening)); typed **`ShaclValidationException`** hierarchy ([Appendix A](#appendix-a-contract-surfaces-and-source-of-truth)); granular **`ValidatorCapabilities`** + `AUTO` satisfaction ([§7](#7-provider-resolution-required-hardening), [§11](#11-capabilities-and-profiles)); nested **`ValidationConfig`** value types (`CacheConfig`, `StreamingConfig`, `DatasetConfig`) ([Appendix A](#appendix-a-contract-surfaces-and-source-of-truth)). **Optional split:** if sealed **`ValidationProfile`** migration blocks integrators, land **`P0a.1`** immediately after for profile types only ([§11](#11-capabilities-and-profiles)). |
+| **P0a** | Registry: `providerId`, `EnginePreference`, `priority`, failure semantics ([§7](#7-provider-resolution-required-hardening)); typed **`ShaclValidationException`** hierarchy ([Appendix A](#appendix-a-contract-surfaces-and-source-of-truth)); granular **`ValidatorCapabilities`** + `AUTO` satisfaction ([§7](#7-provider-resolution-required-hardening), [§11](#11-capabilities-and-profiles)); nested **`ValidationConfig`** value types (`CacheConfig`, `DatasetConfig`) ([Appendix A](#appendix-a-contract-surfaces-and-source-of-truth)). **Optional split:** if sealed **`ValidationProfile`** migration blocks integrators, land **`P0a.1`** immediately after for profile types only ([§11](#11-capabilities-and-profiles)). |
 | **P0b** | **Benchmark harness** (JMH + macro corpus), baselines under `benchmarks/shacl/jmh/baselines/`, CI thresholds ([§9.3](#93-performance-engineering-jvm)); does **not** block P1a on functional work |
 | P1a | Native: **compile** shapes → `CompiledShapeGraph`, **full path engine**, **non-SPARQL** Core constraints + unit/W3C slice coverage |
 | P1b | Native: **full SHACL 1.2 Core** including logical operators, qualified value shapes, remaining Core components, and **triple-term shape parameters** per [§5.1](#51-rdf-12-triple-terms-native-policy) |
 | P1c | Native: RDF **`sh:ValidationReport`** emission and **parity** checks vs in-memory `ValidationReport` |
 | P2 | SPARQL Extensions via Kastor SPARQL |
-| P3 | **Node Expressions public API** (for embedders such as Klotho Lens `ShaclNodeExpression`) — **before P4** because product embeddings depend on it; **not** because the Node Expressions TR is more stable than Rules (it is not); track FPWD drift via pinned WD + capability flags. |
+| P3 | **Node Expressions public API** (for downstream embedders implementing `ShaclNodeExpression`) — **before P4** because downstream embeddings depend on it; **not** because the Node Expressions TR is more stable than Rules (it is not); track FPWD drift via pinned WD + capability flags. |
 | P4 | Rules + integration with reasoning / entailment configuration |
 | P5 | Optional `shacl-validation-jena` / `rdf4j` modules shipping `ShaclValidatorProvider` |
 | P6 | Streaming API (`Flow`), **incremental** validation where spec and correctness constraints allow ([§9.4](#94-streaming-and-incremental-validation-scope)) |
@@ -407,7 +407,7 @@ Authoritative **Kotlin types** today live in the **`rdf/shacl/validation`** modu
 
 **Planned `ShaclValidationException` hierarchy (all extend common base)**
 
-- **`ShaclValidationException`** — abstract or concrete base for **caller/registry/shapes-setup** failures (not a normal `ValidationReport` outcome). The legacy **`ValidationException`** in `MemoryShaclValidator.kt` subclasses it and is deprecated: nothing throws it since the `memory` provider became an alias of the native engine.
+- **`ShaclValidationException`** (extends **`RdfExtensionException`**) — base for **caller/registry/shapes-setup** failures (not a normal `ValidationReport` outcome). `NativeShaclValidatorProvider` (`"kastor"`) is the primary native provider; the legacy `MemoryShaclValidator` (`"memory"`) alias and **`ValidationException`** in `MemoryShaclValidator.kt` are deprecated.
 - **`ProviderNotFoundException`**, **`UnsupportedProfileException`** — registry ([§7.1](#71-failure-semantics-normative)).
 - **`ShapesGraphNotFoundException`** — declared shapes reference **missing** from the dataset (no triples to load). **`ShapesGraphAccessException`** — resolution **attempted** but failed (network, I/O, policy denial when `allowImportFetch` is true, etc.). See [§9.2](#92-dataset-named-graphs-and-shape-graph-imports).
 - **`StaleShapesGraphTagException`** — compile cache tag mismatch ([§9.3](#93-performance-engineering-jvm)).
@@ -421,7 +421,7 @@ Authoritative **Kotlin types** today live in the **`rdf/shacl/validation`** modu
 
 **Planned `ValidationConfig` shape (P0a)**
 
-Prefer **nested value types** (e.g. `CacheConfig`, `StreamingConfig`, `DatasetConfig`) so defaults stay grouped and the public `ValidationConfig` does not accumulate a dozen top-level fields. The flat table below is the **logical** surface; map to nested types in the implementing PR.
+Prefer **nested value types** (e.g. `CacheConfig`, `DatasetConfig`) so defaults stay grouped and the public `ValidationConfig` does not accumulate a dozen top-level fields. The flat table below is the **logical** surface; map to nested types in the implementing PR.
 
 **Planned `ValidationConfig` fields** (names stable for discussion; finalize in PR to `ValidationConfig.kt`)
 

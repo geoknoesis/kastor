@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -104,6 +105,30 @@ class LabelExtractorTest {
             )
         val pairs = LabelExtractor.extractLabelAndDefinitionTexts(graph).associate { (iri, p) -> iri.value.substringAfter('#') to p }
         assertEquals(mapOf("Car" to ("car" to "A road vehicle."), "Velo" to ("vélo" to "Un deux-roues.")), pairs)
+    }
+
+    @Test
+    fun `extractLabelAndDefinitionTexts includes rdfs Class and skos Concept`() {
+        val graph =
+            Rdf.parse(
+                prefixes + "\n" +
+                    """
+                    ex:OwlCls a owl:Class ; rdfs:label "owl"@en ; rdfs:comment "OWL class."@en .
+                    ex:RdfsCls a rdfs:Class ; rdfs:label "rdfs"@en ; rdfs:comment "RDFS class."@en .
+                    ex:Concept a skos:Concept ; skos:prefLabel "concept"@en ; skos:definition "A SKOS concept."@en .
+                    ex:Untyped rdfs:label "plain"@en ; rdfs:comment "Not a class or concept."@en .
+                    """.trimIndent(),
+                RdfFormat.TURTLE,
+            )
+        val pairs = LabelExtractor.extractLabelAndDefinitionTexts(graph).associate { (iri, p) -> iri.value.substringAfter('#') to p }
+        assertEquals(
+            mapOf(
+                "OwlCls" to ("owl" to "OWL class."),
+                "RdfsCls" to ("rdfs" to "RDFS class."),
+                "Concept" to ("concept" to "A SKOS concept."),
+            ),
+            pairs,
+        )
     }
 
     @Test

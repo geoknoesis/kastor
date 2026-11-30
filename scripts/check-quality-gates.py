@@ -1,10 +1,12 @@
-"""Gate dependency advice, module test populations and opt-in coverage against reviewed policies."""
+"""Gate dependency advice, module test populations, opt-in coverage, and lockfile hygiene against reviewed policies."""
 import argparse
 import json
+import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
+LOCKFILE_IGNORED_DIRS = {".git", ".gradle", ".kotlin", "build", "_site", "node_modules", "vendor", "__pycache__"}
 
 
 def dependency_findings(report):
@@ -83,14 +85,48 @@ def coverage(directory, policy):
             print(f'{module}: {kind} {ratio:.1%}, minimum {minimum:.1%}')
 
 
+def lockfiles(directory):
+    """Fail if any gradle.lockfile sits outside root, gradle/build-platform, or a module with build.gradle.kts."""
+    root = Path(directory).resolve()
+    found = []
+    orphans = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(
+            name for name in dirnames
+            if name not in LOCKFILE_IGNORED_DIRS and not name.startswith(".venv")
+        )
+        if "gradle.lockfile" in filenames:
+            parent = Path(dirpath)
+            rel_parent = parent.relative_to(root).as_posix()
+            rel_lock = (parent / "gradle.lockfile").relative_to(root).as_posix()
+            found.append(rel_lock)
+            allowed = (
+                rel_parent == "."
+                or rel_parent == "gradle/build-platform"
+                or (parent / "build.gradle.kts").is_file()
+            )
+            if not allowed:
+                orphans.append(rel_lock)
+    if orphans:
+        raise ValueError(
+            "Orphan gradle.lockfile(s) without build.gradle.kts:\n  " + "\n  ".join(sorted(orphans))
+        )
+    print(f"Lockfiles gate: {len(found)} gradle.lockfile(s) verified, 0 orphans")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('gate', choices=['dependencies', 'tests', 'coverage'])
+    parser.add_argument('gate', choices=['dependencies', 'tests', 'coverage', 'lockfiles'])
     parser.add_argument('input', type=Path)
-    parser.add_argument('policy', type=Path)
+    parser.add_argument('policy', type=Path, nargs='?')
     args = parser.parse_args()
-    policy = json.loads(args.policy.read_text(encoding='utf-8'))
     try:
+        if args.gate == 'lockfiles':
+            lockfiles(args.input)
+            return
+        if args.policy is None:
+            raise ValueError(f"Gate '{args.gate}' requires a policy file")
+        policy = json.loads(args.policy.read_text(encoding='utf-8'))
         if args.gate == 'dependencies':
             dependencies(json.loads(args.input.read_text(encoding='utf-8')), policy)
         elif args.gate == 'tests':

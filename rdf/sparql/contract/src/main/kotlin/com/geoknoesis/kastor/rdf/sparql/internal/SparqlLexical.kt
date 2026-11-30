@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 /**
@@ -10,10 +11,11 @@ package com.geoknoesis.kastor.rdf.sparql.internal
  * [IllegalArgumentException]. The helpers operate on plain strings so this module stays free of
  * the core term types.
  */
-object SparqlLexical {
+@InternalSparqlContractApi
+public object SparqlLexical {
 
     /** Render an IRI as an `IRIREF` (`<...>`), rejecting characters the grammar forbids. */
-    fun iriRef(value: String): String {
+    public fun iriRef(value: String): String {
         require(value.isNotEmpty()) { "IRI must not be empty" }
         for (c in value) {
             require(c.code > 0x20 && c !in ILLEGAL_IRI_CHARS) {
@@ -40,7 +42,7 @@ object SparqlLexical {
      *
      * Unpaired UTF-16 surrogates cannot be encoded and are rejected.
      */
-    fun escapeString(s: String): String {
+    public fun escapeString(s: String): String {
         requireWellFormedUtf16(s, "String literal")
         return buildString(s.length + 2) {
             var afterBackslash = false
@@ -63,13 +65,13 @@ object SparqlLexical {
     }
 
     /** `"lexical"` with escaping. */
-    fun quoted(s: String): String = "\"${escapeString(s)}\""
+    public fun quoted(s: String): String = "\"${escapeString(s)}\""
 
     /**
      * `"lexical"@lang` or, with a base [direction] (`ltr`/`rtl`), the RDF 1.2 / SPARQL 1.2 form
      * `"lexical"@lang--dir`. The tag is rendered as held (no case normalisation).
      */
-    fun langLiteral(lexical: String, lang: String, direction: String? = null): String {
+    public fun langLiteral(lexical: String, lang: String, direction: String? = null): String {
         val base = "${quoted(lexical)}@${langTag(lang)}"
         if (direction == null) return base
         require(direction == "ltr" || direction == "rtl") { "Base direction must be 'ltr' or 'rtl', got '$direction'" }
@@ -77,11 +79,11 @@ object SparqlLexical {
     }
 
     /** `"lexical"^^<datatype>`, spelling JVM infinities with their XSD lexical forms for float/double. */
-    fun typedLiteral(lexical: String, datatype: String): String =
+    public fun typedLiteral(lexical: String, datatype: String): String =
         "${quoted(xsdLexical(lexical, datatype))}^^${iriRef(datatype)}"
 
     /** XSD spells the special floating-point values `INF`/`-INF`/`NaN`; the JVM spells them `Infinity`. */
-    fun xsdLexical(lexical: String, datatype: String): String {
+    public fun xsdLexical(lexical: String, datatype: String): String {
         if (datatype != XSD_DOUBLE && datatype != XSD_FLOAT) return lexical
         return when (lexical) {
             "Infinity", "+Infinity" -> "INF"
@@ -90,7 +92,7 @@ object SparqlLexical {
         }
     }
 
-    fun langTag(lang: String): String {
+    public fun langTag(lang: String): String {
         require(isLangTag(lang)) { "Invalid language tag for SPARQL: '${lang.take(64)}${if (lang.length > 64) "..." else ""}'" }
         return lang
     }
@@ -124,14 +126,14 @@ object SparqlLexical {
      * with core's `BlankNode.toString()`, which encodes any id and never maps two ids to one label (here `a` and
      * `_:a` would both give `_:a`). Use that for `BlankNode` values.
      */
-    fun blankNode(id: String): String {
+    public fun blankNode(id: String): String {
         val label = id.removePrefix("_:")
         require(BNODE_LABEL.matches(label)) { "Invalid blank node label for SPARQL: '$id'" }
         return "_:$label"
     }
 
     /** Validate a variable name against the SPARQL `VARNAME` production. */
-    fun varName(name: String): String {
+    public fun varName(name: String): String {
         require(VARNAME.matches(name)) { "Invalid SPARQL variable name: '$name'" }
         return name
     }
@@ -140,13 +142,13 @@ object SparqlLexical {
      * Validate a prefix label against `PN_PREFIX`. The label of a namespace (`PNAME_NS`) is optional,
      * so the empty string, the empty prefix of `PREFIX : <...>`, is a prefix label too.
      */
-    fun prefixLabel(prefix: String): String {
+    public fun prefixLabel(prefix: String): String {
         require(prefix.isEmpty() || PN_PREFIX.matches(prefix)) { "Invalid SPARQL prefix label: '$prefix'" }
         return prefix
     }
 
     /** SPARQL 1.2 `VERSION "X.Y"`; the specifier is a string literal. */
-    fun versionDecl(version: String): String {
+    public fun versionDecl(version: String): String {
         require(VERSION.matches(version)) { "Version must be in format X.Y: '$version'" }
         return "VERSION \"$version\""
     }
@@ -156,7 +158,7 @@ object SparqlLexical {
      * name (`ex:fn`, requires a matching PREFIX), an absolute IRI (`http://example.org/fn`,
      * `urn:fn`) or a bracketed IRI (`<http://example.org/fn>`). Anything else is rejected.
      */
-    fun functionName(name: String): String = when {
+    public fun functionName(name: String): String = when {
         BUILTIN_NAME.matches(name) -> name
         name.startsWith("<") && name.endsWith(">") -> iriRef(name.substring(1, name.length - 1))
         ABSOLUTE_IRI.containsMatchIn(name) -> iriRef(name)
@@ -164,7 +166,7 @@ object SparqlLexical {
         else -> throw IllegalArgumentException("Invalid SPARQL function name: '$name'")
     }
 
-    fun requireWellFormedUtf16(s: String, what: String) {
+    public fun requireWellFormedUtf16(s: String, what: String): Unit {
         var i = 0
         while (i < s.length) {
             val c = s[i]

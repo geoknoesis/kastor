@@ -87,7 +87,7 @@ Literals represent raw data values, like a name, an age, or a date. They can onl
 A triple brings the subject, predicate, and object together to form a complete statement.
 
   * **`RdfTriple`**: This is a simple `data class` holding the three parts of a statement.
-  * **`TripleTerm`**: This is for RDF-Star, which lets you make statements *about other statements*. It wraps a triple so it can be used as a subject or object.
+  * **`TripleTerm`**: This is for RDF-Star, which lets you make statements *about other statements*. It wraps a triple as an RDF 1.2 object value. To attach statement metadata, use a resource reifier with `rdf:reifies`; a triple term cannot be a subject.
 
 <!-- end list -->
 

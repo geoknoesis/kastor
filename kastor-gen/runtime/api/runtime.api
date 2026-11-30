@@ -116,13 +116,6 @@ public final class com/geoknoesis/kastor/gen/runtime/GraphAccess$DefaultImpls {
 	public static fun read (Lcom/geoknoesis/kastor/gen/runtime/GraphAccess;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 }
 
-public final class com/geoknoesis/kastor/gen/runtime/GraphStateCache$Companion {
-	public final fun configuredMaxEntries (Ljava/lang/String;I)I
-}
-
-public final class com/geoknoesis/kastor/gen/runtime/GraphStateCache$Settings$Companion {
-}
-
 public final class com/geoknoesis/kastor/gen/runtime/GraphStateCacheInterruptedException : java/lang/IllegalStateException {
 	public fun <init> (Ljava/lang/String;Ljava/lang/Throwable;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -378,6 +371,18 @@ public final class com/geoknoesis/kastor/gen/runtime/ResourceViewsKt {
 	public static synthetic fun resource$default (Lcom/geoknoesis/kastor/rdf/RdfRepository;Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/runtime/Resource;
 }
 
+public final class com/geoknoesis/kastor/gen/runtime/ShaclCoreChecks {
+	public static final field INSTANCE Lcom/geoknoesis/kastor/gen/runtime/ShaclCoreChecks;
+	public static final fun closedViolations (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/util/Set;)Ljava/util/List;
+	public static final fun compareTerms (Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/lang/Integer;
+	public static final fun disjointViolations (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun duplicateLangTags (Ljava/util/List;)Ljava/util/List;
+	public static final fun equalsViolations (Ljava/util/List;Ljava/util/List;)Ljava/util/List;
+	public static final fun lessThanViolations (Ljava/util/List;Ljava/util/List;Z)Ljava/util/List;
+	public static final fun matchesLanguageIn (Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/util/Collection;)Z
+	public static final fun withCycleGuard (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lkotlin/jvm/functions/Function0;)Z
+}
+
 public final class com/geoknoesis/kastor/gen/runtime/ShaclPattern {
 	public static final field Companion Lcom/geoknoesis/kastor/gen/runtime/ShaclPattern$Companion;
 	public static final field MAX_STEPS J
@@ -414,6 +419,7 @@ public final class com/geoknoesis/kastor/gen/runtime/ShaclValidationKt {
 }
 
 public final class com/geoknoesis/kastor/gen/runtime/ShaclViolation {
+	public static final field Companion Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation$Companion;
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/RdfResource;
@@ -429,14 +435,43 @@ public final class com/geoknoesis/kastor/gen/runtime/ShaclViolation {
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getActualValue ()Lcom/geoknoesis/kastor/rdf/RdfTerm;
 	public final fun getConstraintIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getConstraintIriValue ()Ljava/lang/String;
 	public final fun getExpectedValue ()Lcom/geoknoesis/kastor/rdf/RdfTerm;
 	public final fun getFocusNode ()Lcom/geoknoesis/kastor/rdf/RdfResource;
+	public final fun getFocusNodeIri ()Ljava/lang/String;
 	public final fun getMessage ()Ljava/lang/String;
 	public final fun getPath-UX4i1w8 ()Ljava/lang/String;
+	public final fun getPathIriValue ()Ljava/lang/String;
 	public final fun getSeverity ()Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;
 	public final fun getShapeIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getShapeIriValue ()Ljava/lang/String;
 	public fun hashCode ()I
+	public static final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/gen/runtime/ShaclViolation$Companion {
+	public final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun of (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static synthetic fun of$default (Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation$Companion;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public final fun ofIri (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
+	public static synthetic fun ofIri$default (Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation$Companion;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/gen/runtime/ShaclSeverity;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/runtime/ShaclViolation;
 }
 
 public final class com/geoknoesis/kastor/gen/runtime/SharedValidators {
@@ -444,6 +479,7 @@ public final class com/geoknoesis/kastor/gen/runtime/SharedValidators {
 	public static final fun close (Ljava/lang/Class;)Z
 	public static final fun closeAll ()V
 	public static final fun get (Ljava/lang/Class;Lkotlin/jvm/functions/Function0;)Lcom/geoknoesis/kastor/gen/runtime/ValidationContext;
+	public static final fun validate (Ljava/lang/Class;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lkotlin/jvm/functions/Function0;)Lcom/geoknoesis/kastor/gen/runtime/ValidationResult;
 }
 
 public abstract interface class com/geoknoesis/kastor/gen/runtime/ValidationContext : java/lang/AutoCloseable {

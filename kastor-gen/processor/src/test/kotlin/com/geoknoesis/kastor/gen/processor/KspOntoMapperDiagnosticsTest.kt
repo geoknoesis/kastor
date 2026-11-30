@@ -1,9 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor
 
+import com.geoknoesis.kastor.gen.processor.internal.core.OntoMapperProcessor
 import com.geoknoesis.kastor.gen.processor.internal.core.OntoMapperProcessorProvider
 import com.geoknoesis.kastor.gen.processor.testing.KotlinSourceCompiler
 import com.geoknoesis.kastor.gen.processor.testing.KspRunner
+import com.google.devtools.ksp.processing.CodeGenerator
+import com.google.devtools.ksp.processing.Dependencies
+import com.google.devtools.ksp.processing.SymbolProcessorProvider
 import org.junit.jupiter.api.Test
+import java.lang.reflect.Proxy
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -447,4 +453,113 @@ class KspOntoMapperDiagnosticsTest {
             """,
             "com.acme.kinds.G", "type parameters <A, B>",
         )
+
+    @Test
+    fun `var on list, enum and RDF term members is a KSP error and generates no wrapper`() {
+        val source = """
+            package com.acme.mut
+
+            import com.geoknoesis.kastor.gen.annotations.Rdf
+            import com.geoknoesis.kastor.rdf.Iri
+            import com.geoknoesis.kastor.rdf.RdfResource
+
+            enum class Status { OPEN, CLOSED }
+
+            @Rdf(iri = "https://example.test/Doc")
+            interface Doc {
+                @Rdf(iri = "https://example.test/tags")
+                var tags: List<String>
+                @Rdf(iri = "https://example.test/status")
+                var status: Status
+                @Rdf(iri = "https://example.test/homepage")
+                var homepage: Iri?
+                @Rdf(iri = "https://example.test/ref")
+                var ref: RdfResource?
+            }
+        """.trimIndent()
+        val result = run("com/acme/mut/Doc.kt" to source)
+        for (member in listOf("'tags'", "'status'", "'homepage'", "'ref'")) {
+            assertTrue(result.errors.any { member in it && "not supported for generated mutation" in it }, result.errors.toString())
+        }
+        assertTrue(result.generated.isEmpty(), "no uncompilable wrapper should be generated: " + result.generated.keys)
+    }
+
+    @Test
+    fun `an unresolved QName on an @Rdf interface class is a KSP error and generates no wrapper`() {
+        val source = """
+            package com.acme.badqname
+
+            import com.geoknoesis.kastor.gen.annotations.Rdf
+
+            @Rdf(iri = "missing:Thing")
+            interface Thing {
+                @Rdf(iri = "https://example.test/name")
+                val name: String
+            }
+        """.trimIndent()
+        val result = run("com/acme/badqname/Thing.kt" to source)
+        assertTrue(result.errors.any { "missing:Thing" in it }, result.errors.toString())
+        assertTrue(result.generated.isEmpty(), "no wrapper should be generated when class QName fails: " + result.generated.keys)
+    }
+
+    @Test
+    fun `generated wrappers declare isolating dependencies and include referenced enum and typealias files`() {
+        val captured = mutableListOf<Triple<String, Boolean, Set<String>>>()
+        val provider = SymbolProcessorProvider { env ->
+            val delegate = env.codeGenerator
+            val recording = Proxy.newProxyInstance(
+                CodeGenerator::class.java.classLoader,
+                arrayOf(CodeGenerator::class.java),
+            ) { _, method, args ->
+                if (method.name == "createNewFile" && args != null && args.size >= 3) {
+                    val deps = args[0] as Dependencies
+                    captured += Triple(
+                        args[2] as String,
+                        deps.aggregating,
+                        deps.originatingFiles.map { it.fileName }.toSet(),
+                    )
+                }
+                method.invoke(delegate, *(args ?: emptyArray()))
+            } as CodeGenerator
+            OntoMapperProcessor(recording, env.logger, env.options)
+        }
+        val result = KspRunner.run(
+            provider,
+            mapOf(
+                "com/acme/deps/Base.kt" to """
+                    package com.acme.deps
+                    import com.geoknoesis.kastor.gen.annotations.Rdf
+                    interface Base {
+                        @Rdf(iri = "https://example.test/id")
+                        val id: String
+                    }
+                """.trimIndent(),
+                "com/acme/deps/Status.kt" to """
+                    package com.acme.deps
+                    enum class Status { OPEN, CLOSED }
+                """.trimIndent(),
+                "com/acme/deps/Aliases.kt" to """
+                    package com.acme.deps
+                    typealias StatusList = List<Status>
+                """.trimIndent(),
+                "com/acme/deps/Unrelated.kt" to """
+                    package com.acme.deps
+                    class Unrelated
+                """.trimIndent(),
+                "com/acme/deps/Doc.kt" to """
+                    package com.acme.deps
+                    import com.geoknoesis.kastor.gen.annotations.Rdf
+                    @Rdf(iri = "https://example.test/Doc")
+                    interface Doc : Base {
+                        @Rdf(iri = "https://example.test/statuses")
+                        val statuses: StatusList
+                    }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(emptyList(), result.errors)
+        val (_, aggregating, fileNames) = captured.single { it.first == "DocWrapper" }
+        assertFalse(aggregating, "wrapper files must be isolating so unrelated file edits do not re-trigger generation")
+        assertEquals(setOf("Doc.kt", "Base.kt", "Aliases.kt", "Status.kt"), fileNames)
+    }
 }

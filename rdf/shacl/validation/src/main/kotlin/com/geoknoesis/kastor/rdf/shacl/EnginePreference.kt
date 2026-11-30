@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 /**
@@ -5,7 +6,7 @@ package com.geoknoesis.kastor.rdf.shacl
  *
  * See [com.geoknoesis.kastor.rdf.shacl.ValidatorRegistry.createValidator].
  */
-enum class EnginePreference {
+public enum class EnginePreference {
     /** Prefer the Kastor native engine (`kastor`) when it matches; otherwise fall back. */
     NATIVE_FIRST,
 

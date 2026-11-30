@@ -5,11 +5,18 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 dependencies {
   implementation(libs.agents.tools)
   implementation(libs.prompt.executor.anthropic.client)
   implementation(libs.prompt.executor.clients)
-  implementation(libs.prompt.executor.model)
   implementation(libs.prompt.executor.ollama.client)
   implementation(libs.prompt.executor.openai.client.base)
   implementation(libs.prompt.executor.openai.client)
@@ -17,6 +24,7 @@ dependencies {
   implementation(libs.prompt.model)
   runtimeOnly(libs.ktor.client.apache5)
   implementation(libs.ktor.client.core)
+  implementation(libs.ktor.http)
   runtimeOnly(libs.ktor.serialization.kotlinx.json)
   implementation(libs.kotlinx.serialization.core)
   implementation(project(":rdf:core"))

@@ -1,9 +1,10 @@
 public final class com/geoknoesis/kastor/ontoquality/MarkdownReportOptions {
+	public static final field Companion Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Companion;
 	public fun <init> ()V
+	public fun <init> (I)V
 	public fun <init> (IZ)V
 	public synthetic fun <init> (IZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()Z
+	public static final fun builder ()Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Builder;
 	public final fun copy (IZ)Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions;IZILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions;
 	public fun equals (Ljava/lang/Object;)Z
@@ -11,6 +12,17 @@ public final class com/geoknoesis/kastor/ontoquality/MarkdownReportOptions {
 	public final fun getUseAsciiSeverityMarkers ()Z
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Builder {
+	public fun <init> ()V
+	public final fun build ()Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions;
+	public final fun maxTopFindings (I)Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Builder;
+	public final fun useAsciiSeverityMarkers (Z)Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Builder;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions$Builder;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/OutputSanitizer {
@@ -114,6 +126,13 @@ public final class com/geoknoesis/kastor/ontoquality/QualityChecker {
 	public final fun check (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;)Lcom/geoknoesis/kastor/ontoquality/QualityReport;
 	public final fun check (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;Ljava/time/Duration;)Lcom/geoknoesis/kastor/ontoquality/QualityReport;
 	public final fun checkAsync (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lkotlinx/coroutines/flow/Flow;
+	public final fun checkCompletableFuture (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Ljava/util/concurrent/CompletableFuture;
+	public final fun checkCompletableFuture (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;)Ljava/util/concurrent/CompletableFuture;
+	public final fun checkCompletableFuture (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;Ljava/time/Duration;)Ljava/util/concurrent/CompletableFuture;
+	public final fun checkCompletableFuture (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;Ljava/time/Duration;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public final fun checkCompletableFuture (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun checkCompletableFuture$default (Lcom/geoknoesis/kastor/ontoquality/QualityChecker;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/reasoning/OntoQualityReasoningProfile;Ljava/time/Duration;Ljava/util/concurrent/Executor;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun checkCompletableFuture$default (Lcom/geoknoesis/kastor/ontoquality/QualityChecker;Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/concurrent/Executor;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
 	public final fun checkResource (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfResource;)Lcom/geoknoesis/kastor/ontoquality/QualityReport;
 }
 
@@ -216,6 +235,7 @@ public final class com/geoknoesis/kastor/ontoquality/SecretRedaction {
 	public static final field MIN_SUBSTRING_SECRET_LENGTH I
 	public static final fun isShort (Ljava/lang/String;)Z
 	public static final fun redact (Ljava/lang/String;Ljava/util/Collection;)Ljava/lang/String;
+	public static final fun redactGenericSecrets (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun redactUrlCredentials (Ljava/lang/String;)Ljava/lang/String;
 	public static final fun urlCredentials (Ljava/lang/String;)Ljava/util/List;
 }
@@ -271,12 +291,14 @@ public final class com/geoknoesis/kastor/ontoquality/catalog/ShapeMetadata {
 public final class com/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport {
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;)V
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;)V
-	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lcom/geoknoesis/kastor/ontoquality/QualityReport;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Ljava/util/List;
-	public final fun copy (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public final fun component4 ()Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;
+	public final fun copy (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Ljava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
 	public final fun describeMarkdown ()Ljava/lang/String;
 	public final fun describeMarkdown (Lcom/geoknoesis/kastor/ontoquality/MarkdownReportOptions;)Ljava/lang/String;
 	public final fun describeText ()Ljava/lang/String;
@@ -288,6 +310,7 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/ExplainedQualit
 	public final fun getHasExplanationFailures ()Z
 	public final fun getHasLlmExplanations ()Z
 	public final fun getReport ()Lcom/geoknoesis/kastor/ontoquality/QualityReport;
+	public final fun getTokenUsage ()Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -308,12 +331,13 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationFail
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions {
+	public static final field Companion Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Companion;
 	public fun <init> ()V
+	public fun <init> (I)V
+	public fun <init> (ILcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;)V
 	public fun <init> (ILcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;I)V
 	public synthetic fun <init> (ILcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()I
-	public final fun component2 ()Lcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;
-	public final fun component3 ()I
+	public static final fun builder ()Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder;
 	public final fun copy (ILcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;I)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;ILcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;IILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;
 	public fun equals (Ljava/lang/Object;)Z
@@ -322,6 +346,18 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOpti
 	public final fun getMinSeverity ()Lcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder {
+	public fun <init> ()V
+	public final fun batchSize (I)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder;
+	public final fun build ()Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;
+	public final fun maxFindings (I)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder;
+	public final fun minSeverity (Lcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions$Builder;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOptionsKt {
@@ -360,25 +396,77 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/FindingRef {
 	public fun equals (Ljava/lang/Object;)Z
 	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
 	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public static final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
 	public final fun getHexSha256 ()Ljava/lang/String;
 	public fun hashCode ()I
 	public static fun hashCode-impl (Ljava/lang/String;)I
+	public static final fun of (Ljava/lang/String;)Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
 	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/FindingRef$Companion {
+	public final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
 	public final fun from-6lKCVbs (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;I)Ljava/lang/String;
 	public final fun from-95-FFjg (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
+	public final fun of (Ljava/lang/String;)Ljava/lang/String;
+	public final fun of-95-FFjg (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public abstract interface class com/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher {
+	public static final field Companion Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher$Companion;
 	public abstract fun enrich (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Ljava/util/concurrent/CompletableFuture;
+	public fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Ljava/util/concurrent/CompletableFuture;
+	public fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public static fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public static fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher$Companion {
+	public final fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Ljava/util/concurrent/CompletableFuture;
+	public final fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Ljava/util/concurrent/CompletableFuture;
+	public final fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public static synthetic fun enrichAsync$default (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher$Companion;Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Ljava/util/concurrent/Executor;ILjava/lang/Object;)Ljava/util/concurrent/CompletableFuture;
+	public final fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public final fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public static synthetic fun enrichBlocking$default (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher$Companion;Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher$DefaultImpls {
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichAsync (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;Ljava/util/concurrent/Executor;)Ljava/util/concurrent/CompletableFuture;
+	public static fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
+	public static fun enrichBlocking (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lcom/geoknoesis/kastor/ontoquality/explanation/ExplanationOptions;)Lcom/geoknoesis/kastor/ontoquality/explanation/ExplainedQualityReport;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricherKt {
 	public static final fun enrich (Lcom/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher;Lcom/geoknoesis/kastor/ontoquality/QualityReport;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/geoknoesis/kastor/ontoquality/explanation/TokenUsage {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/Integer;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;I)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;I)Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;IILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/TokenUsage;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getInputTokens ()Ljava/lang/Integer;
+	public final fun getOutputTokens ()Ljava/lang/Integer;
+	public final fun getRequestCount ()I
+	public final fun getTotalTokens ()Ljava/lang/Integer;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/integration/MetricsContext {

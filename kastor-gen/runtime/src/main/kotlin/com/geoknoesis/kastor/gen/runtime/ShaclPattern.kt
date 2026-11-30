@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.sparql.internal.XPathPattern
@@ -8,11 +9,11 @@ import com.geoknoesis.kastor.rdf.sparql.internal.XPathRegex
  * regular expression engine: whether [valueLength] characters match [pattern] is not known, so the value is neither
  * accepted nor reported as a violation. An [IllegalArgumentException]: the value is too long for the pattern.
  */
-class ShaclPatternBudgetException(
+public class ShaclPatternBudgetException(
     /** The `sh:pattern` value. */
-    val pattern: String,
+    public val pattern: String,
     /** The length of the value, in UTF-16 code units. */
-    val valueLength: Int,
+    public val valueLength: Int,
     message: String,
 ) : IllegalArgumentException(message)
 
@@ -34,15 +35,15 @@ class ShaclPatternBudgetException(
  * ...; see the Kastor SHACL documentation) fails code generation; the constructor refuses it too, with an
  * [IllegalArgumentException].
  */
-class ShaclPattern internal constructor(
+public class ShaclPattern internal constructor(
     /** The `sh:pattern` value. */
-    val pattern: String,
+    public val pattern: String,
     /** The `sh:flags` value, or null. */
-    val flags: String?,
+    public val flags: String?,
     private val maxSteps: Long,
 ) {
     /** A pattern charged to the budget of [MAX_STEPS] steps. */
-    constructor(pattern: String, flags: String? = null) : this(pattern, flags, MAX_STEPS)
+    public constructor(pattern: String, flags: String? = null) : this(pattern, flags, MAX_STEPS)
 
     private val compiled: XPathPattern = XPathRegex.compile(pattern, flags)
     private val weight: Long = compiled.programSize.toLong().coerceAtLeast(1)
@@ -53,7 +54,7 @@ class ShaclPattern internal constructor(
      * @throws ShaclPatternBudgetException when the match would take more than [MAX_STEPS] steps (see the class
      *   documentation)
      */
-    fun containsMatchIn(value: CharSequence): Boolean {
+    public fun containsMatchIn(value: CharSequence): Boolean {
         val text = Charged(value.toString(), weight, maxSteps)
         try {
             return compiled.containsMatchIn(text)
@@ -71,9 +72,9 @@ class ShaclPattern internal constructor(
 
     override fun toString(): String = "ShaclPattern($pattern${flags?.let { ", flags=$it" } ?: ""})"
 
-    companion object {
+    public companion object {
         /** The steps (characters read times the size of the compiled pattern) one match may take. */
-        const val MAX_STEPS: Long = 200_000_000
+        public const val MAX_STEPS: Long = 200_000_000
     }
 
     private class BudgetExceeded : RuntimeException(null, null, false, false)

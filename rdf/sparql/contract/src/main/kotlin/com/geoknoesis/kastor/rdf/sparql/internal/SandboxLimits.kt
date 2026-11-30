@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 /**
@@ -11,26 +12,27 @@ package com.geoknoesis.kastor.rdf.sparql.internal
  * expression whose evaluation would exceed a bound fails the whole query with [SandboxLimitException] (fail closed: a
  * SPARQL error would make a `FILTER` false and could hide a SHACL violation).
  */
-object SandboxLimits {
+@InternalSparqlContractApi
+public object SandboxLimits {
 
     /** Longest string (lexical form, in UTF-16 chars) an expression may compute: 16 Mi chars (32 MiB). */
-    const val MAX_STRING_LENGTH: Int = 16 * 1024 * 1024
+    public const val MAX_STRING_LENGTH: Int = 16 * 1024 * 1024
 
     /**
      * Largest integer an expression may compute, in bits (about 19,700 decimal digits), and the largest unscaled
      * value of a computed decimal. Also the largest operand of a multiplication, division or modulo, whose cost grows
      * faster than its operands.
      */
-    const val MAX_INTEGER_BITS: Int = 64 * 1024
+    public const val MAX_INTEGER_BITS: Int = 64 * 1024
 
     /** Largest scale (digits after the point, or zeros before it) of a decimal an expression may compute. */
-    const val MAX_DECIMAL_SCALE: Int = 64 * 1024
+    public const val MAX_DECIMAL_SCALE: Int = 64 * 1024
 
     /**
      * Longest lexical form converted to an integer or a decimal (a cast such as `xsd:integer(?s)`, `STRDT(?s,
      * xsd:decimal)`): converting digits to a binary number costs more than linear time in their count.
      */
-    const val MAX_NUMERIC_LEXICAL_LENGTH: Int = 32 * 1024
+    public const val MAX_NUMERIC_LEXICAL_LENGTH: Int = 32 * 1024
 
     /**
      * Most characters the expressions of one sandboxed query may compute **in total**, over all its rows, aggregates,
@@ -39,20 +41,20 @@ object SandboxLimits {
      * so the budget is deterministic and bounds what the query can retain. Values read from the data or copied from an
      * argument (`STR`, `SUBSTR`, `IF`, ...) do not count: their size is the data's.
      */
-    const val MAX_COMPUTED_CHARACTERS: Long = 64L * 1024 * 1024
+    public const val MAX_COMPUTED_CHARACTERS: Long = 64L * 1024 * 1024
 
     /** Most characters the `GROUP_CONCAT` aggregates of one query may accumulate, over all their groups. */
-    const val MAX_GROUP_CONCAT_LENGTH: Long = MAX_STRING_LENGTH.toLong()
+    public const val MAX_GROUP_CONCAT_LENGTH: Long = MAX_STRING_LENGTH.toLong()
 
     /**
      * How many characters a regular expression ([SandboxRegex]) reads at most between two checks of the deadline (fewer
      * for a large compiled pattern), and how much replacement work `REPLACE` does between two checks.
      */
-    const val CHECK_INTERVAL: Int = 4096
+    public const val CHECK_INTERVAL: Int = 4096
 
     /** Fails with [SandboxLimitException] when a computed string of [length] chars would exceed [MAX_STRING_LENGTH]. */
     @JvmStatic
-    fun checkStringLength(length: Long, what: String) {
+    public fun checkStringLength(length: Long, what: String): Unit {
         if (length > MAX_STRING_LENGTH) {
             throw SandboxLimitException("$what would compute a string of $length characters (the limit is $MAX_STRING_LENGTH)")
         }
@@ -60,7 +62,7 @@ object SandboxLimits {
 
     /** Fails with [SandboxLimitException] when an integer of [bits] bits would exceed [MAX_INTEGER_BITS]. */
     @JvmStatic
-    fun checkIntegerBits(bits: Long, what: String) {
+    public fun checkIntegerBits(bits: Long, what: String): Unit {
         if (bits > MAX_INTEGER_BITS) {
             throw SandboxLimitException("$what would compute an integer of $bits bits (the limit is $MAX_INTEGER_BITS)")
         }
@@ -68,7 +70,7 @@ object SandboxLimits {
 
     /** Fails with [SandboxLimitException] when a decimal with [unscaledBits] and [scale] would exceed the bounds. */
     @JvmStatic
-    fun checkDecimal(unscaledBits: Long, scale: Long, what: String) {
+    public fun checkDecimal(unscaledBits: Long, scale: Long, what: String): Unit {
         checkIntegerBits(unscaledBits, what)
         if (scale > MAX_DECIMAL_SCALE || scale < -MAX_DECIMAL_SCALE) {
             throw SandboxLimitException("$what would compute a decimal of scale $scale (the limit is $MAX_DECIMAL_SCALE)")
@@ -77,7 +79,7 @@ object SandboxLimits {
 
     /** Fails with [SandboxLimitException] when a numeric lexical form of [length] chars is too long to convert. */
     @JvmStatic
-    fun checkNumericLexical(length: Int, what: String) {
+    public fun checkNumericLexical(length: Int, what: String): Unit {
         if (length > MAX_NUMERIC_LEXICAL_LENGTH) {
             throw SandboxLimitException(
                 "$what would convert a numeric lexical form of $length characters (the limit is $MAX_NUMERIC_LEXICAL_LENGTH)",
@@ -91,7 +93,7 @@ object SandboxLimits {
      * most 1 bit whatever the exponent.
      */
     @JvmStatic
-    fun powerBits(base: java.math.BigInteger, exponent: Long): Long {
+    public fun powerBits(base: java.math.BigInteger, exponent: Long): Long {
         val magnitude = base.abs()
         if (magnitude <= java.math.BigInteger.ONE || exponent <= 0) return magnitude.bitLength().toLong()
         val log2 = if (magnitude.bitLength() < 1000) Math.log(magnitude.toDouble()) / Math.log(2.0) else magnitude.bitLength() - 1.0
@@ -104,4 +106,5 @@ object SandboxLimits {
  * An expression of a sandboxed query exceeded one of the [SandboxLimits]. The query fails; providers report it as a
  * query error (`RdfQueryException`) whose cause chain holds this exception.
  */
-class SandboxLimitException(message: String) : RuntimeException(message)
+@InternalSparqlContractApi
+public class SandboxLimitException(message: String) : RuntimeException(message)

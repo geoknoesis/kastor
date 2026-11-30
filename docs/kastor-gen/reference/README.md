@@ -114,7 +114,7 @@ or when a value is skipped under `IllTypedValueHandling.SKIP`. Loading `OntoMapp
 
 ## Version Compatibility
 
-Built and tested with Kotlin 2.4.20, KSP 2.3.12 and JDK 21+.
+Built and tested with Kotlin 2.4.21, KSP 2.3.13 and JDK 21+.
 
 ## Getting Started
 

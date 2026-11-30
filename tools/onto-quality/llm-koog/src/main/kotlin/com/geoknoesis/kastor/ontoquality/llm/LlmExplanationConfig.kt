@@ -1,12 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.llm
 
-import ai.koog.prompt.llm.LLMProvider
-import ai.koog.prompt.llm.LLModel
 import ai.koog.prompt.executor.clients.anthropic.AnthropicModels
 import ai.koog.prompt.executor.clients.openai.OpenAIModels
 import ai.koog.prompt.executor.ollama.client.OllamaModels
+import ai.koog.prompt.llm.LLMProvider
+import ai.koog.prompt.llm.LLModel
 import com.geoknoesis.kastor.ontoquality.SecretRedaction
+import java.net.URI
+import java.net.URISyntaxException
 import java.time.Duration
+import java.util.Objects
 
 /** [text] with the user name and password of every URL replaced by `***` (the part between `://` and `@`). */
 internal fun redactUrlCredentials(text: String): String = SecretRedaction.redactUrlCredentials(text)
@@ -26,17 +30,17 @@ internal fun urlCredentials(url: String?): List<String> = SecretRedaction.urlCre
  * Whatever the provider, a reply is also bounded by the request timeout and by the reply caps of
  * [DefaultQualityExplanationEnricher] (500,000 characters per reply, 2,000 per text field).
  */
-enum class LlmProvider {
+public enum class LlmProvider {
     OPENAI,
     ANTHROPIC,
     OLLAMA,
     ;
 
     /** Whether requests to this provider carry [LlmExplanationConfig.maxOutputTokens] (see the table above). */
-    val honoursMaxOutputTokens: Boolean get() = this != OLLAMA
+    public val honoursMaxOutputTokens: Boolean get() = this != OLLAMA
 
     /** Environment variable holding the API key of this provider; null when it needs none (Ollama). */
-    val apiKeyVariable: String?
+    public val apiKeyVariable: String?
         get() =
             when (this) {
                 OPENAI -> LlmExplanationConfig.OPENAI_API_KEY
@@ -49,7 +53,7 @@ enum class LlmProvider {
  * Named model presets bundled with Koog catalogs. Used when [LlmExplanationConfig.modelId] is null.
  * [AUTO] picks a small, cost-effective default per [LlmProvider].
  */
-enum class ExplanationModelPreset {
+public enum class ExplanationModelPreset {
     AUTO,
     OPENAI_GPT4O_MINI,
     OPENAI_GPT4O,
@@ -59,74 +63,142 @@ enum class ExplanationModelPreset {
 }
 
 /**
- * Configuration for the default LLM explanation enricher (Koog-backed).
+ * Configuration for the default LLM explanation enricher (Koog-backed or custom [ExplanationLlmClient]).
  *
- * Model selection: when [modelId] is non-null, it is sent to the provider as-is and overrides [modelPreset].
- * Otherwise [modelPreset] selects a catalog model; [ExplanationModelPreset.AUTO] uses a pragmatic default per provider.
+ * Security: [baseUrl] must not carry embedded credentials (`userInfo`), and non-loopback endpoints require `https`
+ * (including for Ollama) unless [allowInsecureBaseUrl] is explicitly enabled. [toString] redacts [apiKey] and any
+ * URL credentials so configs can be logged safely.
  *
- * API keys: when [apiKey] is null, [OPENAI_API_KEY] / [ANTHROPIC_API_KEY] are read from the environment. Ollama ignores [apiKey].
- * [toString] redacts [apiKey] and any credentials in [baseUrl] (`http://user:password@host`) so configs can be logged
- * safely.
- *
- * Reliability: every LLM request is bounded by [requestTimeout]; transient failures (timeouts, HTTP 408 / 429 / 5xx,
- * connection errors) are retried up to [maxRetries] times, waiting [retryBackoff] × 2^attempt with jitter (or the
- * provider's `Retry-After`). Other failures are not retried. A whole enrichment run is bounded by
- * [maxTotalDuration], and [circuitBreakerThreshold] consecutive identical failures (non-retryable, or retryable with
- * retries exhausted) stop the run.
+ * Token budget: when [maxTotalTokens] is set, total provider-reported tokens across all batches and repair attempts
+ * are tracked; once reached, remaining batches are skipped and recorded in `ExplainedQualityReport.failures`.
  */
-data class LlmExplanationConfig @JvmOverloads constructor(
-    val provider: LlmProvider,
-    val apiKey: String? = null,
-    val baseUrl: String? = null,
+public class LlmExplanationConfig @JvmOverloads public constructor(
+    public val provider: LlmProvider,
+    public val apiKey: String? = null,
+    public val baseUrl: String? = null,
     /**
      * Raw provider model id (e.g. `gpt-4o`, `claude-sonnet-4-5-20250929`).
      * When set, overrides [modelPreset].
      */
-    val modelId: String? = null,
-    val modelPreset: ExplanationModelPreset = ExplanationModelPreset.AUTO,
+    public val modelId: String? = null,
+    public val modelPreset: ExplanationModelPreset = ExplanationModelPreset.AUTO,
     /** Upper bound for a single LLM request (including the JSON repair request). */
-    val requestTimeout: Duration = Duration.ofSeconds(60),
+    public val requestTimeout: Duration = Duration.ofSeconds(60),
     /** Additional attempts after a transient failure — timeout, HTTP 408 / 429 / 5xx, connection error (0 disables retries). */
-    val maxRetries: Int = 2,
+    public val maxRetries: Int = 2,
     /** Base delay before the first retry; doubled for each further retry, then jittered to between half and all of it. */
-    val retryBackoff: Duration = Duration.ofSeconds(1),
+    public val retryBackoff: Duration = Duration.ofSeconds(1),
     /** Upper bound for a whole enrichment run (all batches, retries and waits); later batches are recorded as failures. */
-    val maxTotalDuration: Duration = Duration.ofMinutes(10),
+    public val maxTotalDuration: Duration = Duration.ofMinutes(10),
     /**
      * Consecutive identical batch failures — non-retryable (e.g. HTTP 401, `insufficient_quota`) or retryable with retries
      * exhausted (e.g. HTTP 503 throughout) — after which the remaining batches are not sent.
      */
-    val circuitBreakerThreshold: Int = 3,
+    public val circuitBreakerThreshold: Int = 3,
     /**
-     * Most tokens the model may generate for one request (sent as the provider's "max tokens" parameter), so a reply
-     * cannot grow without bound. A batch of 12 findings needs about 2,000; raise it for larger batches.
-     *
-     * Not every provider honours it: see [LlmProvider.honoursMaxOutputTokens] and [maxOutputTokensNotice]. A reply
-     * that a provider reports as cut at the limit fails its batch with "reply truncated at N tokens" and is not
-     * followed by a JSON repair request, which would be cut at the same limit.
+     * Most tokens the model may generate for one request (sent as the provider's "max tokens" parameter).
      */
-    val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
+    public val maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS,
+    /**
+     * Optional cumulative token budget across all requests of a single enrichment run.
+     * Once reached, remaining batches are skipped and recorded as failures.
+     */
+    public val maxTotalTokens: Int? = null,
+    /**
+     * Allows plaintext `http://` for non-loopback [baseUrl] endpoints (e.g. internal cluster Ollama).
+     * Disabled by default to prevent accidental credential or ontology leakage over plaintext networks.
+     */
+    public val allowInsecureBaseUrl: Boolean = false,
 ) {
     init {
+        if (baseUrl != null) validateBaseUrl(baseUrl, provider, allowInsecureBaseUrl)
         require(!requestTimeout.isNegative && !requestTimeout.isZero) { "requestTimeout must be positive" }
         require(maxRetries in 0..10) { "maxRetries must be between 0 and 10" }
         require(!retryBackoff.isNegative) { "retryBackoff must not be negative" }
         require(!maxTotalDuration.isNegative && !maxTotalDuration.isZero) { "maxTotalDuration must be positive" }
         require(circuitBreakerThreshold >= 1) { "circuitBreakerThreshold must be at least 1" }
         require(maxOutputTokens in 1..MAX_OUTPUT_TOKENS_LIMIT) { "maxOutputTokens must be between 1 and $MAX_OUTPUT_TOKENS_LIMIT" }
+        require(maxTotalTokens == null || maxTotalTokens >= 1) { "maxTotalTokens must be at least 1" }
     }
+
+    /** Returns a copy of this configuration with the specified overrides. */
+    public fun copy(
+        provider: LlmProvider = this.provider,
+        apiKey: String? = this.apiKey,
+        baseUrl: String? = this.baseUrl,
+        modelId: String? = this.modelId,
+        modelPreset: ExplanationModelPreset = this.modelPreset,
+        requestTimeout: Duration = this.requestTimeout,
+        maxRetries: Int = this.maxRetries,
+        retryBackoff: Duration = this.retryBackoff,
+        maxTotalDuration: Duration = this.maxTotalDuration,
+        circuitBreakerThreshold: Int = this.circuitBreakerThreshold,
+        maxOutputTokens: Int = this.maxOutputTokens,
+        maxTotalTokens: Int? = this.maxTotalTokens,
+        allowInsecureBaseUrl: Boolean = this.allowInsecureBaseUrl,
+    ): LlmExplanationConfig =
+        LlmExplanationConfig(
+            provider = provider,
+            apiKey = apiKey,
+            baseUrl = baseUrl,
+            modelId = modelId,
+            modelPreset = modelPreset,
+            requestTimeout = requestTimeout,
+            maxRetries = maxRetries,
+            retryBackoff = retryBackoff,
+            maxTotalDuration = maxTotalDuration,
+            circuitBreakerThreshold = circuitBreakerThreshold,
+            maxOutputTokens = maxOutputTokens,
+            maxTotalTokens = maxTotalTokens,
+            allowInsecureBaseUrl = allowInsecureBaseUrl,
+        )
+
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is LlmExplanationConfig) return false
+        return provider == other.provider &&
+            apiKey == other.apiKey &&
+            baseUrl == other.baseUrl &&
+            modelId == other.modelId &&
+            modelPreset == other.modelPreset &&
+            requestTimeout == other.requestTimeout &&
+            maxRetries == other.maxRetries &&
+            retryBackoff == other.retryBackoff &&
+            maxTotalDuration == other.maxTotalDuration &&
+            circuitBreakerThreshold == other.circuitBreakerThreshold &&
+            maxOutputTokens == other.maxOutputTokens &&
+            maxTotalTokens == other.maxTotalTokens &&
+            allowInsecureBaseUrl == other.allowInsecureBaseUrl
+    }
+
+    override fun hashCode(): Int =
+        Objects.hash(
+            provider,
+            apiKey,
+            baseUrl,
+            modelId,
+            modelPreset,
+            requestTimeout,
+            maxRetries,
+            retryBackoff,
+            maxTotalDuration,
+            circuitBreakerThreshold,
+            maxOutputTokens,
+            maxTotalTokens,
+            allowInsecureBaseUrl,
+        )
 
     override fun toString(): String =
         "LlmExplanationConfig(provider=$provider, apiKey=${if (apiKey == null) "null" else "***"}, baseUrl=${baseUrl?.let(::redactUrlCredentials)}, " +
             "modelId=$modelId, modelPreset=$modelPreset, requestTimeout=$requestTimeout, maxRetries=$maxRetries, " +
             "retryBackoff=$retryBackoff, maxTotalDuration=$maxTotalDuration, circuitBreakerThreshold=$circuitBreakerThreshold, " +
-            "maxOutputTokens=$maxOutputTokens)"
+            "maxOutputTokens=$maxOutputTokens, maxTotalTokens=$maxTotalTokens, allowInsecureBaseUrl=$allowInsecureBaseUrl)"
 
     /**
      * One line saying that [maxOutputTokens] cannot be enforced for [provider], or null when the provider honours
      * it. Callers print it once (the `onto-qa` CLI does, on stderr and in its `--explain-dry-run` output).
      */
-    fun maxOutputTokensNotice(): String? =
+    public fun maxOutputTokensNotice(): String? =
         if (provider.honoursMaxOutputTokens) {
             null
         } else {
@@ -135,15 +207,78 @@ data class LlmExplanationConfig @JvmOverloads constructor(
                 "(${requestTimeout.seconds} s) and the reply cap of ${DefaultQualityExplanationEnricher.MAX_REPLY_CHARS} characters"
         }
 
-    companion object {
-        const val OPENAI_API_KEY = "OPENAI_API_KEY"
-        const val ANTHROPIC_API_KEY = "ANTHROPIC_API_KEY"
+    /** Java-friendly fluent builder for [LlmExplanationConfig]. */
+    public class Builder public constructor(private var provider: LlmProvider) {
+        private var apiKey: String? = null
+        private var baseUrl: String? = null
+        private var modelId: String? = null
+        private var modelPreset: ExplanationModelPreset = ExplanationModelPreset.AUTO
+        private var requestTimeout: Duration = Duration.ofSeconds(60)
+        private var maxRetries: Int = 2
+        private var retryBackoff: Duration = Duration.ofSeconds(1)
+        private var maxTotalDuration: Duration = Duration.ofMinutes(10)
+        private var circuitBreakerThreshold: Int = 3
+        private var maxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKENS
+        private var maxTotalTokens: Int? = null
+        private var allowInsecureBaseUrl: Boolean = false
+
+        public fun provider(value: LlmProvider): Builder = apply { provider = value }
+
+        public fun apiKey(value: String?): Builder = apply { apiKey = value }
+
+        public fun baseUrl(value: String?): Builder = apply { baseUrl = value }
+
+        public fun modelId(value: String?): Builder = apply { modelId = value }
+
+        public fun modelPreset(value: ExplanationModelPreset): Builder = apply { modelPreset = value }
+
+        public fun requestTimeout(value: Duration): Builder = apply { requestTimeout = value }
+
+        public fun maxRetries(value: Int): Builder = apply { maxRetries = value }
+
+        public fun retryBackoff(value: Duration): Builder = apply { retryBackoff = value }
+
+        public fun maxTotalDuration(value: Duration): Builder = apply { maxTotalDuration = value }
+
+        public fun circuitBreakerThreshold(value: Int): Builder = apply { circuitBreakerThreshold = value }
+
+        public fun maxOutputTokens(value: Int): Builder = apply { maxOutputTokens = value }
+
+        public fun maxTotalTokens(value: Int?): Builder = apply { maxTotalTokens = value }
+
+        public fun allowInsecureBaseUrl(value: Boolean): Builder = apply { allowInsecureBaseUrl = value }
+
+        public fun build(): LlmExplanationConfig =
+            LlmExplanationConfig(
+                provider = provider,
+                apiKey = apiKey,
+                baseUrl = baseUrl,
+                modelId = modelId,
+                modelPreset = modelPreset,
+                requestTimeout = requestTimeout,
+                maxRetries = maxRetries,
+                retryBackoff = retryBackoff,
+                maxTotalDuration = maxTotalDuration,
+                circuitBreakerThreshold = circuitBreakerThreshold,
+                maxOutputTokens = maxOutputTokens,
+                maxTotalTokens = maxTotalTokens,
+                allowInsecureBaseUrl = allowInsecureBaseUrl,
+            )
+    }
+
+    public companion object {
+        public const val OPENAI_API_KEY: String = "OPENAI_API_KEY"
+        public const val ANTHROPIC_API_KEY: String = "ANTHROPIC_API_KEY"
 
         /** Default of [maxOutputTokens]. */
-        const val DEFAULT_MAX_OUTPUT_TOKENS: Int = 8192
+        public const val DEFAULT_MAX_OUTPUT_TOKENS: Int = 8192
 
         /** Upper bound of [maxOutputTokens]. */
-        const val MAX_OUTPUT_TOKENS_LIMIT: Int = 1_000_000
+        public const val MAX_OUTPUT_TOKENS_LIMIT: Int = 1_000_000
+
+        /** Creates a fluent [Builder] targeting [provider]. */
+        @JvmStatic
+        public fun builder(provider: LlmProvider): Builder = Builder(provider)
     }
 
     internal fun resolvedModel(): LLModel {
@@ -209,4 +344,52 @@ data class LlmExplanationConfig @JvmOverloads constructor(
     internal fun modelKey(): String =
         modelId?.trim()?.takeIf { it.isNotEmpty() }
             ?: "${provider.name}:${modelPreset.name}"
+}
+
+private val REGISTRY_HOST = Regex("[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*\\.?")
+
+private fun registryBasedHost(authority: String): String? {
+    val hostAndPort = authority.substringAfterLast('@')
+    val port = hostAndPort.substringAfterLast(':', "")
+    val host = if (port.isNotEmpty() && port.all { it in '0'..'9' }) hostAndPort.substringBeforeLast(':') else hostAndPort
+    return host.takeIf { REGISTRY_HOST.matches(it) }
+}
+
+private fun isIpv4Loopback(host: String): Boolean {
+    val parts = host.split('.')
+    if (parts.size != 4) return false
+    val octets = parts.map { it.toIntOrNull() ?: return false }
+    return octets[0] == 127 && octets.all { it in 0..255 }
+}
+
+private fun isLoopbackHost(host: String): Boolean =
+    host.equals("localhost", ignoreCase = true) ||
+        host == "::1" ||
+        host == "[::1]" ||
+        isIpv4Loopback(host)
+
+/**
+ * Validates [baseUrl] without echoing it (it may carry credentials):
+ * - requires `http` or `https` with a host
+ * - rejects embedded credentials (`userInfo != null` or `@` in authority)
+ * - requires `https` for non-loopback hosts across ALL providers unless [allowInsecureBaseUrl] is explicitly true.
+ */
+private fun validateBaseUrl(baseUrl: String, provider: LlmProvider, allowInsecureBaseUrl: Boolean) {
+    val trimmed = baseUrl.trim()
+    require(trimmed.isNotEmpty()) { "baseUrl must not be blank" }
+    val uri = try { URI(trimmed) } catch (_: URISyntaxException) { null }
+    val scheme = uri?.scheme?.lowercase()
+    val hasUserInfo = uri?.rawUserInfo != null || uri?.rawAuthority?.contains('@') == true
+    require(!hasUserInfo) {
+        "baseUrl must not contain embedded credentials (userInfo); configure credentials via apiKey or headers instead"
+    }
+    val host = uri?.host?.takeIf { it.isNotEmpty() } ?: uri?.rawAuthority?.let(::registryBasedHost)
+    require(uri != null && scheme in setOf("http", "https") && !host.isNullOrEmpty()) {
+        "baseUrl must be an http or https URL with a host"
+    }
+    if (scheme == "http" && !isLoopbackHost(host)) {
+        require(allowInsecureBaseUrl) {
+            "baseUrl for ${provider.name.lowercase()} must use https (or http only for loopback hosts such as localhost or 127.0.0.1; set allowInsecureBaseUrl=true to override)"
+        }
+    }
 }

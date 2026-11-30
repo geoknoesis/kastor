@@ -15,7 +15,7 @@ The enhanced Jena implementation provides:
 
 ### Version alignment
 
-Kastor currently integrates with **Apache Jena 6.2.0** (paired with Apache Thrift 0.24.0). If you depend on a different Jena
+Kastor currently integrates with **Apache Jena 6.2.0** (paired with Apache Thrift 0.25.0). If you depend on a different Jena
 version in your application, align your dependency set to avoid classpath conflicts.
 
 ## Repository Variants
@@ -129,11 +129,10 @@ repo.update(
 Built-in transaction support for data consistency:
 
 ```kotlin
-val result = repo.transaction {
-    val graph = defaultGraph
-    graph.add(triple(subject, predicate, object))
-    graph.add(triple(subject2, predicate2, object2))
-    "transaction completed"
+repo.transaction {
+    val graph = editDefaultGraph()
+    graph.addTriple(RdfTriple(subject, predicate, obj))
+    graph.addTriple(RdfTriple(subject2, predicate2, obj2))
 }
 ```
 
@@ -372,7 +371,7 @@ change:** such graphs used to stay blank-node graphs that `listGraphs()` did not
 - **Lexical forms are preserved exactly**: `"007"^^xsd:integer` stays `"007"`. Only the exact lexical forms `"true"` / `"false"` become boolean singletons.
 - **Nesting is bounded when parsed**: triple terms nested more than 64 deep fail the parse with `RdfFormatException`, as on the RDF4J provider, and input nested deeper than Jena's recursive parsers can follow fails with `RdfFormatException` instead of a `StackOverflowError`.
 - **Numeric and temporal literals are bounded in length when parsed**: a literal of `xsd:decimal`, `xsd:integer` or a type derived from it, or of `xsd:dateTime`, `xsd:dateTimeStamp`, `xsd:date`, `xsd:time`, a Gregorian type (`xsd:gYear`, ...) or a duration type, whose lexical form is longer than 10,000 characters fails the parse with `RdfFormatException` (`LiteralValidation.BOUNDED_NUMERIC_DATATYPES`). Jena computes the value of such a literal when it parses it, in time quadratic in its length (12 s for 800,000 digits), and compares the seconds and years of temporal literals with `BigDecimal` (2.5 s for one comparison of a dateTime with 400,000 fraction digits), so one literal of a few megabytes could hold the CPU for hours. The same limit (`LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH`) applies to the graph API (`IllegalArgumentException`) and to SPARQL text: a query or update holding a run of more than 10,000 digits is refused with `RdfQueryException` before Jena parses it (also when the digits are inside a string literal; every Unicode decimal digit counts, as `BigInteger` reads them all). Strings and `xsd:double` are not limited. The RDF4J provider applies the same limit to its parses.
-- **`parseGraph` accepts triple formats only**: TriG and N-Quads are rejected with `RdfFormatException`; parse quad formats as a dataset instead. Serializing a triple term to JSON-LD (which has no syntax for one) fails with `RdfFormatException`; RDF/XML writes it as `rdf:parseType="Triple"`. A JSON-LD document that names a graph (`@graph` under an `@id`) fails every graph parse (`parseGraph`, `openTripleStream`, `JenaBridge.fromString` / `fromFile` / `fromUrl`) with `RdfFormatException` too, where Jena would drop the named graph with only a logged warning; `parseDataset` keeps its graphs.
+- **`parseGraph` accepts triple formats only**: TriG and N-Quads are rejected with `RdfFormatException`; parse quad formats as a dataset instead. Serializing a triple term to JSON-LD (which has no syntax for one) fails with `RdfFormatException`; RDF/XML writes it as `rdf:parseType="Triple"`. A JSON-LD document that names a graph (`@graph` under an `@id`) fails every graph parse (`parseGraph`, `openTripleStream`, `JenaBridge.fromString` / `fromFile` / `fromUrl`) with `RdfFormatException` too, where Jena would drop the named graph with only a logged warning; `parseDataset` keeps its graphs. JSON-LD parsing runs in a single pass with bounded expansion and a refusing external document loader, so remote `@context` fetches are blocked and oversized inputs fail without buffering twice.
 - **Strict parsing**: syntax errors are not silently skipped. Without a base IRI, relative IRIs are a parse error, in JSON-LD too. The JSON-LD processor would otherwise skip each statement that has a relative IRI (`"@id": "s"`, a relative `@type`, `@vocab` or graph name), with only a logged warning. With a base IRI, relative IRIs resolve against it.
 - **Strict bridge reads**: graphs wrapped with `JenaBridge.fromJenaModel(model)`, `JenaBridge.fromJenaGraph(graph)` or `toKastorGraph()` fail a read with `IllegalArgumentException` when they meet a statement Kastor cannot represent (e.g. `xml:lang="en_US"` or an IRI that RFC 3987 rejects). Lenient reads are opt-in: `fromJenaModel(model, strictRead = false)` / `fromJenaGraph(graph, strictRead = false)` skip such statements with one warning per read, and `size()` then counts only the statements reads return (a full scan).
 - **Language-tag case**: Jena canonicalises tag case whenever it creates a language-tagged literal, so `"x"@en-us` is stored and read back as `"x"@en-US`. Kastor equality ignores tag case, so lookups by either spelling still match.

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.native
 
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -11,8 +12,8 @@ internal class ValidationBudget(
     private val clock: () -> Long = System::nanoTime,
 ) {
     private val started = clock()
-    private val allowed = timeout?.toNanos()
-    private val limitMillis = timeout?.toMillis()
+    private val allowed = timeout?.budgetNanos()
+    private val limitMillis = timeout?.budgetMillis()
 
     /** Throws [ShaclValidationException] when the time is up or the thread was interrupted. */
     fun check(phase: String = "validation") {
@@ -51,5 +52,19 @@ internal class ValidationBudget(
         check(phase)
         return triples
     }
-    companion object { val NONE = ValidationBudget(null) }
+    companion object {
+        val NONE = ValidationBudget(null)
+
+        private fun Duration.budgetNanos(): Long = try {
+            toNanos().coerceAtMost(Long.MAX_VALUE / 4)
+        } catch (_: ArithmeticException) {
+            Long.MAX_VALUE / 4
+        }
+
+        private fun Duration.budgetMillis(): Long = try {
+            toMillis()
+        } catch (_: ArithmeticException) {
+            Long.MAX_VALUE
+        }
+    }
 }

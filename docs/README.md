@@ -1,20 +1,25 @@
 # 📚 Kastor Documentation Hub
 
-**Published site:** after you enable [GitHub Pages](https://docs.github.com/en/pages) with the **GitHub Actions** source, the site is available at `https://<owner>.github.io/<repo>/` (for example `https://geoknoesis.github.io/kastor/`). The build workflow lives at [`.github/workflows/pages.yml`](../.github/workflows/pages.yml).
+**Published site:** after you enable [GitHub Pages](https://docs.github.com/en/pages) with the **GitHub Actions** source, the site is available at `https://<owner>.github.io/<repo>/` (for example `https://geoknoesis.github.io/kastor/`). The **Astro + Starlight** site lives in `site/` (synced from `docs/`), and the build workflow lives at [`.github/workflows/pages.yml`](https://github.com/geoknoesis/kastor/blob/main/.github/workflows/pages.yml).
 
-**Local preview:** from this `docs/` folder, run `bundle install` and `bundle exec jekyll serve --livereload` (requires [Ruby](https://www.ruby-lang.org/) + [Bundler](https://bundler.io/)).
+**Local preview:** from the repository root, run `pnpm --dir site install && pnpm --dir site dev` (requires [Node.js](https://nodejs.org/) + [pnpm](https://pnpm.io/)).
+
+For example scope, review evidence and repeatable checks, see the
+[documentation quality review](reference/documentation-quality.md).
 
 Welcome to the comprehensive documentation for Kastor - a modern Kotlin RDF framework that makes semantic web development accessible and powerful.
 
 ## 🚀 Quick Start
 
 ### New here?
-- **[Project home (GitHub Pages)](index.html)** — landing hero, CTAs, and doc pillars
+- **[Project home (GitHub Pages)](https://geoknoesis.github.io/kastor/)** — landing hero, CTAs, and doc pillars
 
 ### New to Kastor?
 - **[Getting Started Guide](kastor/getting-started/README.md)** - 5-minute setup and first steps
 - **[Hello World Tutorial](kastor/tutorials/hello-world.md)** - Your first RDF program
-- **[Quick Start Examples](kastor/getting-started/quick-start.md)** - Copy-paste examples
+- **[Quick Start Examples](kastor/getting-started/quick-start.md)** - Copy-paste Kotlin examples
+- **[Java 21 Quick Start](kastor/getting-started/java-quickstart.md)** - Pure Java 21 usage with `RdfJava`, SPARQL sandboxing, and SHACL
+- **[Spring Boot 3 Quick Start](kastor/getting-started/spring-boot-quickstart.md)** - Bean lifecycle, content negotiation, and transactional RDF services
 - **[How-To Guides](kastor/guides/README.md)** - Task-oriented workflows
 
 ### New to RDF?
@@ -64,13 +69,13 @@ Kastor Framework
 
 #### **Reasoning** (`rdf/reasoning/facade`, HermiT: `rdf/reasoning/hermit`)
 - **[Reasoning Guide](kastor/features/reasoning.md)** - RDFS, OWL reasoning
-- **[Provider Architecture](kastor/features/reasoning.md#providers)** - Pluggable reasoners
-- **[Performance](kastor/features/reasoning.md#performance)** - Optimization strategies
+- **[Provider Architecture](kastor/features/reasoning.md)** - Pluggable reasoners
+- **[Performance](kastor/features/reasoning.md)** - Optimization strategies
 
 #### **SHACL Validation** (`rdf/shacl/validation`)
 - **[Validation Guide](kastor/features/shacl-validation.md)** - Data validation
-- **[Quick Start](kastor/features/shacl-validation.md#quick-start)** - Get started in minutes
-- **[Constraint Types](kastor/features/shacl-validation.md#constraint-types)** - Available constraints
+- **[Quick Start](kastor/features/shacl-validation.md#repository-level-shacl-validation)** - Get started in minutes
+- **[Constraint Types](kastor/features/shacl-validation.md#unsupported-features)** - Available constraints
 
 #### **Kastor Gen** (`kastor-gen`)
 - **[Getting Started](kastor-gen/tutorials/getting-started.md)** - Code generation basics
@@ -86,13 +91,13 @@ Kastor Framework
 
 #### **Jena Provider**
 - **[Jena Integration](kastor/providers/jena.md)** - Apache Jena backend
-- **[TDB2 Storage](kastor/providers/jena.md#tdb2)** - Persistent storage
-- **[Fuseki Integration](kastor/providers/jena.md#fuseki)** - SPARQL endpoints
+- **[TDB2 Storage](kastor/providers/jena.md#persistent-repositories)** - Persistent storage
+- **[Fuseki Integration](kastor/providers/sparql.md)** - SPARQL endpoints
 
 #### **RDF4J Provider**
 - **[RDF4J Integration](kastor/providers/rdf4j.md)** - Eclipse RDF4J backend
-- **[Native Store](kastor/providers/rdf4j.md#native-store)** - Local storage
-- **[Remote Repositories](kastor/providers/rdf4j.md#remote)** - Network access
+- **[Native Store](kastor/providers/rdf4j.md#basic-repositories)** - Local storage
+- **[Remote Repositories](kastor/providers/sparql.md)** - Network access
 
 #### **SPARQL Provider**
 - **[Remote Endpoints](kastor/providers/sparql.md)** - SPARQL query service
@@ -109,8 +114,8 @@ Kastor Framework
 ### **RDF Expert Path**
 1. [Core API](kastor/api/core-api.md) - Complete API reference
 2. [Provider Comparison](kastor/providers/README.md) - Backend selection
-3. [Performance Guide](kastor/advanced/performance.md) - Optimization
-4. [Advanced Patterns](kastor/advanced/performance.md) - Enterprise usage
+3. [Performance Guide](kastor/guides/performance.md) - Optimization
+4. [Advanced Patterns](kastor/guides/performance.md) - Enterprise usage
 
 ### **Domain Modeling Path**
 1. [Kastor Gen Getting Started](kastor-gen/tutorials/getting-started.md) - Code generation
@@ -140,7 +145,7 @@ Kastor Framework
 ### **Web Applications**
 - [SPARQL Endpoints](kastor/providers/sparql.md) - Web service integration
 - [RDF Integration](kastor-gen/tutorials/rdf-integration.md) - Side-channel access
-- [Performance](kastor/advanced/performance.md) - Optimization strategies
+- [Performance](kastor/guides/performance.md) - Optimization strategies
 
 ### **Enterprise Integration**
 - [Repository Manager](kastor/api/repository-manager.md) - Multi-backend setup
@@ -152,14 +157,14 @@ Kastor Framework
 ### **API References**
 - [Core API](kastor/api/core-api.md) - Complete RDF operations
 - [Repository API](kastor/api/repository-manager.md) - Repository management
-- [Reasoning API](kastor/features/reasoning.md#api-reference) - Inference operations
-- [Validation API](kastor/features/shacl-validation.md#api-reference) - SHACL validation
+- [Reasoning API](kastor/features/reasoning.md) - Inference operations
+- [Validation API](kastor/features/shacl-validation.md#repository-level-shacl-validation) - SHACL validation
 - [Kastor Gen API](kastor-gen/reference/README.md) - Code generation
 
 ### **Configuration References**
 - [Provider Configuration](kastor/providers/README.md) - Backend setup
-- [Validation Configuration](kastor/features/shacl-validation.md#configuration) - SHACL options
-- [Reasoning Configuration](kastor/features/reasoning.md#configuration) - Inference options
+- [Validation Configuration](kastor/features/shacl-validation.md#configuration-options-that-are-rejected-or-have-no-effect) - SHACL options
+- [Reasoning Configuration](kastor/features/reasoning.md) - Inference options
 - [Gradle Configuration](kastor-gen/tutorials/gradle-configuration.md) - Build setup
 
 ### **Format References**
@@ -172,17 +177,17 @@ Kastor Framework
 ### **Examples and Samples**
 - [Kastor Examples](kastor/examples/README.md) - Complete working examples
 - [Kastor Gen Examples](kastor-gen/examples/README.md) - Code generation samples
-- [Example Gradle Modules](../examples/) - Runnable example projects (`hello-world`, `hello-codegen`, `dcat-us`, …)
+- [Example Gradle Modules](https://github.com/geoknoesis/kastor/tree/main/examples) - Runnable example projects (`hello-world`, `hello-codegen`, `dcat-us`, …)
 
 ### **Troubleshooting**
 - [FAQ](kastor/guides/faq.md) - Frequently asked questions
 - [Troubleshooting Guide](kastor/guides/troubleshooting.md) - Common issues
-- [Performance Issues](kastor/advanced/performance.md#troubleshooting) - Optimization problems
+- [Performance Issues](kastor/guides/troubleshooting.md) - Optimization problems
 
 ### **Best Practices**
 - [Kastor Best Practices](kastor/guides/best-practices.md) - Usage guidelines
 - [Kastor Gen Best Practices](kastor-gen/best-practices.md) - Code generation
-- [Performance Best Practices](kastor/advanced/performance.md) - Optimization strategies
+- [Performance Best Practices](kastor/guides/performance.md) - Optimization strategies
 
 ## 🌐 Community and Support
 
@@ -209,25 +214,27 @@ If Kastor is valuable to you or your organization, your financial support helps 
 
 **Ways to support:**
 - 💰 **[GitHub Sponsors](https://github.com/sponsors/geoknoesis)** - Monthly or one-time sponsorship
-- ☕ **[Ko-fi](https://ko-fi.com/geoknoesis)** - One-time donations
+- ☕ **[Ko-fi](https://ko-fi.com/fellahst)** - One-time donations
 - 🏢 **Enterprise Support** - For organizations needing priority support, custom features, or commercial licensing: [stephanef@geoknoesis.com](mailto:stephanef@geoknoesis.com)
 - 🌟 **Star the repository** - Help others discover Kastor on [GitHub](https://github.com/geoknoesis/kastor)
 
 **For organizations:** If you're using Kastor in production or need specific features, consider enterprise sponsorship. This helps prioritize your needs and ensures the project continues to evolve in ways that benefit your use case.
 
 ### **Contributing**
-- [Contributing guide](../CONTRIBUTING.md) — build, test, pull requests
-- [Support](../SUPPORT.md) — questions, bugs, security routing
-- [Code of Conduct](../CODE_OF_CONDUCT.md)
-- [Security policy](../SECURITY.md)
+- [Contributing guide](https://github.com/geoknoesis/kastor/blob/main/CONTRIBUTING.md) — build, test, pull requests
+- [Support](https://github.com/geoknoesis/kastor/blob/main/SUPPORT.md) — questions, bugs, security routing
+- [Code of Conduct](https://github.com/geoknoesis/kastor/blob/main/CODE_OF_CONDUCT.md)
+- [Security policy](https://github.com/geoknoesis/kastor/blob/main/SECURITY.md)
 - [GitHub Repository](https://github.com/geoknoesis/kastor) — source code and issues
 - [Community Discussions](https://github.com/geoknoesis/kastor/discussions) — ask questions and share ideas
 
 ### **External Resources**
-- [RDF 1.2 Concepts](https://www.w3.org/TR/rdf12-concepts/) — W3C RDF data model (Kastor targets RDF 1.2; see repo [CHANGELOG](../CHANGELOG.md))
+- [RDF 1.2 Concepts](https://www.w3.org/TR/rdf12-concepts/) — W3C RDF data model (Kastor targets RDF 1.2; see repo [CHANGELOG](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md))
 - [RDF 1.1 Specification](https://www.w3.org/TR/rdf11-concepts/) — earlier RDF concepts (legacy interop)
-- [SPARQL 1.1 Specification](https://www.w3.org/TR/sparql11-query/) - Query language
-- [SHACL Specification](https://www.w3.org/TR/shacl/) - Validation language
+- [SPARQL 1.2 Query Language](https://www.w3.org/TR/sparql12-query/) — W3C SPARQL 1.2 specification
+- [SPARQL 1.1 Specification](https://www.w3.org/TR/sparql11-query/) - Query language (legacy interop)
+- [SHACL 1.2 Core](https://www.w3.org/TR/shacl12-core/) — W3C SHACL 1.2 validation language
+- [SHACL 1.0 Specification](https://www.w3.org/TR/shacl/) - Validation language
 - [JSON-LD Specification](https://www.w3.org/TR/json-ld11/) - JSON serialization
 
 ---
@@ -236,7 +243,7 @@ If Kastor is valuable to you or your organization, your financial support helps 
 
 - **🔍 Search**: Use Ctrl+F to search within documentation
 - **📱 Mobile**: Documentation is responsive for mobile reading
-- **🔗 Links**: All internal links use relative paths for offline reading
+- **🔗 Links**: Guides use relative links; source files outside the site link to their repository locations
 - **📖 Print**: Use browser print function for PDF generation
 
 **Need help finding something?** Check the [troubleshooting guide](kastor/guides/troubleshooting.md) or [ask the community](https://github.com/geoknoesis/kastor/discussions)!

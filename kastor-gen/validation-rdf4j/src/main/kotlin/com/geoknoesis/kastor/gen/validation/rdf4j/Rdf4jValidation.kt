@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.validation.rdf4j
 
 import com.geoknoesis.kastor.gen.runtime.EmbeddedShapesRefusedException
@@ -137,21 +138,21 @@ import org.eclipse.rdf4j.model.Literal as Rdf4jLiteral
  * before loading with the same alternatives, while blank nodes and triple terms in data remain supported.
  */
 @OptIn(KastorGenInternalApi::class)
-class Rdf4jValidation private constructor(
+public class Rdf4jValidation private constructor(
   private val fixedShapes: List<Statement>?,
   /** Maximum number of data graphs whose converted copy is kept (one in-memory store each). */
-  val maxCachedGraphs: Int,
+  public val maxCachedGraphs: Int,
   /** Whether graphs without a modification stamp are assumed not to change while this validator lives. */
-  val assumeImmutable: Boolean,
+  public val assumeImmutable: Boolean,
   /** Whether shapes embedded in the data graph run unchecked ([trustingEmbeddedShapes]). */
   private val trustEmbeddedShapes: Boolean = false,
-) : ValidationContext, AutoCloseable {
+) : ValidationContext {
 
   /** Validates against SHACL shapes found in the data graph passed to [validate]. */
-  constructor() : this(null as List<Statement>?, configuredMaxCachedGraphs(), false)
+  public constructor() : this(null as List<Statement>?, configuredMaxCachedGraphs(), false)
 
   /** Validates against the SHACL shapes in [shapes] (converted once at construction). */
-  constructor(shapes: RdfGraph) : this(admitShapes(toStatements(shapes.getTriples())), configuredMaxCachedGraphs(), false)
+  public constructor(shapes: RdfGraph) : this(admitShapes(toStatements(shapes.getTriples())), configuredMaxCachedGraphs(), false)
 
   /**
    * Validates against the SHACL shapes in [shapes] (or, when null, those embedded in the data graph), keeping the
@@ -159,7 +160,7 @@ class Rdf4jValidation private constructor(
    *
    * @throws IllegalArgumentException when [maxCachedGraphs] is less than 1
    */
-  constructor(shapes: RdfGraph?, maxCachedGraphs: Int) : this(shapes, maxCachedGraphs, false)
+  public constructor(shapes: RdfGraph?, maxCachedGraphs: Int) : this(shapes, maxCachedGraphs, false)
 
   /**
    * Validates against the SHACL shapes in [shapes] (or, when null, those embedded in the data graph).
@@ -173,7 +174,7 @@ class Rdf4jValidation private constructor(
    *   a modification stamp are still checked on every call.
    * @throws IllegalArgumentException when [maxCachedGraphs] is less than 1
    */
-  constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean) :
+  public constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean) :
     this(shapes?.let { admitShapes(toStatements(it.getTriples())) }, maxCachedGraphs, assumeImmutable)
 
   /** Test hook: runs inside the load transaction, before commit (to simulate a store failure). */
@@ -221,34 +222,28 @@ class Rdf4jValidation private constructor(
     fixedShapes?.let { ShapeIndex(it) }
   }
 
-  companion object {
+  public companion object {
     private val vf = SimpleValueFactory.getInstance()
     private val TARGET_PREDICATES: Set<IRI> =
       setOf(SHACL.TARGET_CLASS, SHACL.TARGET_NODE, SHACL.TARGET_SUBJECTS_OF, SHACL.TARGET_OBJECTS_OF)
     private const val MAX_SHAPE_ANCESTOR_DEPTH = 16
 
     /** Default maximum number of data graphs whose converted copy is kept (one in-memory store each). */
-    const val DEFAULT_MAX_CACHED_GRAPHS: Int = 16
+    public const val DEFAULT_MAX_CACHED_GRAPHS: Int = 16
 
     /**
      * System property that overrides [DEFAULT_MAX_CACHED_GRAPHS] for validators created without an explicit size: a
      * positive integer. Any other value (`0`, `abc`) is reported once with a WARN log entry (`System.Logger`
      * `com.geoknoesis.kastor.gen.runtime.GraphStateCache`) and the default is used.
      */
-    const val MAX_CACHED_GRAPHS_PROPERTY: String = "kastor.validation.rdf4j.maxCachedGraphs"
-
-    @Deprecated(
-      "The cache size is configurable: see maxCachedGraphs, DEFAULT_MAX_CACHED_GRAPHS and MAX_CACHED_GRAPHS_PROPERTY",
-      ReplaceWith("Rdf4jValidation.DEFAULT_MAX_CACHED_GRAPHS"),
-    )
-    const val MAX_CACHED_GRAPHS: Int = DEFAULT_MAX_CACHED_GRAPHS
+    public const val MAX_CACHED_GRAPHS_PROPERTY: String = "kastor.validation.rdf4j.maxCachedGraphs"
 
     private fun configuredMaxCachedGraphs(): Int =
       GraphStateCache.configuredMaxEntries(MAX_CACHED_GRAPHS_PROPERTY, DEFAULT_MAX_CACHED_GRAPHS)
 
     /** Creates a validator from SHACL shapes written in Turtle. */
     @JvmStatic
-    fun fromTurtle(shapesTurtle: String): Rdf4jValidation = Rdf4jValidation(Rdf.parse(shapesTurtle, "TURTLE"))
+    public fun fromTurtle(shapesTurtle: String): Rdf4jValidation = Rdf4jValidation(Rdf.parse(shapesTurtle, "TURTLE"))
 
     /**
      * A validator of the shapes embedded in the data graph that runs **every** shape, SHACL-SPARQL and `sh:pattern`
@@ -259,7 +254,7 @@ class Rdf4jValidation private constructor(
      */
     @JvmStatic
     @JvmOverloads
-    fun trustingEmbeddedShapes(maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean = false): Rdf4jValidation =
+    public fun trustingEmbeddedShapes(maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean = false): Rdf4jValidation =
       Rdf4jValidation(null, maxCachedGraphs, assumeImmutable, trustEmbeddedShapes = true)
 
     internal fun toStatements(triples: List<RdfTriple>): List<Statement> =
@@ -337,7 +332,7 @@ class Rdf4jValidation private constructor(
           if (obj is BNode || (obj is IRI && st.predicate != SHACL.TARGET_NODE && st.predicate != SHACL.TARGET_CLASS &&
               st.predicate != RDF.TYPE && bySubject[obj]?.any { it.predicate.namespace == SHACL.NAMESPACE } == true)
           ) {
-            pending += obj as Resource
+            pending += obj
           }
         }
       }

@@ -1,6 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
+import com.geoknoesis.kastor.rdf.RdfGraph
+import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import org.junit.jupiter.api.Test
 import java.lang.ref.Reference
@@ -27,6 +30,10 @@ class LoaderScopedFactory : (RdfHandle) -> LoaderScopedType {
 
 class OtherLoaderScopedFactory : (RdfHandle) -> LoaderScopedType {
   override fun invoke(handle: RdfHandle): LoaderScopedType = LoaderScopedImpl("other")
+}
+
+class LoaderScopedValidator : ValidationContext {
+  override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult = ValidationResult.Ok
 }
 
 /** Defines the classes named in [names] itself (child first) and delegates everything else to [parent]. */
@@ -194,6 +201,28 @@ class FactoryRegistryRulesTest {
       assertFalse(stronglyReaches(java.util.WeakHashMap<Any, Any>().apply { put(type, true) }, ofLoader))
     } finally {
       OntoMapper.unregister(type)
+    }
+  }
+
+  @Test
+  fun `SharedValidators does not keep the class loader of a validator class alive`() {
+    val loader = IsolatingLoader(javaClass.classLoader, setOf(LoaderScopedValidator::class.java.name))
+    @Suppress("UNCHECKED_CAST")
+    val validatorType = loader.loadClass(LoaderScopedValidator::class.java.name) as Class<ValidationContext>
+    val ofLoader = { held: Any ->
+      held === loader || (held is Class<*> && held.classLoader === loader) || held.javaClass.classLoader === loader
+    }
+    try {
+      val result = SharedValidators.validate(validatorType, MemoryGraph(), Iri("urn:x")) {
+        validatorType.getDeclaredConstructor().newInstance()
+      }
+      assertEquals(ValidationResult.Ok, result)
+      assertNull(
+        strongPath(SharedValidators, ofLoader),
+        "SharedValidators must not strongly pin a validator's class loader",
+      )
+    } finally {
+      SharedValidators.close(validatorType)
     }
   }
 }

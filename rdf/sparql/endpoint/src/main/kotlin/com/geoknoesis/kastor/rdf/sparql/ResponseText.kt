@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 // How text taken from a response (an error body, a Location header) may appear in a message or a log.

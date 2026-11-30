@@ -23,6 +23,21 @@ dependencies {
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexplicit-api=strict")
+    }
+}
+
+tasks.withType<Jar>().configureEach {
+    from("NOTICE") {
+        into("META-INF")
+        rename { "LGPL-DEPENDENCIES-NOTICE" }
+    }
+}
+
 tasks.test {
     useJUnitPlatform()
 }

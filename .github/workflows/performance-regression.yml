@@ -1,6 +1,12 @@
 name: Performance regression comparison
 
 on:
+  pull_request:
+    paths:
+      - 'rdf/**'
+      - 'kastor-gen/runtime/**'
+      - 'tools/onto-quality/**'
+      - 'benchmarks/**'
   workflow_dispatch:
     inputs:
       baseline_ref:
@@ -16,6 +22,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: perf-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   compare:

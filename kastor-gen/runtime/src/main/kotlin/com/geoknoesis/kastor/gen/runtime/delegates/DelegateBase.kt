@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime.delegates
 
 import com.geoknoesis.kastor.gen.runtime.MaterializationPolicy

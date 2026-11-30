@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime.delegates
 
 import com.geoknoesis.kastor.gen.runtime.KastorGraphOps
@@ -7,7 +8,7 @@ import com.geoknoesis.kastor.rdf.LangString
 import kotlin.properties.ReadOnlyProperty
 
 /** First plain or language-tagged literal lexical for the given BCP47 tag (case-insensitive). */
-fun rdfLangString(predicate: Iri, lang: String): ReadOnlyProperty<RdfBacked, String?> =
+public fun rdfLangString(predicate: Iri, lang: String): ReadOnlyProperty<RdfBacked, String?> =
   rdfLazy { ref ->
     val want = lang.lowercase()
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
@@ -21,7 +22,7 @@ fun rdfLangString(predicate: Iri, lang: String): ReadOnlyProperty<RdfBacked, Str
   }
 
 /** Map of language tag → lexical for all language-tagged literals on [predicate]. */
-fun rdfLangStringMap(predicate: Iri): ReadOnlyProperty<RdfBacked, Map<String, String>> =
+public fun rdfLangStringMap(predicate: Iri): ReadOnlyProperty<RdfBacked, Map<String, String>> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate)
       .mapNotNull { lit ->
@@ -34,7 +35,7 @@ fun rdfLangStringMap(predicate: Iri): ReadOnlyProperty<RdfBacked, Map<String, St
   }
 
 /** Lexical form of the first literal (any datatype), or null. */
-fun rdfLexicalFirstOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, String?> =
+public fun rdfLexicalFirstOrNull(predicate: Iri): ReadOnlyProperty<RdfBacked, String?> =
   rdfLazy { ref ->
     KastorGraphOps.getLiteralValues(ref.rdf.graph, ref.rdf.node, predicate).map { it.lexical }.firstOrNull()
   }

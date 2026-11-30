@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.explanation
 
 import com.geoknoesis.kastor.ontoquality.MarkdownReportOptions
@@ -7,28 +8,30 @@ import com.geoknoesis.kastor.ontoquality.QualityReport
  * [QualityReport] plus optional v0.3 LLM explanation annotations.
  *
  * @param failures batches that produced no explanation; [explanations] holds whatever succeeded.
+ * @param tokenUsage aggregated LLM token usage across explanation requests, or `null` when unavailable.
  */
-data class ExplainedQualityReport @JvmOverloads constructor(
-    val report: QualityReport,
-    val explanations: List<FindingExplanation>,
-    val failures: List<ExplanationFailure> = emptyList(),
+public data class ExplainedQualityReport @JvmOverloads public constructor(
+    public val report: QualityReport,
+    public val explanations: List<FindingExplanation>,
+    public val failures: List<ExplanationFailure> = emptyList(),
+    public val tokenUsage: TokenUsage? = null,
 ) {
-    val conforms: Boolean get() = report.conforms
+    public val conforms: Boolean get() = report.conforms
 
     /** True when v0.3 LLM rows exist (calls succeeded and produced at least one parsed explanation). */
-    val hasLlmExplanations: Boolean get() = explanations.isNotEmpty()
+    public val hasLlmExplanations: Boolean get() = explanations.isNotEmpty()
 
     /** True when at least one batch of findings could not be explained. */
-    val hasExplanationFailures: Boolean get() = failures.isNotEmpty()
+    public val hasExplanationFailures: Boolean get() = failures.isNotEmpty()
 
-    fun explanationsByRef(): Map<FindingRef, FindingExplanation> =
+    public fun explanationsByRef(): Map<FindingRef, FindingExplanation> =
         explanations.associateBy { it.findingRef }
 
     /**
      * Plain-text report for terminals. LLM and ontology text is untrusted: C0 / C1 control characters (other
      * than newline and tab) are rendered visibly as `\uXXXX`, so terminal escape sequences cannot execute.
      */
-    fun describeText(): String =
+    public fun describeText(): String =
         buildString {
             append(report.describeText())
             if (explanations.isNotEmpty()) {
@@ -56,14 +59,14 @@ data class ExplainedQualityReport @JvmOverloads constructor(
             }
         }
 
-    fun describeMarkdown(): String = describeMarkdown(MarkdownReportOptions())
+    public fun describeMarkdown(): String = describeMarkdown(MarkdownReportOptions())
 
     /**
      * LLM-generated text is untrusted (it may echo prompt-injected ontology content), so every LLM field is
      * rendered as escaped inline text: Markdown punctuation is backslash-escaped, line breaks are collapsed,
      * raw HTML is neutralised and link / image / autolink syntax cannot form.
      */
-    fun describeMarkdown(options: MarkdownReportOptions): String =
+    public fun describeMarkdown(options: MarkdownReportOptions): String =
         buildString {
             appendLine(report.describeMarkdown(options))
             if (explanations.isNotEmpty()) {

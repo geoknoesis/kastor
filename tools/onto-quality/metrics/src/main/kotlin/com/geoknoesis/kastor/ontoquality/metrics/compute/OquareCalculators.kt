@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 import com.geoknoesis.kastor.ontoquality.metrics.KastorMetricsVocab
@@ -35,6 +36,13 @@ internal object OquareCalculators {
     fun depthOfInheritanceTree(q: IntermediateQuantities, scores: Boolean): MetricValue {
         if (q.namedClasses.isEmpty()) return notComputable("depthOfInheritanceTree", "DITOnto", "no classes")
         val maxDepth = q.ditDepthOf.values.maxOrNull() ?: 0
+        if (maxDepth == 0 && q.cycleParticipants.isNotEmpty()) {
+            return notComputable(
+                "depthOfInheritanceTree",
+                "DITOnto",
+                "all ${q.namedClasses.size} named classes participate in hierarchy cycles",
+            )
+        }
         return MetricValue(
             metricIri = KastorMetricsVocab.depthOfInheritanceTree,
             oquareName = "DITOnto",
@@ -238,7 +246,7 @@ internal object OquareCalculators {
         )
     }
 
-    /** AROnto = Σ|Att_C| / |C|, with attributes = datatype properties whose rdfs:domain is a named class. */
+    /** AROnto = Σ|Att_C| / |C|, with attributes = datatype properties used by a named class via rdfs:domain or owl:Restriction. */
     fun attributeRichness(q: IntermediateQuantities, scores: Boolean): MetricValue {
         if (q.namedClasses.isEmpty()) return notComputable("attributeRichness", "AROnto", "no classes")
         val value = q.datatypePropertyDomainAssertions.toDouble() / q.namedClasses.size

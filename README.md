@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/geoknoesis/kastor/actions/workflows/ci.yml/badge.svg)](https://github.com/geoknoesis/kastor/actions/workflows/ci.yml)
 
-**[Documentation website](https://geoknoesis.github.io/kastor/)** — Jekyll site in [`docs/`](docs/), deployed with [GitHub Actions](.github/workflows/pages.yml). On a fork, enable **Settings → Pages → Build and deployment: GitHub Actions**.
+**[Documentation website](https://geoknoesis.github.io/kastor/)** — Astro + Starlight site in [`site/`](site/) (synced from [`docs/`](docs/)), deployed with [GitHub Actions](.github/workflows/pages.yml). On a fork, enable **Settings → Pages → Build and deployment: GitHub Actions**.
 
 **Reading the docs:** [How documentation fits together](docs/kastor/getting-started/documentation-guide.md) · [Glossary](docs/kastor/concepts/glossary.md).
 
@@ -102,27 +102,19 @@ import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import org.eclipse.rdf4j.repository.Repository
 
-// Your existing RDF4J repository
-val rdf4jRepo: Repository = // ... your existing setup
-
-// Wrap the initialized repository. Closing the adapter also shuts down rdf4jRepo.
-// Graph reads are strict; pass Rdf4jRepository(rdf4jRepo, inference = false, lenientRead = true)
-// to skip statements Kastor cannot represent instead of failing.
-val repo = com.geoknoesis.kastor.rdf.rdf4j.Rdf4jRepository(rdf4jRepo)
-
-// Now write cleaner Kotlin code
-repo.add {
-    val person = iri("http://example.org/alice")
-    person has FOAF.name with "Alice"
+// Fragment: supply an initialized RDF4J repository from your application.
+// Closing the adapter also shuts down that repository.
+fun addPerson(rdf4jRepo: Repository) {
+    com.geoknoesis.kastor.rdf.rdf4j.Rdf4jRepository(rdf4jRepo).use { repo ->
+        repo.add {
+            val person = iri("http://example.org/alice")
+            person has FOAF.name with "Alice"
+        }
+    }
 }
 
-// Same API works with Jena, Memory, or SPARQL endpoints
-val jenaRepo = Rdf.repository {
-    providerId = "jena"
-    variantId = "tdb2"
-    location = "/data/tdb2"
-}
-// Same code, different backend!
+// Store selection is a separate application configuration step; a persistent
+// variant needs a writable location and explicit repository lifetime management.
 ```
 
 **Bottom line**: Kastor is a **compatibility layer** that makes RDF programming easier in Kotlin. You keep your existing infrastructure and get a better developer experience.
@@ -191,9 +183,10 @@ Kastor honors Castor's legacy while embracing the future of semantic technologie
 **Other**
 - **Triple terms / `rdf:reifies`** (RDF 1.2 native; provider-dependent)
 
-> The bundled in-memory provider is RDF 1.1 only. RDF 1.2 features (triple
-> terms, directional language strings, the new format syntaxes) require
-> `rdf-jena` or `rdf-rdf4j` on the classpath. See
+> The bundled graph-only `memory` provider stores RDF 1.2 terms, including triple
+> terms, but has no parser, serializer or SPARQL engine. Parsing/querying RDF 1.2
+> syntax requires `rdf-jena` or `rdf-rdf4j` on the classpath. `Rdf.memory()` selects
+> a SPARQL-capable in-memory backend rather than that graph-only provider. See
 > [docs/kastor/concepts/rdf-1.2.md](docs/kastor/concepts/rdf-1.2.md) and the
 > [migration guide](docs/kastor/guides/migrating-to-rdf-1.2.md) for upgrading
 > from 0.1.x.
@@ -346,7 +339,7 @@ The Kotlin samples in this README are compiled by the build; see [`examples/hell
 
 ## Installation
 
-> **Not yet on Maven Central.** Kastor artifacts have not been published yet. Build from source and install into your local Maven repository with `./gradlew publishToMavenLocal`, then add `mavenLocal()` to your repositories. You can also include the Kastor checkout as a composite build (`includeBuild("../kastor")`). The version (`0.3.0-SNAPSHOT`) is defined once in [`gradle.properties`](gradle.properties). Requires **JDK 21+** and Kotlin 2.4.
+> **Not yet on Maven Central.** Kastor artifacts have not been published yet. Build from source and install into your local Maven repository with `./gradlew publishToMavenLocal`, then add `mavenLocal()` to your repositories. You can also use a composite build with [explicit substitutions](docs/kastor/getting-started/installation.md#consume-the-development-source). The version (`0.3.0-SNAPSHOT`) is defined once in [`gradle.properties`](gradle.properties). Requires **JDK 21+** and Kotlin 2.4.
 
 ### Gradle (Kotlin DSL)
 
@@ -355,7 +348,7 @@ dependencies {
     // Align all Kastor modules
     implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
 
-    // Kastor RDF Core (transitive: rdf-sparql-contract for query markers)
+    // Kastor RDF Core (includes SparqlSelectQuery / UpdateQuery markers)
     implementation("com.geoknoesis.kastor:rdf-core")
 
     // Backends (at least one for SPARQL)
@@ -418,7 +411,10 @@ dependencies {
 - **[Kastor RDF Documentation](docs/kastor/README.md)** - Core RDF functionality
 - **[Kastor Gen Documentation](docs/kastor-gen/README.md)** - Domain object mapping
 - **[Getting Started Guide](docs/kastor/getting-started/README.md)** - Quick start tutorial
-- **[API Reference](docs/kastor/api/)** - Detailed API documentation
+- **[Java 21 Quick Start](docs/kastor/getting-started/java-quickstart.md)** - Pure Java 21 (`RdfJava`) setup, Turtle/JSON-LD, sandboxed SPARQL, and SHACL
+- **[Spring Boot 3 Quick Start](docs/kastor/getting-started/spring-boot-quickstart.md)** - Spring Boot 3 integration (Java 21 & Kotlin)
+- **[Hosted KDoc API Reference (Dokka)](https://geoknoesis.github.io/kastor/api/)** - Generated multi-module Kotlin/Java API reference
+- **[API Reference](docs/kastor/api/)** - Detailed API guides and DSL documentation
 
 ## 🎯 Example Application Areas
 

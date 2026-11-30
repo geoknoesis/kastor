@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.catalog
 
 import com.geoknoesis.kastor.ontoquality.QualityChecker
@@ -32,7 +33,7 @@ class OffenderFocusTest {
 
     private fun findings(shape: String, body: String): List<QualityFinding> {
         val graph = Rdf.parse(prefixes + "\n" + body.trimIndent(), RdfFormat.TURTLE)
-        return checker.check(graph).findings.filter { it.violation.shapeUri == "http://example.org/owl-quality-shacl#$shape" }
+        return checker.check(graph).findings.filter { it.violation.shapeUri == "https://w3id.org/kastor/onto-quality#$shape" }
     }
 
     private fun ex(local: String): String = "http://example.org/ns#$local"

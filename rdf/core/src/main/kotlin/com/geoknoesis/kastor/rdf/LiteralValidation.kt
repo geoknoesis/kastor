@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -12,12 +13,12 @@ package com.geoknoesis.kastor.rdf
  * - `rdf:dirLangString` requires both a language tag and a base direction;
  * - a base direction is only valid together with a language tag.
  */
-object LiteralValidation {
+public object LiteralValidation {
     /** IRI of `rdf:langString`. */
-    const val RDF_LANG_STRING: String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
+    public const val RDF_LANG_STRING: String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
 
     /** IRI of `rdf:dirLangString` (RDF 1.2). */
-    const val RDF_DIR_LANG_STRING: String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"
+    public const val RDF_DIR_LANG_STRING: String = "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"
 
     /**
      * The longest lexical form of a literal of one of the [BOUNDED_NUMERIC_DATATYPES] (`xsd:decimal`, `xsd:integer`
@@ -28,7 +29,7 @@ object LiteralValidation {
      * comparison of a dateTime with 400,000 fraction digits. Both providers apply this limit to every parse
      * ([numericLengthProblem]). Kastor's own XSD code (`com.geoknoesis.kastor.rdf.xsd`) is linear and needs no limit.
      */
-    const val MAX_NUMERIC_LEXICAL_LENGTH: Int = 10_000
+    public const val MAX_NUMERIC_LEXICAL_LENGTH: Int = 10_000
 
     /**
      * The datatype IRIs [MAX_NUMERIC_LEXICAL_LENGTH] applies to: `xsd:decimal`, `xsd:integer` and its derived types,
@@ -36,7 +37,7 @@ object LiteralValidation {
      * (`xsd:double` and `xsd:float` are not limited: the JDK reads them in linear time.)
      */
     @JvmField
-    val BOUNDED_NUMERIC_DATATYPES: Set<String> = listOf(
+    public val BOUNDED_NUMERIC_DATATYPES: Set<String> = listOf(
         "decimal", "integer", "long", "int", "short", "byte", "nonNegativeInteger", "positiveInteger",
         "nonPositiveInteger", "negativeInteger", "unsignedLong", "unsignedInt", "unsignedShort", "unsignedByte",
         "dateTime", "dateTimeStamp", "date", "time", "gYear", "gYearMonth", "gMonthDay", "gDay", "gMonth",
@@ -48,7 +49,7 @@ object LiteralValidation {
      * or `null` when it is not.
      */
     @JvmStatic
-    fun numericLengthProblem(datatypeIri: String?, lexical: String): String? =
+    public fun numericLengthProblem(datatypeIri: String?, lexical: String): String? =
         if (lexical.length <= MAX_NUMERIC_LEXICAL_LENGTH || datatypeIri !in BOUNDED_NUMERIC_DATATYPES) null
         else "the ${datatypeIri!!.substringAfter('#')} literal has a lexical form of ${lexical.length} characters, more " +
             "than the $MAX_NUMERIC_LEXICAL_LENGTH Kastor accepts (computing its value takes time quadratic in its length)"
@@ -58,7 +59,7 @@ object LiteralValidation {
      * subtags of at most 8 characters (BCP 47 well-formedness, required by RDF 1.2).
      * This is the single language-tag rule used by [LangString] and [normalizeLanguageTag].
      */
-    fun isWellFormedLanguageTag(tag: String): Boolean {
+    public fun isWellFormedLanguageTag(tag: String): Boolean {
         var segment = 0
         var first = true
         for (c in tag) {
@@ -81,7 +82,7 @@ object LiteralValidation {
      * @param languageTag the language tag; `null` or empty means "no tag"
      * @param hasDirection whether the literal carries a base direction
      */
-    fun problem(datatypeIri: String?, languageTag: String?, hasDirection: Boolean): String? {
+    public fun problem(datatypeIri: String?, languageTag: String?, hasDirection: Boolean): String? {
         if (languageTag.isNullOrEmpty()) {
             return when {
                 datatypeIri == RDF_LANG_STRING -> "Literal typed $RDF_LANG_STRING requires a language tag"
@@ -103,7 +104,7 @@ object LiteralValidation {
      *
      * @throws IllegalArgumentException when the literal is not well-formed
      */
-    fun requireWellFormed(term: RdfTerm) {
+    public fun requireWellFormed(term: RdfTerm): Unit {
         when (term) {
             is LangString -> problem(term.datatype.value, term.lang, term.direction != null)
             is Literal -> problem(term.datatype.value, null, false)

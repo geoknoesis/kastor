@@ -4,9 +4,12 @@
 
 This section provides comprehensive documentation for the Kastor RDF API, including core interfaces, DSL guides, and advanced API features.
 
+> **Hosted KDoc API Reference:** Browse the generated multi-module Dokka KDoc reference at **[https://geoknoesis.github.io/kastor/api/](https://geoknoesis.github.io/kastor/api/)**.
+
 ## 📋 Core Documentation
 
 ### **Essential API Guides**
+- [Hosted KDoc API Reference (Dokka)](https://geoknoesis.github.io/kastor/api/) - Generated multi-module Kotlin/Java API reference
 - [Core API](core-api.md) - Fundamental interfaces and data model
 - [API Reference](api-reference.md) - Complete API reference documentation
 - [API Design Principles](api-design-principles.md) - Design philosophy and patterns

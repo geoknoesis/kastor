@@ -1,6 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
-
-import java.io.Closeable
 
 /**
  * Reference to an RDF graph with source tracking metadata.
@@ -27,10 +26,10 @@ import java.io.Closeable
  * val source = graphRef.sourceRepository  // Returns repo
  * ```
  */
-class GraphRef(
+public class GraphRef(
     private val graph: RdfGraph,
-    override val sourceRepository: RdfRepository? = null,
-    override val sourceGraphName: Iri? = null
+    public override val sourceRepository: RdfRepository? = null,
+    public override val sourceGraphName: Iri? = null
 ) : RdfGraph by graph, SourceTrackedGraph {
     
     /**
@@ -38,14 +37,14 @@ class GraphRef(
      * 
      * @return The actual graph instance
      */
-    fun getReferencedGraph(): RdfGraph = graph
+    public fun getReferencedGraph(): RdfGraph = graph
     
     /**
      * Check if this reference has source tracking information.
      * 
      * @return true if both sourceRepository and sourceGraphName are known
      */
-    fun hasSourceTracking(): Boolean = sourceRepository != null
+    public fun hasSourceTracking(): Boolean = sourceRepository != null
     
     /**
      * Create a new GraphRef with updated source tracking.
@@ -54,7 +53,7 @@ class GraphRef(
      * @param graphName The graph name (null for default graph)
      * @return A new GraphRef with updated source information
      */
-    fun withSource(repository: RdfRepository, graphName: Iri? = null): GraphRef {
+    public fun withSource(repository: RdfRepository, graphName: Iri? = null): GraphRef {
         return GraphRef(graph, repository, graphName)
     }
 }
@@ -69,7 +68,7 @@ class GraphRef(
  * @param sourceGraphName Optional source graph name
  * @return A GraphRef wrapping this graph
  */
-fun RdfGraph.asGraphRef(
+public fun RdfGraph.asGraphRef(
     sourceRepository: RdfRepository? = null,
     sourceGraphName: Iri? = null
 ): GraphRef {

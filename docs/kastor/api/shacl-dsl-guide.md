@@ -8,7 +8,7 @@ The SHACL DSL provides a type-safe, natural language syntax for creating SHACL s
 
 The SHACL DSL allows you to define validation constraints using Kotlin code that reads like natural language. It supports **all SHACL Core constraints** and **SHACL 1.2 features**, including Core enhancements and SPARQL Extensions. The DSL generates standard RDF that works with any SHACL validator.
 
-**Gradle / Maven:** the **`shacl { }`** DSL and **`Rdf.shacl`** live in **`rdf-shacl-dsl`** (`com.geoknoesis.kastor:rdf-shacl-dsl`), which **`api`**-depends on **`rdf-sparql-lang`** for SPARQL-based constraints—not in **`rdf-core`** or **`sparql-lang`** alone. Use **`sparql-lang`** only when you need the query DSL / **`com.geoknoesis.kastor.rdf.sparql`** without authoring shapes in Kotlin.
+**Gradle / Maven:** the **`shacl { }`** DSL and **`Rdf.shacl`** live in **`rdf-shacl-dsl`** (`com.geoknoesis.kastor:rdf-shacl-dsl`, package `com.geoknoesis.kastor.rdf.shacl.dsl`), which **`api`**-depends on **`rdf-sparql-lang`** (`com.geoknoesis.kastor.rdf.sparql.lang`) for SPARQL-based constraints—not in **`rdf-core`** or **`sparql-lang`** alone. Use **`rdf-sparql-lang`** only when you need the query DSL without authoring shapes in Kotlin.
 
 ### Benefits
 
@@ -25,6 +25,7 @@ The SHACL DSL allows you to define validation constraints using Kotlin code that
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 
@@ -1134,7 +1135,11 @@ val nestedShape = shacl {
 The shapes graph created with the DSL works seamlessly with Kastor's SHACL validation:
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.Rdf
+import com.geoknoesis.kastor.rdf.iri
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
+import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 // Create shapes using DSL
 val shapesGraph = shacl {
@@ -1221,10 +1226,10 @@ val shapesGraph = shacl {
 ```
 
 **Benefits:**
-- 60% less code
+- Named shape/constraint builders reduce repeated RDF term wiring
 - More readable
 - Type-safe
-- Less error-prone
+- Review generated shapes and validate data separately; no error-rate reduction is established
 
 ## See Also
 

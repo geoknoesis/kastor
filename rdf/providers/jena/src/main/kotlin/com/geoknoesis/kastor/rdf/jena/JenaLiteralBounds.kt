@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.LiteralValidation
+import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
 import com.geoknoesis.kastor.rdf.sparql.internal.SparqlNumberText
 import org.apache.jena.datatypes.RDFDatatype
 import org.apache.jena.graph.Graph
@@ -55,26 +57,21 @@ internal object JenaLiteralBounds {
     fun bounded(builder: RDFParserBuilder): RDFParserBuilder = builder.factory(BoundedFactory()).also { JenaBoundedReaders.install() }
 
     /**
-     * [sparql], after checking that it holds no run of more than [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] digits
-     * once its escapes are decoded.
+     * [sparql], after checking that it holds no numeric or bounded typed literal of more than
+     * [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] digits once its escapes are decoded.
      *
-     * Jena turns a numeric literal of a query (`123`, `"123"^^xsd:integer`, `"1.5"^^xsd:decimal`) into a node, and so
-     * computes its value, while it parses the query, so the parsed query is too late to look at. The digits are
-     * counted on the text as Jena's parser reads it: a `\u` escape (four hex digits) or a `\U` escape (eight), which
-     * Jena decodes inside a string literal (`"\u0037..."^^xsd:integer` is a 7...), counts as the character it stands for.
-     * Every such escape is counted, wherever it is (also with more than one `u`, and one whose backslash is itself
-     * escaped): that only errs on the side of refusing a query no realistic one resembles.
-     * @throws QueryParseException when it does
+     * For a [sandboxed] query, exceeding the limit raises [JenaSandboxLimitExceeded] wrapping [SandboxLimitException]
+     * so sandboxed callers (including SHACL `COALESCE` and custom SPARQL functions) fail closed. For an ordinary query,
+     * it raises [QueryParseException].
      */
-    fun requireBoundedQuery(sparql: String): String {
+    fun requireBoundedQuery(sparql: String, sandboxed: Boolean = false): String {
         val limit = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH
         val start = SparqlNumberText.numberLongerThan(sparql, limit)
         if (start >= 0) {
-            throw QueryParseException(
-                "the query holds a number of more than $limit digits (near character $start); Kastor refuses it: " +
-                    "computing its value takes time quadratic in its length",
-                -1, -1,
-            )
+            val message = "the query holds a number of more than $limit digits (near character $start); Kastor refuses it: " +
+                "computing its value takes time quadratic in its length"
+            if (sandboxed) throw JenaSandboxLimitExceeded(SandboxLimitException(message))
+            throw QueryParseException(message, -1, -1)
         }
         return sparql
     }

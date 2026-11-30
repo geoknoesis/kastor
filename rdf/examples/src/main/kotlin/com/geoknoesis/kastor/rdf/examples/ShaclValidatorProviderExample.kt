@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.examples
 
 import com.geoknoesis.kastor.rdf.*
@@ -144,16 +145,7 @@ class ShaclValidatorProviderExample {
             // The native engine validates on the calling thread and refuses parallelValidation = true.
             parallelValidation = false,
             streamingMode = false,
-            batchSize = 500,
-            enableExplanations = true,
-            enableSuggestions = true,
-            validateClosedShapes = true,
-            validateInactiveShapes = false,
-            customParameters = mapOf(
-                "debug" to true,
-                "verbose" to false,
-                "optimize" to true
-            )
+            validateClosedShapes = true
         )
         
         println("Testing custom strict configuration:")
@@ -172,10 +164,7 @@ class ShaclValidatorProviderExample {
             timeout = java.time.Duration.ofSeconds(30),
             parallelValidation = false,
             // The native engine validates an in-memory snapshot and refuses streamingMode = true.
-            streamingMode = false,
-            batchSize = 1000,
-            enableExplanations = false,
-            enableSuggestions = false
+            streamingMode = false
         )
         
         println("\nTesting custom fast configuration:")
@@ -194,10 +183,7 @@ class ShaclValidatorProviderExample {
             timeout = java.time.Duration.ofMinutes(1),
             parallelValidation = false,
             // The native engine validates an in-memory snapshot and refuses streamingMode = true.
-            streamingMode = false,
-            batchSize = 100,
-            enableExplanations = true,
-            enableSuggestions = false
+            streamingMode = false
         )
         
         println("\nTesting custom memory-constrained configuration:")

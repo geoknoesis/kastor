@@ -49,7 +49,10 @@ tasks.named<CreateStartScripts>("startScripts") {
   classpath = files(launcherJar)
 }
 distributions.named("main") {
-  contents { into("lib") { from(launcherJar) } }
+  contents {
+    from(rootProject.file("LICENSE"), rootProject.file("NOTICE"))
+    into("lib") { from(launcherJar) }
+  }
 }
 tasks.named<JavaExec>("run") { classpath(applicationResources, launcher.output) }
 
@@ -106,6 +109,14 @@ dependencies {
   implementation(libs.slf4j.api)
   // SLF4J binding for the application: Jena RIOT warnings go to stderr at WARN (see src/application/resources).
   add(applicationRuntimeOnly.name, libs.slf4j.simple)
+}
+
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
 }
 
 publishing {

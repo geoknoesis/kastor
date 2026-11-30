@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.*
@@ -40,7 +41,13 @@ class JenaGraphParseNamedGraphTest {
         val file = kotlin.io.path.createTempFile(suffix = ".jsonld").toFile()
         try {
             file.writeText(named)
-            assertNamedGraphRefused { JenaBridge.fromUrl(file.toURI().toString(), "JSON-LD") }
+            assertNamedGraphRefused {
+                JenaBridge.fromUrl(
+                    file.toURI().toString(),
+                    "JSON-LD",
+                    UrlLoadOptions(allowedSchemes = setOf("file"), addressPolicy = UrlAddressPolicy.ALLOW_ALL),
+                )
+            }
         } finally { file.delete() }
     }
 

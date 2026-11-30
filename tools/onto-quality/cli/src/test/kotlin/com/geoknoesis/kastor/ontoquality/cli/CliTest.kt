@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.QualityReport
@@ -25,6 +26,7 @@ import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.RDFS
 import com.github.ajalt.clikt.testing.test
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -353,7 +355,13 @@ class CliTest {
         val incomplete = QualityExplanationEnricher { report, _ -> ExplainedQualityReport(report, emptyList(), listOf(ExplanationFailure(emptyList(), hostile))) }
         val partial = ontoQualityApp(CliEnvironment(explanationEnricherFactory = { incomplete }, env = env)).test(argv)
         assertEquals(EXIT_OK, partial.statusCode, partial.stderr)
-        assertEquals(listOf("LLM explanations incomplete: 0 finding(s) not explained ($visible)"), partial.stderr.lines().filter { it.isNotEmpty() })
+        assertEquals(
+            listOf(
+                "LLM explanations incomplete: 0 finding(s) not explained ($visible)",
+                "  The exit status does not reflect this; pass --fail-on-explain-error to exit with status $EXIT_EXPLAIN_ERROR.",
+            ),
+            partial.stderr.lines().filter { it.isNotEmpty() },
+        )
 
         val throwing = QualityExplanationEnricher { _, _ -> throw IllegalStateException(hostile) }
         val failed = ontoQualityApp(CliEnvironment(explanationEnricherFactory = { throwing }, env = env)).test(argv)
@@ -581,8 +589,8 @@ class CliTest {
                 similarityMaxWork = maxWork, similarityTimeout = timeout, similarityMode = mode,
             )
         val scaled = options().similarityLimitsPolicy().limitsFor(20_000)
-        assertEquals(200_290_000L, scaled.maxDistanceEvaluations)
-        assertEquals(Duration.ofMillis(40_058), scaled.timeout)
+        assertEquals(400_300_000L, scaled.maxDistanceEvaluations)
+        assertEquals(Duration.ofMillis(80_060), scaled.timeout)
         assertEquals(1_000_000, scaled.maxPairs)
         val overridden = options(maxWork = 10, timeout = Duration.ofSeconds(3)).similarityLimitsPolicy().limitsFor(20_000)
         assertEquals(10L, overridden.maxDistanceEvaluations)
@@ -705,8 +713,8 @@ class CliTest {
     }
 
     @Test
-    fun `JSON report escapes every control character`() {
-        val nasty = "bell\u0007 formfeed\u000C nul\u0000 quote\" backslash\\ newline\n tab\t unit\u001F"
+    fun `JSON report escapes every control character including C1 and BiDi controls and includes conforms`() {
+        val nasty = "bell\u0007 formfeed\u000C nul\u0000 quote\" backslash\\ newline\n tab\t unit\u001F c1\u009B nel\u0085 alm\u061C bidi\u202E lrm\u200E iso\u2066"
         val report = report(nasty)
         val ref = FindingRef.from(report.findings.single())
         val explained =
@@ -716,12 +724,38 @@ class CliTest {
                 listOf(ExplanationFailure(listOf(ref), nasty)),
             )
         val json = findingsToJson(report, explained)
-        assertFalse(json.any { it.code < 0x20 && it != '\n' && it != ' ' }, "raw control characters in JSON output")
+        assertFalse(json.any { it.code < 0x20 && it != '\n' && it != ' ' }, "raw C0 control characters in JSON output")
+        assertFalse(
+            json.any { it.code in 0x0080..0x009F || it.code == 0x061C || it.code == 0x200E || it.code == 0x200F || it.code in 0x202A..0x202E || it.code in 0x2066..0x2069 },
+            "raw C1 or BiDi control characters in JSON output: $json",
+        )
+        assertTrue(json.contains("\\u009b") && json.contains("\\u061c") && json.contains("\\u202e") && json.contains("\\u200e") && json.contains("\\u2066"), json)
         val root = Json.parseToJsonElement(json).jsonObject
+        assertEquals("1", root.getValue("schemaVersion").jsonPrimitive.content)
+        assertFalse(root.getValue("conforms").jsonPrimitive.boolean)
         assertEquals(nasty, root.getValue("findings").jsonArray.single().jsonObject.getValue("message").jsonPrimitive.content)
         val expl = root.getValue("llmExplanations").jsonArray.single().jsonObject
         assertEquals(nasty, expl.getValue("suggestedActions").jsonArray.single().jsonPrimitive.content)
         assertEquals(nasty, root.getValue("llmExplanationFailures").jsonArray.single().jsonObject.getValue("reason").jsonPrimitive.content)
+    }
+
+    @Test
+    fun `pipeline supports --with-metrics and --no-metrics`() {
+        val outWith = dir.resolve("pipeline-metrics.md")
+        val withResult =
+            ontoQualityApp(CliEnvironment(enricherFactory = FakeEnricherFactory())).test(
+                listOf("pipeline", ontology().toString(), "--catalog", "owl-quality", "--format", "markdown", "--with-metrics", "--output", outWith.toString()),
+            )
+        assertEquals(EXIT_OK, withResult.statusCode, withResult.stderr)
+        assertTrue(outWith.readText().contains("## Metrics summary"), outWith.readText())
+
+        val outWithout = dir.resolve("pipeline-nometrics.md")
+        val withoutResult =
+            ontoQualityApp(CliEnvironment(enricherFactory = FakeEnricherFactory())).test(
+                listOf("pipeline", ontology().toString(), "--catalog", "owl-quality", "--format", "markdown", "--with-metrics", "--no-metrics", "--output", outWithout.toString()),
+            )
+        assertEquals(EXIT_OK, withoutResult.statusCode, withoutResult.stderr)
+        assertFalse(outWithout.readText().contains("## Metrics summary"), outWithout.readText())
     }
 
     @Test

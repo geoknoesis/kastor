@@ -1,11 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
+import com.geoknoesis.kastor.rdf.LiteralValidation
 import com.geoknoesis.kastor.rdf.RdfConfig
+import com.geoknoesis.kastor.rdf.RdfQueryException
 import com.geoknoesis.kastor.rdf.RdfRepository
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfFormat
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
+import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -289,5 +293,21 @@ class JenaQuerySandboxTest {
         assertEquals(1, bound("SELECT ?o WHERE { <urn:a> <urn:p> ?o }").size)
         // A java: IRI as data, rather than as a function or property function, is harmless.
         assertEquals(1, plain("SELECT ?o WHERE { <urn:a> <urn:p> ?o BIND (<java:org.example.F> AS ?iri) }").size)
+    }
+
+    @Test
+    fun `huge numeric literals fail closed with SandboxLimitException in sandboxed queries while plain long digit strings pass`() {
+        val huge = "9".repeat(LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH + 1)
+        val sparql = "SELECT ?o WHERE { <urn:a> <urn:p> ?o FILTER($huge + 1 > 0) }"
+        for (run in listOf({ bound(sparql) }, { plain(sparql) })) {
+            val error = assertThrows(RdfQueryException::class.java) { run() }
+            assertTrue(
+                generateSequence<Throwable>(error) { it.cause }.any { it is SandboxLimitException },
+                "expected SandboxLimitException in cause chain, got: $error",
+            )
+        }
+        val bigString = "9".repeat(40_000)
+        val rows = plain("SELECT (STRLEN(\"$bigString\") AS ?n) WHERE {}")
+        assertEquals("40000", rows.single().getString("n"))
     }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.catalog
 
 import com.geoknoesis.kastor.ontoquality.QualityFinding
@@ -17,7 +18,7 @@ import org.apache.jena.rdf.model.Model
 import org.apache.jena.rdf.model.Resource
 import org.apache.jena.vocabulary.RDF
 
-class ResourceCatalog(
+public class ResourceCatalog(
     override val id: String,
     override val name: String,
     override val version: String,
@@ -50,14 +51,14 @@ class ResourceCatalog(
                     }
                 """.trimIndent()
                 "skos-validation" -> """
-                    PREFIX skvsh: <http://example.org/skos-validation-shacl#>
+                    PREFIX skvsh: <https://w3id.org/kastor/skos-validation#>
                     SELECT ?shape ?cat ?code WHERE {
                       ?shape skvsh:category ?cat .
                       OPTIONAL { ?shape skvsh:rule ?code . }
                     }
                 """.trimIndent()
                 else -> """
-                    PREFIX oqsh: <http://example.org/owl-quality-shacl#>
+                    PREFIX oqsh: <https://w3id.org/kastor/onto-quality#>
                     SELECT ?shape ?cat ?code ?tierIri WHERE {
                       ?shape oqsh:category ?cat .
                       OPTIONAL { ?shape oqsh:pitfall ?code . }
@@ -195,67 +196,71 @@ class ResourceCatalog(
             QualityCategory.UNCATEGORIZED
         }
 
-    /** Map catalogue-specific category IRIs (SKOS / DQ) to [QualityCategory]. */
+    /** Map catalogue-specific category IRIs (SKOS / DQ / onto-quality) to [QualityCategory]. */
     private fun mapCategoryIri(catalogId: String, iri: String): QualityCategory {
-        if (catalogId == "skos-validation") {
-            return when (iri) {
-                "http://example.org/skos-validation-shacl#ClassStructure" ->
-                    QualityCategory.SKOS_CLASS_STRUCTURE
-                "http://example.org/skos-validation-shacl#Labels" -> QualityCategory.SKOS_LABELS
-                "http://example.org/skos-validation-shacl#SemanticRelations" ->
-                    QualityCategory.SKOS_SEMANTIC_RELATIONS
-                "http://example.org/skos-validation-shacl#ConceptSchemes" ->
-                    QualityCategory.SKOS_CONCEPT_SCHEMES
-                "http://example.org/skos-validation-shacl#Mapping" -> QualityCategory.SKOS_MAPPING
-                "http://example.org/skos-validation-shacl#Collections" ->
-                    QualityCategory.SKOS_COLLECTIONS
-                "http://example.org/skos-validation-shacl#Notations" -> QualityCategory.SKOS_NOTATIONS
-                else -> QualityCategory.UNCATEGORIZED
+        val table =
+            when (catalogId) {
+                "skos-validation" -> SKOS_CATEGORIES
+                "data-quality" -> DATA_QUALITY_CATEGORIES
+                in OQSH_CATALOG_IDS -> OQSH_CATEGORIES
+                else -> return QualityCategory.UNCATEGORIZED
             }
-        }
-        if (catalogId == "data-quality") {
-            return when (iri) {
-                "http://semwebquality.org/ontologies/dq-constraints#SyntaxConstraints" ->
-                    QualityCategory.DQ_INTEGRITY
-                "http://semwebquality.org/ontologies/dq-constraints#UniquenessConstraints" ->
-                    QualityCategory.DQ_UNIQUENESS
-                "http://semwebquality.org/ontologies/dq-constraints#LegalValueConstraints" ->
-                    QualityCategory.DQ_LISTED_VALUES
-                "http://semwebquality.org/ontologies/dq-constraints#FunctionalDependencyConstraints" ->
-                    QualityCategory.DQ_FUNCTIONAL_DEPENDENCY
-                else -> QualityCategory.UNCATEGORIZED
-            }
-        }
-        val oqshNs = "http://example.org/owl-quality-shacl#"
-        if (
-            catalogId == "owl-quality" ||
-                catalogId == "embedding-quality" ||
-                catalogId == "modern-engineering" ||
-                catalogId == "rdf12-quality" ||
-                catalogId == "oops-pitfall-registry"
-        ) {
-            return when (iri) {
-                "${oqshNs}Metadata" -> QualityCategory.OWL_METADATA
-                "${oqshNs}Annotations" -> QualityCategory.OWL_ANNOTATIONS
-                "${oqshNs}PropertyDeclarations" -> QualityCategory.OWL_PROPERTY_DECLARATIONS
-                "${oqshNs}Hierarchy" -> QualityCategory.OWL_HIERARCHY
-                "${oqshNs}VocabularyIntegrity" -> QualityCategory.OWL_VOCABULARY_INTEGRITY
-                "${oqshNs}Inverses" -> QualityCategory.OWL_INVERSES
-                "${oqshNs}Deprecation" -> QualityCategory.OWL_DEPRECATION
-                "${oqshNs}Naming" -> QualityCategory.OWL_NAMING
-                "${oqshNs}Semantics" -> QualityCategory.OWL_SEMANTICS
-                "${oqshNs}FairCompliance" -> QualityCategory.FAIR_COMPLIANCE
-                "${oqshNs}UriHygiene" -> QualityCategory.URI_HYGIENE
-                "${oqshNs}LlmConsumability" -> QualityCategory.LLM_CONSUMABILITY
-                "${oqshNs}OwlAntiPatterns" -> QualityCategory.OWL_ANTI_PATTERNS
-                "${oqshNs}Multilingual" -> QualityCategory.MULTILINGUAL
-                "${oqshNs}Reuse" -> QualityCategory.VOCABULARY_REUSE
-                "${oqshNs}Maintainability" -> QualityCategory.MAINTAINABILITY
-                "${oqshNs}Rdf12Conformance" -> QualityCategory.RDF12_CONFORMANCE
-                else -> QualityCategory.UNCATEGORIZED
-            }
-        }
-        return QualityCategory.UNCATEGORIZED
+        return table[iri] ?: QualityCategory.UNCATEGORIZED
+    }
+
+    private companion object {
+        private const val SKOS_NS = "https://w3id.org/kastor/skos-validation#"
+        private const val DQ_NS = "http://semwebquality.org/ontologies/dq-constraints#"
+        private const val OQSH_NS = "https://w3id.org/kastor/onto-quality#"
+
+        private val OQSH_CATALOG_IDS: Set<String> =
+            setOf(
+                "owl-quality",
+                "embedding-quality",
+                "modern-engineering",
+                "rdf12-quality",
+                "oops-pitfall-registry",
+            )
+
+        private val SKOS_CATEGORIES: Map<String, QualityCategory> =
+            mapOf(
+                "${SKOS_NS}ClassStructure" to QualityCategory.SKOS_CLASS_STRUCTURE,
+                "${SKOS_NS}Labels" to QualityCategory.SKOS_LABELS,
+                "${SKOS_NS}SemanticRelations" to QualityCategory.SKOS_SEMANTIC_RELATIONS,
+                "${SKOS_NS}ConceptSchemes" to QualityCategory.SKOS_CONCEPT_SCHEMES,
+                "${SKOS_NS}Mapping" to QualityCategory.SKOS_MAPPING,
+                "${SKOS_NS}Collections" to QualityCategory.SKOS_COLLECTIONS,
+                "${SKOS_NS}Notations" to QualityCategory.SKOS_NOTATIONS,
+            )
+
+        private val DATA_QUALITY_CATEGORIES: Map<String, QualityCategory> =
+            mapOf(
+                "${DQ_NS}SyntaxConstraints" to QualityCategory.DQ_INTEGRITY,
+                "${DQ_NS}UniquenessConstraints" to QualityCategory.DQ_UNIQUENESS,
+                "${DQ_NS}LegalValueConstraints" to QualityCategory.DQ_LISTED_VALUES,
+                "${DQ_NS}FunctionalDependencyConstraints" to QualityCategory.DQ_FUNCTIONAL_DEPENDENCY,
+            )
+
+        private val OQSH_CATEGORIES: Map<String, QualityCategory> =
+            mapOf(
+                "${OQSH_NS}Metadata" to QualityCategory.OWL_METADATA,
+                "${OQSH_NS}Annotations" to QualityCategory.OWL_ANNOTATIONS,
+                "${OQSH_NS}PropertyDeclarations" to QualityCategory.OWL_PROPERTY_DECLARATIONS,
+                "${OQSH_NS}Hierarchy" to QualityCategory.OWL_HIERARCHY,
+                "${OQSH_NS}VocabularyIntegrity" to QualityCategory.OWL_VOCABULARY_INTEGRITY,
+                "${OQSH_NS}Inverses" to QualityCategory.OWL_INVERSES,
+                "${OQSH_NS}Deprecation" to QualityCategory.OWL_DEPRECATION,
+                "${OQSH_NS}Naming" to QualityCategory.OWL_NAMING,
+                "${OQSH_NS}Semantics" to QualityCategory.OWL_SEMANTICS,
+                "${OQSH_NS}FairCompliance" to QualityCategory.FAIR_COMPLIANCE,
+                "${OQSH_NS}UriHygiene" to QualityCategory.URI_HYGIENE,
+                "${OQSH_NS}LlmConsumability" to QualityCategory.LLM_CONSUMABILITY,
+                "${OQSH_NS}OwlAntiPatterns" to QualityCategory.OWL_ANTI_PATTERNS,
+                "${OQSH_NS}Multilingual" to QualityCategory.MULTILINGUAL,
+                "${OQSH_NS}Reuse" to QualityCategory.VOCABULARY_REUSE,
+                "${OQSH_NS}Maintainability" to QualityCategory.MAINTAINABILITY,
+                "${OQSH_NS}Rdf12Conformance" to QualityCategory.RDF12_CONFORMANCE,
+            )
     }
 
     private fun bindingTierUri(sol: QuerySolution, varName: String): String? {
@@ -266,8 +271,8 @@ class ResourceCatalog(
 
     private fun mapQualityTier(tierIri: String?): QualityTier =
         when (tierIri) {
-            "http://example.org/owl-quality-shacl#tier_Semantic" -> QualityTier.SEMANTIC
-            "http://example.org/owl-quality-shacl#tier_Reasoning" -> QualityTier.REASONING
+            "https://w3id.org/kastor/onto-quality#tier_Semantic" -> QualityTier.SEMANTIC
+            "https://w3id.org/kastor/onto-quality#tier_Reasoning" -> QualityTier.REASONING
             else -> QualityTier.STRUCTURAL
         }
 

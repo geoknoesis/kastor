@@ -305,6 +305,6 @@ fun main() {
 ## Related
 
 - [QName Resolution](../reference/dsl.md#qname-resolution) — QName → IRI rules
-- [SPARQL Queries](../api/core-api.md#sparql-queries) — query API surface
+- [SPARQL Queries](../api/core-api.md#repository-abstraction) — query API surface
 - [Error Handling](error-handling.md) — exceptions and error codes
 

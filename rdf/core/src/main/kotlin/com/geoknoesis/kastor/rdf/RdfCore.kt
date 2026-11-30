@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import com.geoknoesis.kastor.rdf.provider.EmptySparqlQueryResult
@@ -19,7 +20,7 @@ import com.geoknoesis.kastor.rdf.provider.EmptySparqlQueryResult
  * @param rows List of binding sets representing query result rows
  * @return A SparqlQueryResult containing the provided rows
  */
-fun sparqlQueryResult(rows: List<BindingSet>): SparqlQueryResult = ListSparqlQueryResult(rows)
+public fun sparqlQueryResult(rows: List<BindingSet>): SparqlQueryResult = ListSparqlQueryResult(rows)
 
 /**
  * Factory function to create an empty SPARQL query result.
@@ -32,7 +33,7 @@ fun sparqlQueryResult(rows: List<BindingSet>): SparqlQueryResult = ListSparqlQue
  * 
  * @return An empty SparqlQueryResult (singleton instance)
  */
-fun emptySparqlQueryResult(): SparqlQueryResult = EmptySparqlQueryResult
+public fun emptySparqlQueryResult(): SparqlQueryResult = EmptySparqlQueryResult
 
 /** True if these capabilities declare a SPARQL query engine (see [Rdf.memory]). */
 internal fun ProviderCapabilities.declaresSparqlSupport(): Boolean =
@@ -42,7 +43,7 @@ internal fun ProviderCapabilities.declaresSparqlSupport(): Boolean =
 /**
  * Map legacy booleans to a typed feature set.
  */
-fun ProviderCapabilities.featureSet(): Set<SparqlFeature> = buildSet {
+public fun ProviderCapabilities.featureSet(): Set<SparqlFeature> = buildSet {
     if (supportsRdfStar) add(SparqlFeature.RDF_STAR)
     if (supportsPropertyPaths) add(SparqlFeature.PROPERTY_PATHS)
     if (supportsAggregation) add(SparqlFeature.AGGREGATION)

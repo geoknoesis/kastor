@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j.shacl
 
 import com.geoknoesis.kastor.rdf.shacl.PerformanceProfile
@@ -23,19 +24,19 @@ import com.geoknoesis.kastor.rdf.shacl.ValidatorCapabilities
  * (`ValidationConfig.parallelValidation` / `streamingMode` are rejected), and triple terms in shape parameters are
  * not supported.
  */
-class Rdf4jShaclValidatorProvider : ShaclValidatorProvider {
+public class Rdf4jShaclValidatorProvider : ShaclValidatorProvider {
 
-  override fun priority(): Int = 45
+  public override fun priority(): Int = 50
 
-  override fun getType(): String = "rdf4j"
+  public override fun getType(): String = "rdf4j"
 
-  override val name: String = "Eclipse RDF4J SHACL (ShaclSail)"
+  public override val name: String = "Eclipse RDF4J SHACL (ShaclSail)"
 
-  override val version: String = "5.3"
+  public override val version: String = "5.3"
 
-  override fun createValidator(config: ValidationConfig): ShaclValidator = Rdf4jShaclValidator(config)
+  public override fun createValidator(config: ValidationConfig): ShaclValidator = Rdf4jShaclValidator(config)
 
-  override fun getCapabilities(): ValidatorCapabilities =
+  public override fun getCapabilities(): ValidatorCapabilities =
       ValidatorCapabilities(
           supportsShaclCore = true,
           supportsShaclSparql = true,
@@ -52,7 +53,7 @@ class Rdf4jShaclValidatorProvider : ShaclValidatorProvider {
           performanceProfile = PerformanceProfile.MEDIUM,
       )
 
-  override fun getSupportedProfiles(): List<ValidationProfile> =
+  public override fun getSupportedProfiles(): List<ValidationProfile> =
       listOf(
           ValidationProfile.SHACL_CORE,
           ValidationProfile.SHACL_SPARQL,
@@ -60,5 +61,5 @@ class Rdf4jShaclValidatorProvider : ShaclValidatorProvider {
           ValidationProfile.STRICT,
       )
 
-  override fun isSupported(profile: ValidationProfile): Boolean = profile in getSupportedProfiles()
+  public override fun isSupported(profile: ValidationProfile): Boolean = profile in getSupportedProfiles()
 }

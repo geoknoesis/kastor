@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.reasoning
 
 import com.geoknoesis.kastor.ontoquality.QualityChecker
@@ -80,7 +81,7 @@ class ReasonerCatalogueRegressionTest {
             )
 
         fun foci(findings: List<QualityFinding>, shape: String): Set<String> =
-            findings.filter { it.violation.shapeUri == "http://example.org/owl-quality-shacl#$shape" }
+            findings.filter { it.violation.shapeUri == "https://w3id.org/kastor/onto-quality#$shape" }
                 .map { it.violation.focusNode.toString() }.toSet()
 
         val base = checker.check(ontology).findings
@@ -110,7 +111,7 @@ class ReasonerCatalogueRegressionTest {
                 """.trimIndent(),
                 RdfFormat.TURTLE,
             )
-        val s9 = "http://example.org/skos-validation-shacl#SchemeNotConceptShape"
+        val s9 = "https://w3id.org/kastor/skos-validation#SchemeNotConceptShape"
         assertTrue(checker.check(ontology).findings.none { it.violation.shapeUri == s9 }, "S9 needs the entailed type")
         val withRdfs = checker.check(ontology, OntoQualityReasoningProfile.RDFS).findings
         assertTrue(withRdfs.any { it.violation.shapeUri == s9 }, "S9 sees ex:scheme a skos:Concept entailed by rdfs:domain")

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.testing
 
 import com.geoknoesis.kastor.rdf.GraphIsomorphismLimitException
@@ -21,14 +22,14 @@ import java.time.Duration
  * Add module `com.geoknoesis.kastor:rdf-testkit` to your test source set together with
  * a concrete RDF provider (`rdf-jena` is pulled transitively by this module).
  */
-object RdfGraphIsomorphism {
+public object RdfGraphIsomorphism {
 
     /**
      * True if [expected] and [actual] contain the same RDF up to blank node relabelling.
      *
      * @throws GraphIsomorphismLimitException if the check was stopped by a limit before an answer was found
      */
-    fun isIsomorphic(expected: RdfGraph, actual: RdfGraph): Boolean =
+    public fun isIsomorphic(expected: RdfGraph, actual: RdfGraph): Boolean =
         boundedIsomorphism("graphs") { expected.isIsomorphicTo(actual) }
 
     /**
@@ -37,7 +38,7 @@ object RdfGraphIsomorphism {
      *
      * @throws GraphIsomorphismLimitException if the check was stopped by a limit before an answer was found
      */
-    fun isIsomorphic(expected: RdfGraph, actual: RdfGraph, maxWork: Long?, timeout: Duration?): Boolean =
+    public fun isIsomorphic(expected: RdfGraph, actual: RdfGraph, maxWork: Long?, timeout: Duration?): Boolean =
         boundedIsomorphism("graphs") { expected.isIsomorphicTo(actual, maxWork, timeout) }
 }
 

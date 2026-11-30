@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.providers
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -35,7 +36,7 @@ internal class NativePatternEvaluator(private val config: ValidationConfig) {
      * value is decided does not depend on the machine, its load or a garbage collection pause. The wall clock is
      * only a backstop, at [PATTERN_WALL_CLOCK_FACTOR] times the configured duration.
      *
-     * **Engine.** Patterns run on the linear-time RE2/J engine ([compileShaclPattern]): no pattern backtracks, and a
+     * **Engine.** Patterns run on the linear-time RE2/J engine (`compileShaclPattern`): no pattern backtracks, and a
      * match does not recurse on its input, so it cannot exhaust the stack; the budget bounds the cost of a long value.
 
      * A value on which the pattern uses up its budget has no answer. That is not an error of the run: one slow or hostile literal must not prevent the validation of
@@ -118,7 +119,7 @@ internal class NativePatternEvaluator(private val config: ValidationConfig) {
         val evaluation = ctx.patternBudget(steps, c.regex.programSize.toLong().coerceAtLeast(1), patternBackstopNanos)
         try {
             return if (c.regex.containsMatchIn(ctx.text(lexical, evaluation))) PatternRun.MATCH else PatternRun.NO_MATCH
-        } catch (e: PatternBudgetExceeded) {
+        } catch (_: PatternBudgetExceeded) {
             return PatternRun.OUT_OF_BUDGET
         } finally {
             ctx.counters.patternSteps += evaluation.steps

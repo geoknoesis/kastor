@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -20,7 +21,7 @@ package com.geoknoesis.kastor.rdf
  *
  * The same limits are available on [isIsomorphicTo] and [findBlankNodeMapping].
  */
-class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) {
+public class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) {
     private var maxWork: Long? = null
     private var timeout: java.time.Duration? = DEFAULT_ISOMORPHISM_TIMEOUT
 
@@ -30,14 +31,14 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
     internal val effectiveTimeout: java.time.Duration? get() = timeout
 
     /** Explicit work and wall-clock limits (see the class documentation). */
-    constructor(maxSearchStates: Int, maxWork: Long, timeout: java.time.Duration) :
+    public constructor(maxSearchStates: Int, maxWork: Long, timeout: java.time.Duration) :
         this(maxSearchStates, maxWork as Long?, timeout as java.time.Duration?)
 
     /**
      * Explicit limits: [maxWork] `null` scales the work budget with the input size, [timeout] `null` disables the
      * wall-clock limit (the other constructors use a 60 second limit).
      */
-    constructor(maxSearchStates: Int, maxWork: Long?, timeout: java.time.Duration?) : this(maxSearchStates) {
+    public constructor(maxSearchStates: Int, maxWork: Long?, timeout: java.time.Duration?) : this(maxSearchStates) {
         require(maxWork == null || maxWork > 0) { "maxWork must be positive" }
         require(timeout == null || (!timeout.isNegative && !timeout.isZero)) { "timeout must be positive" }
         this.maxWork = maxWork
@@ -64,9 +65,9 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
         }
     }
 
-    fun areIsomorphic(graph1: RdfGraph, graph2: RdfGraph): Boolean = mapping(graph1, graph2) != null
+    public fun areIsomorphic(graph1: RdfGraph, graph2: RdfGraph): Boolean = mapping(graph1, graph2) != null
 
-    fun mapping(graph1: RdfGraph, graph2: RdfGraph): Map<BlankNode, BlankNode>? {
+    public fun mapping(graph1: RdfGraph, graph2: RdfGraph): Map<BlankNode, BlankNode>? {
         val budget = WorkBudget(timeout)
         budget.poll()
         val left = graph1.getTriples().toSet()
@@ -123,9 +124,9 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
             if (nl.values.groupingBy { it }.eachCount() != nr.values.groupingBy { it }.eachCount()) return null
             val stable = nl.values.toSet().size == lc.values.toSet().size
             lc = nl; rc = nr
-            if (stable) return search(right, li, ri, lc, rc, ::nodes, budget)
+            if (stable) return Search(right, li, ri, lc, rc, ::nodes, budget).run()
         }
-        return search(right, li, ri, lc, rc, ::nodes, budget)
+        return Search(right, li, ri, lc, rc, ::nodes, budget).run()
     }
 
     /**
@@ -140,34 +141,48 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
         var hint = 0
     }
 
-    private fun search(right: Set<RdfTriple>, li: Map<BlankNode, List<RdfTriple>>,
-        ri: Map<BlankNode, List<RdfTriple>>, lc: Map<BlankNode, Int>, rc: Map<BlankNode, Int>,
-        blankNodesOf: (RdfTriple) -> Set<BlankNode>, budget: WorkBudget): Map<BlankNode, BlankNode>? {
-        val groups = ri.keys.groupBy { rc.getValue(it) }
-        val indexInGroup = HashMap<BlankNode, Int>().apply { groups.values.forEach { nodes -> nodes.forEachIndexed { i, b -> put(b, i) } } }
-        val available = groups.mapValues { (_, nodes) -> java.util.TreeSet(nodes.indices.toList()) }
-        val map = linkedMapOf<BlankNode, BlankNode>()
-        val used = HashSet<BlankNode>()
-        val byPredicate = right.groupBy { budget.check(); it.predicate }
-        val bySubjectPredicate = right.groupBy { budget.check(); it.subject to it.predicate }
-        val byPredicateObject = right.groupBy { budget.check(); it.predicate to it.obj }
+    private inner class Search(
+        private val right: Set<RdfTriple>,
+        private val li: Map<BlankNode, List<RdfTriple>>,
+        ri: Map<BlankNode, List<RdfTriple>>,
+        private val lc: Map<BlankNode, Int>,
+        private val rc: Map<BlankNode, Int>,
+        private val blankNodesOf: (RdfTriple) -> Set<BlankNode>,
+        private val budget: WorkBudget,
+    ) {
+        private val groups = ri.keys.groupBy { rc.getValue(it) }
+        private val indexInGroup = HashMap<BlankNode, Int>().apply {
+            groups.values.forEach { nodes -> nodes.forEachIndexed { i, b -> put(b, i) } }
+        }
+        private val available = groups.mapValues { (_, nodes) -> java.util.TreeSet(nodes.indices.toList()) }
+        private val map = linkedMapOf<BlankNode, BlankNode>()
+        private val used = HashSet<BlankNode>()
+        private val byPredicate = right.groupBy { budget.check(); it.predicate }
+        private val bySubjectPredicate = right.groupBy { budget.check(); it.subject to it.predicate }
+        private val byPredicateObject = right.groupBy { budget.check(); it.predicate to it.obj }
+        private val adjacency = HashMap<Adjacency, CandidateList>()
+        private val memberships = HashMap<BlankNode, MutableList<Pair<CandidateList, Int>>>()
+        private val noCandidates = CandidateList()
+        private var states = 0
 
-        // Candidate buckets: a high-degree node's neighbours of one colour are found without scanning the others,
-        // and a shared scan hint skips candidates already used, so stars are matched in near-linear time.
-        val adjacency = HashMap<Adjacency, CandidateList>()
-        val memberships = HashMap<BlankNode, MutableList<Pair<CandidateList, Int>>>()
-        fun index(key: Adjacency, node: BlankNode) {
+        init {
+            // Candidate buckets: a high-degree node's neighbours of one colour are found without scanning the others,
+            // and a shared scan hint skips candidates already used, so stars are matched in near-linear time.
+            for (t in right) {
+                budget.check()
+                (t.obj as? BlankNode)?.let { index(Adjacency(t.subject, t.predicate, rc.getValue(it), true), it) }
+                (t.subject as? BlankNode)?.let { index(Adjacency(t.obj, t.predicate, rc.getValue(it), false), it) }
+            }
+        }
+
+        private fun index(key: Adjacency, node: BlankNode) {
             val list = adjacency.getOrPut(key) { CandidateList() }
             memberships.getOrPut(node) { ArrayList(2) }.add(list to list.items.size)
             list.items.add(node)
         }
-        for (t in right) {
-            budget.check()
-            (t.obj as? BlankNode)?.let { index(Adjacency(t.subject, t.predicate, rc.getValue(it), true), it) }
-            (t.subject as? BlankNode)?.let { index(Adjacency(t.obj, t.predicate, rc.getValue(it), false), it) }
-        }
+
         /** Index of the first unused candidate at or after [from]; every skipped candidate is charged. */
-        fun firstUnused(list: CandidateList, from: Int): Int {
+        private fun firstUnused(list: CandidateList, from: Int): Int {
             var i = maxOf(from, list.hint)
             while (i < list.items.size && list.items[i] in used) {
                 budget.check()
@@ -176,7 +191,8 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
             }
             return i
         }
-        fun release(candidate: BlankNode) {
+
+        private fun release(candidate: BlankNode) {
             used.remove(candidate)
             memberships[candidate]?.forEach { (list, position) ->
                 budget.check()
@@ -184,41 +200,42 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
             }
         }
 
-        // Breadth-first order over blank nodes that share a triple, each component starting from its most
-        // constrained node. A node reached through a triple that directly links it to an earlier node gets that
-        // triple as its anchor: once the earlier node is mapped, only blank nodes of the node's colour adjacent to
-        // its image are candidates, so chains, lists and stars are matched in near-linear time.
-        val roots = li.keys.sortedWith(compareBy<BlankNode> { groups.getValue(lc.getValue(it)).size }.thenByDescending { li.getValue(it).size })
-        val order = ArrayList<BlankNode>(li.size)
-        val anchors = HashMap<BlankNode, Pair<RdfTriple, BlankNode>>()
-        val placed = HashSet<BlankNode>()
-        val queue = ArrayDeque<BlankNode>()
-        for (root in roots) {
-            if (!placed.add(root)) continue
-            order.add(root)
-            queue.add(root)
-            while (queue.isNotEmpty()) {
-                val current = queue.removeFirst()
-                for (t in li.getValue(current)) {
-                    budget.check()
-                    for (next in blankNodesOf(t)) {
-                        if (!placed.add(next)) continue
-                        order.add(next)
-                        queue.add(next)
-                        if ((t.subject == next && t.obj == current) || (t.subject == current && t.obj == next)) anchors[next] = t to current
+        /**
+         * Breadth-first order over blank nodes that share a triple, each component starting from its most
+         * constrained node. A node reached through a triple that directly links it to an earlier node gets that
+         * triple as its anchor.
+         */
+        private fun buildOrder(): Pair<List<BlankNode>, Map<BlankNode, Pair<RdfTriple, BlankNode>>> {
+            val roots = li.keys.sortedWith(
+                compareBy<BlankNode> { groups.getValue(lc.getValue(it)).size }.thenByDescending { li.getValue(it).size },
+            )
+            val order = ArrayList<BlankNode>(li.size)
+            val anchors = HashMap<BlankNode, Pair<RdfTriple, BlankNode>>()
+            val placed = HashSet<BlankNode>()
+            val queue = ArrayDeque<BlankNode>()
+            for (root in roots) {
+                if (!placed.add(root)) continue
+                order.add(root)
+                queue.add(root)
+                while (queue.isNotEmpty()) {
+                    val current = queue.removeFirst()
+                    for (t in li.getValue(current)) {
+                        budget.check()
+                        for (next in blankNodesOf(t)) {
+                            if (!placed.add(next)) continue
+                            order.add(next)
+                            queue.add(next)
+                            if ((t.subject == next && t.obj == current) || (t.subject == current && t.obj == next)) {
+                                anchors[next] = t to current
+                            }
+                        }
                     }
                 }
             }
+            return order to anchors
         }
-        val noCandidates = CandidateList()
-        fun anchoredCandidates(node: BlankNode): CandidateList? {
-            val (t, anchor) = anchors[node] ?: return null
-            val image = map.getValue(anchor)
-            return adjacency[Adjacency(image, t.predicate, lc.getValue(node), anchorIsSubject = t.subject != node)] ?: noCandidates
-        }
-        val positions = IntArray(order.size)
-        val anchored = arrayOfNulls<CandidateList>(order.size)
-        fun mapped(term: RdfTerm, depth: Int = 0): RdfTerm? {
+
+        private fun mapped(term: RdfTerm, depth: Int = 0): RdfTerm? {
             budget.check(depth)
             return when (term) {
                 is BlankNode -> map[term]
@@ -230,7 +247,8 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
                 else -> term
             }
         }
-        fun matches(a: RdfTerm, b: RdfTerm, depth: Int = 0): Boolean {
+
+        private fun matches(a: RdfTerm, b: RdfTerm, depth: Int = 0): Boolean {
             budget.check(depth)
             return when (a) {
                 is BlankNode -> b is BlankNode && (map[a]?.let { it == b } ?: (b !in used && lc[a] == rc[b]))
@@ -239,12 +257,14 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
                 else -> a == b
             }
         }
+
         /** Same answer as scanning the anchor's neighbours with [matches] for the unmapped blank node [node]. */
-        fun hasUnusedNeighbour(anchor: RdfTerm, predicate: Iri, node: BlankNode, anchorIsSubject: Boolean): Boolean {
+        private fun hasUnusedNeighbour(anchor: RdfTerm, predicate: Iri, node: BlankNode, anchorIsSubject: Boolean): Boolean {
             val list = adjacency[Adjacency(anchor, predicate, lc.getValue(node), anchorIsSubject)] ?: return false
             return firstUnused(list, 0) < list.items.size
         }
-        fun consistent(node: BlankNode) = li.getValue(node).all { t ->
+
+        private fun consistent(node: BlankNode): Boolean = li.getValue(node).all { t ->
             val subject = mapped(t.subject) as? RdfResource
             val obj = mapped(t.obj)
             val blankObject = t.obj as? BlankNode
@@ -258,8 +278,8 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
                 else -> byPredicate[t.predicate].orEmpty().any { matches(t.subject, it.subject) && matches(t.obj, it.obj) }
             }
         }
-        var states = 0
-        fun assign(node: BlankNode, candidate: BlankNode, remaining: java.util.TreeSet<Int>): Boolean {
+
+        private fun assign(node: BlankNode, candidate: BlankNode, remaining: java.util.TreeSet<Int>): Boolean {
             limit(++states <= maxSearchStates, GraphIsomorphismLimitException.Reason.SEARCH_STATES) {
                 "Graph isomorphism search limit exceeded ($maxSearchStates states)"
             }
@@ -272,37 +292,67 @@ class WeisfeilerLehmanIsomorphism(private val maxSearchStates: Int = 1_000_000) 
             remaining.add(indexInGroup.getValue(candidate))
             return false
         }
-        var depth = 0
-        var entering = true
-        while (depth >= 0) {
-            budget.check()
-            if (depth == order.size) return map.toMap()
-            val node = order[depth]
-            val remaining = available.getValue(lc.getValue(node))
-            if (entering) { anchored[depth] = anchoredCandidates(node); positions[depth] = 0 }
-            map.remove(node)?.let { release(it); remaining.add(indexInGroup.getValue(it)) }
-            val fixed = anchored[depth]
-            var advanced = false
-            if (fixed != null) {
-                while (true) {
-                    budget.check()
-                    val i = firstUnused(fixed, positions[depth])
-                    if (i >= fixed.items.size) break
-                    positions[depth] = i + 1
-                    if (assign(node, fixed.items[i], remaining)) { advanced = true; break }
-                }
-            } else {
-                val candidates = groups.getValue(lc.getValue(node))
-                while (true) {
-                    budget.check()
-                    val position = remaining.ceiling(positions[depth]) ?: break
-                    positions[depth] = position + 1
-                    if (assign(node, candidates[position], remaining)) { advanced = true; break }
-                }
+
+        private fun advanceAnchored(
+            node: BlankNode,
+            fixed: CandidateList,
+            positions: IntArray,
+            depth: Int,
+            remaining: java.util.TreeSet<Int>,
+        ): Boolean {
+            while (true) {
+                budget.check()
+                val i = firstUnused(fixed, positions[depth])
+                if (i >= fixed.items.size) return false
+                positions[depth] = i + 1
+                if (assign(node, fixed.items[i], remaining)) return true
             }
-            if (advanced) { depth++; entering = true } else { depth--; entering = false }
         }
-        return null
+
+        private fun advanceGroup(
+            node: BlankNode,
+            positions: IntArray,
+            depth: Int,
+            remaining: java.util.TreeSet<Int>,
+        ): Boolean {
+            val candidates = groups.getValue(lc.getValue(node))
+            while (true) {
+                budget.check()
+                val position = remaining.ceiling(positions[depth]) ?: return false
+                positions[depth] = position + 1
+                if (assign(node, candidates[position], remaining)) return true
+            }
+        }
+
+        fun run(): Map<BlankNode, BlankNode>? {
+            val (order, anchors) = buildOrder()
+            val positions = IntArray(order.size)
+            val anchored = arrayOfNulls<CandidateList>(order.size)
+            var depth = 0
+            var entering = true
+            while (depth >= 0) {
+                budget.check()
+                if (depth == order.size) return map.toMap()
+                val node = order[depth]
+                val remaining = available.getValue(lc.getValue(node))
+                if (entering) {
+                    anchored[depth] = anchors[node]?.let { (t, anchor) ->
+                        adjacency[Adjacency(map.getValue(anchor), t.predicate, lc.getValue(node), anchorIsSubject = t.subject != node)]
+                            ?: noCandidates
+                    }
+                    positions[depth] = 0
+                }
+                map.remove(node)?.let { release(it); remaining.add(indexInGroup.getValue(it)) }
+                val fixed = anchored[depth]
+                val advanced = if (fixed != null) {
+                    advanceAnchored(node, fixed, positions, depth, remaining)
+                } else {
+                    advanceGroup(node, positions, depth, remaining)
+                }
+                if (advanced) { depth++; entering = true } else { depth--; entering = false }
+            }
+            return null
+        }
     }
 
     private companion object {
@@ -336,14 +386,14 @@ private fun groundTermToken(term: RdfTerm): String = when (term) {
  *
  * @throws GraphIsomorphismLimitException if a limit is exceeded or the thread is interrupted (no answer is known)
  */
-fun RdfGraph.isIsomorphicTo(other: RdfGraph): Boolean = WeisfeilerLehmanIsomorphism().areIsomorphic(this, other)
+public fun RdfGraph.isIsomorphicTo(other: RdfGraph): Boolean = WeisfeilerLehmanIsomorphism().areIsomorphic(this, other)
 
 /**
  * A blank-node bijection making the graphs equal, or null; default limits of [WeisfeilerLehmanIsomorphism] (60 s).
  *
  * @throws GraphIsomorphismLimitException if a limit is exceeded or the thread is interrupted (no answer is known)
  */
-fun RdfGraph.findBlankNodeMapping(other: RdfGraph): Map<BlankNode, BlankNode>? = WeisfeilerLehmanIsomorphism().mapping(this, other)
+public fun RdfGraph.findBlankNodeMapping(other: RdfGraph): Map<BlankNode, BlankNode>? = WeisfeilerLehmanIsomorphism().mapping(this, other)
 
 /**
  * [isIsomorphicTo] with explicit limits: [maxWork] `null` scales with the graph size, [timeout] `null` means no
@@ -351,7 +401,7 @@ fun RdfGraph.findBlankNodeMapping(other: RdfGraph): Map<BlankNode, BlankNode>? =
  *
  * @throws GraphIsomorphismLimitException if a limit is exceeded or the thread is interrupted (no answer is known)
  */
-fun RdfGraph.isIsomorphicTo(other: RdfGraph, maxWork: Long?, timeout: java.time.Duration?): Boolean =
+public fun RdfGraph.isIsomorphicTo(other: RdfGraph, maxWork: Long?, timeout: java.time.Duration?): Boolean =
     WeisfeilerLehmanIsomorphism(1_000_000, maxWork, timeout).areIsomorphic(this, other)
 
 /**
@@ -360,20 +410,20 @@ fun RdfGraph.isIsomorphicTo(other: RdfGraph, maxWork: Long?, timeout: java.time.
  *
  * @throws GraphIsomorphismLimitException if a limit is exceeded or the thread is interrupted (no answer is known)
  */
-fun RdfGraph.findBlankNodeMapping(other: RdfGraph, maxWork: Long?, timeout: java.time.Duration?): Map<BlankNode, BlankNode>? =
+public fun RdfGraph.findBlankNodeMapping(other: RdfGraph, maxWork: Long?, timeout: java.time.Duration?): Map<BlankNode, BlankNode>? =
     WeisfeilerLehmanIsomorphism(1_000_000, maxWork, timeout).mapping(this, other)
 
 /**
  * Thrown by [isIsomorphicTo], [findBlankNodeMapping] and [WeisfeilerLehmanIsomorphism] when the check is abandoned
- * before an answer was found: a limit was exceeded or the thread was interrupted. It is not a "not isomorphic"
+ * before an answer was found: a limit was exceeded or the thread is interrupted. It is not a "not isomorphic"
  * answer. It extends [IllegalStateException] so existing handlers keep working; catch this type to tell a
  * limit apart from other failures, and use [reason] to tell the limits apart.
  *
  * @property reason which limit stopped the check
  */
-class GraphIsomorphismLimitException(val reason: Reason, message: String) : IllegalStateException(message) {
+public class GraphIsomorphismLimitException(public val reason: Reason, message: String) : IllegalStateException(message) {
     /** The limit that stopped an isomorphism check. */
-    enum class Reason {
+    public enum class Reason {
         /** The wall-clock `timeout` elapsed. */
         TIME,
 

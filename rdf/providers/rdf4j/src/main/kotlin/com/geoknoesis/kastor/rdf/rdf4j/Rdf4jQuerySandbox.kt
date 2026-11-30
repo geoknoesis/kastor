@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.RdfTerm
@@ -171,7 +172,7 @@ internal object Rdf4jQuerySandbox {
     /** [now] plus [timeout] (at least 1 ns); [Long.MAX_VALUE] (no deadline) when that does not fit in a Long. */
     fun deadlineAfter(now: Long, timeout: java.time.Duration): Long = try {
         Math.addExact(now, timeout.toNanos().coerceAtLeast(1)).let { if (it == Long.MAX_VALUE) it - 1 else it }
-    } catch (e: ArithmeticException) {
+    } catch (_: ArithmeticException) {
         Long.MAX_VALUE
     }
 }

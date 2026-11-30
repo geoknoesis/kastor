@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -11,7 +12,7 @@ import com.geoknoesis.kastor.rdf.RdfTerm
  * Graph operations utility for Kastor RDF.
  * Provides efficient access to triples and property values.
  */
-object KastorGraphOps {
+public object KastorGraphOps {
   
   /**
    * Creates a property bag for unmapped triples.
@@ -21,7 +22,7 @@ object KastorGraphOps {
    * @param exclude Set of predicates to exclude from the bag
    * @return A property bag with access to unmapped properties
    */
-  fun extras(graph: RdfGraph, subj: RdfTerm, exclude: Set<Iri>): PropertyBag =
+  public fun extras(graph: RdfGraph, subj: RdfTerm, exclude: Set<Iri>): PropertyBag =
     PropertyBagImpl(graph, subj, exclude)
 
   /**
@@ -32,7 +33,7 @@ object KastorGraphOps {
    * @param pred The predicate IRI
    * @return List of literal values (empty if none found)
    */
-  fun getLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): List<Literal> {
+  public fun getLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): List<Literal> {
     return graph.find(subj as? com.geoknoesis.kastor.rdf.RdfResource ?: return emptyList(), pred)
       .mapNotNull { it.obj as? Literal }
   }
@@ -40,9 +41,9 @@ object KastorGraphOps {
   /**
    * Counts literal values for a given subject and predicate.
    */
-  fun countLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): Int {
+  public fun countLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): Int {
     return graph.find(subj as? com.geoknoesis.kastor.rdf.RdfResource ?: return 0, pred)
-      .count { true && it.obj is Literal }
+      .count { it.obj is Literal }
   }
 
   /**
@@ -54,7 +55,7 @@ object KastorGraphOps {
    * @return The first literal value found
    * @throws IllegalStateException if no value is found
    */
-  fun getRequiredLiteralValue(graph: RdfGraph, subj: RdfTerm, pred: Iri): Literal {
+  public fun getRequiredLiteralValue(graph: RdfGraph, subj: RdfTerm, pred: Iri): Literal {
     val values = getLiteralValues(graph, subj, pred)
     return values.firstOrNull() ?: error("Required literal $pred missing for $subj")
   }
@@ -73,7 +74,7 @@ object KastorGraphOps {
    * @param factory Factory function to materialize each object node
    * @return List of materialized objects (empty if none found)
    */
-  fun <T: Any> getObjectValues(
+  public fun <T: Any> getObjectValues(
     graph: RdfGraph,
     subj: RdfTerm,
     pred: Iri,
@@ -105,20 +106,20 @@ object KastorGraphOps {
   /**
    * Counts object values (IRI or BlankNode) for a given subject and predicate.
    */
-  fun countObjectValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): Int {
+  public fun countObjectValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): Int {
     return graph.find(subj as? com.geoknoesis.kastor.rdf.RdfResource ?: return 0, pred)
-      .count { true && (it.obj is Iri || it.obj is BlankNode) }
+      .count { it.obj is Iri || it.obj is BlankNode }
   }
 
   /** All values (IRIs, blank nodes, literals, triple terms) of [pred] for [subj]; used by generated validation. */
-  fun getValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): List<RdfTerm> =
+  public fun getValues(graph: RdfGraph, subj: RdfTerm, pred: Iri): List<RdfTerm> =
     graph.find(subj as? RdfResource ?: return emptyList(), pred).map { it.obj }
 
   /**
    * IRI values of [pred] for [subj]. Any other value (blank node, literal, triple term) follows
    * [MaterializationPolicy.unexpectedTerm] for [property]: throws by default, skipped under `SKIP`.
    */
-  fun getIriValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<Iri> =
+  public fun getIriValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<Iri> =
     getValues(graph, subj, pred).mapNotNull { value ->
       value as? Iri ?: MaterializationPolicy.unexpectedTerm(value, property, "an IRI")
     }
@@ -127,7 +128,7 @@ object KastorGraphOps {
    * IRI and blank-node values of [pred] for [subj] (`sh:BlankNodeOrIRI`). Literals and triple terms follow
    * [MaterializationPolicy.unexpectedTerm] for [property].
    */
-  fun getResourceValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<RdfResource> =
+  public fun getResourceValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<RdfResource> =
     getValues(graph, subj, pred).mapNotNull { value ->
       value as? RdfResource ?: MaterializationPolicy.unexpectedTerm(value, property, "an IRI or blank node")
     }
@@ -136,7 +137,7 @@ object KastorGraphOps {
    * Literal values of [pred] for [subj]. IRIs, blank nodes and triple terms follow
    * [MaterializationPolicy.unexpectedTerm] for [property].
    */
-  fun getLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<Literal> =
+  public fun getLiteralValues(graph: RdfGraph, subj: RdfTerm, pred: Iri, property: String): List<Literal> =
     getValues(graph, subj, pred).mapNotNull { value ->
       value as? Literal ?: MaterializationPolicy.unexpectedTerm(value, property, "a literal")
     }
@@ -145,7 +146,7 @@ object KastorGraphOps {
    * Like [getObjectValues], but literals and triple terms follow [MaterializationPolicy.unexpectedTerm] for [property]
    * instead of being skipped silently.
    */
-  fun <T : Any> getObjectValues(
+  public fun <T : Any> getObjectValues(
     graph: RdfGraph,
     subj: RdfTerm,
     pred: Iri,
@@ -175,7 +176,7 @@ object KastorGraphOps {
    *
    * @throws IllegalArgumentException for any other node kind IRI
    */
-  fun hasNodeKind(term: RdfTerm, nodeKind: Iri): Boolean {
+  public fun hasNodeKind(term: RdfTerm, nodeKind: Iri): Boolean {
     val iri = term is Iri
     val blank = term is BlankNode
     val literal = term is Literal
@@ -194,7 +195,7 @@ object KastorGraphOps {
    * SHACL `sh:class`: whether [term] is a SHACL instance of [cls] in [graph], i.e. has an `rdf:type` that is [cls]
    * or a transitive `rdfs:subClassOf` of it. Literals are never instances.
    */
-  fun isInstanceOf(graph: RdfGraph, term: RdfTerm, cls: Iri): Boolean {
+  public fun isInstanceOf(graph: RdfGraph, term: RdfTerm, cls: Iri): Boolean {
     val node = term as? RdfResource ?: return false
     val pending = ArrayDeque<RdfResource>()
     graph.find(node, RDF_TYPE).mapNotNullTo(pending) { it.obj as? RdfResource }

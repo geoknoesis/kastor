@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.processor.api.model.DslGenerationOptions
@@ -40,8 +41,13 @@ internal class PropertyMethodGenerator(
 
 private val LITERAL = ClassName(CodegenConstants.RDF_PACKAGE, "Literal")
 private val IRI = ClassName(CodegenConstants.RDF_PACKAGE, "Iri")
+private val BLANK_NODE = ClassName(CodegenConstants.RDF_PACKAGE, "BlankNode")
+private val RDF_RESOURCE = ClassName(CodegenConstants.RDF_PACKAGE, "RdfResource")
+private val RDF_TERM = ClassName(CodegenConstants.RDF_PACKAGE, "RdfTerm")
 private val XSD = ClassName(CodegenConstants.VOCAB_PACKAGE, "XSD")
 private val XSD_LITERALS = ClassName(CodegenConstants.RUNTIME_PACKAGE, "XsdLiterals")
+private const val SH_BLANK_NODE = "http://www.w3.org/ns/shacl#BlankNode"
+private const val SH_BLANK_NODE_OR_IRI = "http://www.w3.org/ns/shacl#BlankNodeOrIRI"
 
 /**
  * Strategy for generating property methods based on type.
@@ -65,13 +71,15 @@ public sealed class PropertyTypeStrategy {
             val methods = mutableListOf<FunSpec>()
             val langTags = options.output.supportLanguageTags
 
+            val termExpr = buildStringTerm(property, langTags)
             val functionBuilder = FunSpec.builder(property.propertyName)
                 .addKdoc("%L", buildKdoc(property))
                 .addParameter("value", String::class)
             if (langTags) addLanguageParameters(functionBuilder)
-            addImmediateValidation(functionBuilder, property, "value", STRING)
+            functionBuilder.addStatement("val literal: %T = %L", RDF_TERM, termExpr)
+            addImmediateValidation(functionBuilder, property, "value", STRING, "literal")
             replaceIfSingle(functionBuilder, property, propertyIri)
-            addStringWrite(functionBuilder, property, propertyIri, langTags)
+            functionBuilder.addStatement("graph.addTriple(resource, %L, literal)", propertyIri)
             methods.add(functionBuilder.build())
 
             // Add list variant if property is a list
@@ -81,8 +89,9 @@ public sealed class PropertyTypeStrategy {
                     .addParameter("values", String::class, VARARG)
                 if (langTags) addLanguageParameters(listBuilder)
                 listBuilder.beginControlFlow("values.forEach { value ->")
-                addImmediateValidation(listBuilder, property, "value", STRING)
-                addStringWrite(listBuilder, property, propertyIri, langTags)
+                listBuilder.addStatement("val literal: %T = %L", RDF_TERM, termExpr)
+                addImmediateValidation(listBuilder, property, "value", STRING, "literal")
+                listBuilder.addStatement("graph.addTriple(resource, %L, literal)", propertyIri)
                 listBuilder.endControlFlow()
                 methods.add(listBuilder.build())
             }
@@ -105,16 +114,15 @@ public sealed class PropertyTypeStrategy {
             )
         }
 
-        private fun addStringWrite(builder: FunSpec.Builder, property: PropertyBuilderModel, propertyIri: CodeBlock, langTags: Boolean) {
+        private fun buildStringTerm(property: PropertyBuilderModel, langTags: Boolean): CodeBlock {
             val typed = typedLiteral(property, CodeBlock.of("value")) ?: CodeBlock.of("%T(value, %T.string)", LITERAL, XSD)
-            if (langTags) {
-                builder.addStatement(
-                    "val literal = if (lang != null) %T(value, lang, direction) else %L",
+            return if (langTags) {
+                CodeBlock.of(
+                    "if (lang != null) %T(value, lang, direction) else %L",
                     ClassName(CodegenConstants.RDF_PACKAGE, "LangString"), typed,
                 )
-                builder.addStatement("graph.addTriple(resource, %L, literal)", propertyIri)
             } else {
-                builder.addStatement("graph.addTriple(resource, %L, %L)", propertyIri, typed)
+                typed
             }
         }
     }
@@ -146,24 +154,79 @@ public sealed class PropertyTypeStrategy {
         }
     }
 
-    /** Strategy for IRI-valued properties (`sh:class`, `sh:nodeKind sh:IRI`): setters take the IRI string. */
+    /**
+     * Strategy for IRI/resource-valued properties (`sh:class`, `sh:nodeKind sh:IRI`, `sh:BlankNodeOrIRI`, `sh:BlankNode`).
+     * `sh:BlankNode` / `sh:BlankNodeOrIRI` expose `RdfResource` setters (with a scalar `String` overload for
+     * `BlankNodeOrIRI`), and all setters run immediate constraint validation.
+     */
     public object IriStrategy : PropertyTypeStrategy() {
         override fun generateMethods(property: PropertyBuilderModel, propertyIri: CodeBlock, options: DslGenerationOptions): List<FunSpec> {
             val methods = mutableListOf<FunSpec>()
-            methods += FunSpec.builder(property.propertyName)
-                .addKdoc("%L", buildKdoc(property))
-                .addParameter("value", String::class)
-                .also { replaceIfSingle(it, property, propertyIri) }
-                .addStatement("graph.addTriple(resource, %L, %T(value))", propertyIri, IRI)
-                .build()
-            if (property.isList) {
-                methods += FunSpec.builder(property.propertyName)
-                    .addKdoc("%L", buildKdoc(property))
-                    .addParameter("values", String::class, VARARG)
-                    .addStatement("values.forEach { value -> graph.addTriple(resource, %L, %T(value)) }", propertyIri, IRI)
-                    .build()
+            val isBlankNodeOnly = property.constraints.nodeKind == SH_BLANK_NODE
+            val isResource = elementType(property.kotlinType) == RDF_RESOURCE ||
+                isBlankNodeOnly ||
+                property.constraints.nodeKind == SH_BLANK_NODE_OR_IRI
+            if (isResource) {
+                methods += resourceScalarSetter(property, propertyIri, isBlankNodeOnly)
+                if (property.isList) methods += resourceListSetter(property, propertyIri, isBlankNodeOnly)
+                if (!isBlankNodeOnly) methods += iriScalarSetter(property, propertyIri)
+            } else {
+                methods += iriScalarSetter(property, propertyIri)
+                if (property.isList) methods += iriListSetter(property, propertyIri)
             }
             return methods
+        }
+
+        private fun iriScalarSetter(property: PropertyBuilderModel, propertyIri: CodeBlock): FunSpec {
+            val builder = FunSpec.builder(property.propertyName)
+                .addKdoc("%L", buildKdoc(property))
+                .addParameter("value", String::class)
+                .addStatement("val term: %T = %T(value)", RDF_TERM, IRI)
+            addImmediateValidation(builder, property, "value", STRING, "term")
+            replaceIfSingle(builder, property, propertyIri)
+            builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
+            return builder.build()
+        }
+
+        private fun iriListSetter(property: PropertyBuilderModel, propertyIri: CodeBlock): FunSpec {
+            val builder = FunSpec.builder(property.propertyName)
+                .addKdoc("%L", buildKdoc(property))
+                .addParameter("values", String::class, VARARG)
+                .beginControlFlow("values.forEach { value ->")
+                .addStatement("val term: %T = %T(value)", RDF_TERM, IRI)
+            addImmediateValidation(builder, property, "value", STRING, "term")
+            builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
+                .endControlFlow()
+            return builder.build()
+        }
+
+        private fun resourceScalarSetter(property: PropertyBuilderModel, propertyIri: CodeBlock, isBlankNodeOnly: Boolean): FunSpec {
+            val builder = FunSpec.builder(property.propertyName)
+                .addKdoc("%L", buildKdoc(property))
+                .addParameter("value", RDF_RESOURCE)
+            if (isBlankNodeOnly) {
+                builder.addStatement("require(value is %T) { %S }", BLANK_NODE, "${property.propertyName} must be a BlankNode")
+            }
+            builder.addStatement("val term: %T = value", RDF_TERM)
+            addImmediateValidation(builder, property, "value", RDF_RESOURCE, "term")
+            replaceIfSingle(builder, property, propertyIri)
+            builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
+            return builder.build()
+        }
+
+        private fun resourceListSetter(property: PropertyBuilderModel, propertyIri: CodeBlock, isBlankNodeOnly: Boolean): FunSpec {
+            val builder = FunSpec.builder(property.propertyName)
+                .addKdoc("%L", buildKdoc(property))
+                .addParameter("values", RDF_RESOURCE, VARARG)
+                .beginControlFlow("values.forEach { value ->")
+            if (isBlankNodeOnly) {
+                builder.addStatement("require(value is %T) { %S }", BLANK_NODE, "${property.propertyName} must be a BlankNode")
+            }
+            builder.addStatement("val term: %T = value", RDF_TERM)
+            addImmediateValidation(builder, property, "value", RDF_RESOURCE, "term")
+            builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
+                .endControlFlow()
+            return builder.build()
         }
     }
 
@@ -266,17 +329,19 @@ private fun valueMethods(
             .addKdoc("%L", buildKdoc(property))
             .addParameter("values", valueType, VARARG)
             .beginControlFlow("values.forEach { value ->")
-        addImmediateValidation(builder, property, "value", valueType)
-        builder.addStatement("graph.addTriple(resource, %L, %L)", propertyIri, write)
+            .addStatement("val term: %T = %L", RDF_TERM, write)
+        addImmediateValidation(builder, property, "value", valueType, "term")
+        builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
         builder.endControlFlow()
         listOf(builder.build())
     } else {
         val builder = FunSpec.builder(property.propertyName)
             .addKdoc("%L", buildKdoc(property))
             .addParameter("value", valueType)
-        addImmediateValidation(builder, property, "value", valueType)
+            .addStatement("val term: %T = %L", RDF_TERM, write)
+        addImmediateValidation(builder, property, "value", valueType, "term")
         replaceIfSingle(builder, property, propertyIri)
-        builder.addStatement("graph.addTriple(resource, %L, %L)", propertyIri, write)
+        builder.addStatement("graph.addTriple(resource, %L, term)", propertyIri)
         listOf(builder.build())
     }
 }
@@ -305,51 +370,33 @@ private fun buildKdoc(property: PropertyBuilderModel): String {
 
 /**
  * Emits `require(...)` checks for the SHACL constraints that can be evaluated on the setter argument.
- * Checks are datatype-aware: length/pattern checks only for text, numeric bounds only for numeric types
- * (BigInteger/BigDecimal compare exactly), `sh:in` against the lexical form. Constraints that do not apply to
- * [valueType] are left to `validate()` / SHACL validation, and so is `sh:hasValue`: it requires a value to be
- * **among** the values of the property, which says nothing about any single value handed to a setter.
+ * Checks are datatype-aware: length/pattern checks for text and IRI strings (blank nodes fail per SHACL 4.4),
+ * numeric bounds for numeric types (BigInteger/BigDecimal compare exactly), and `sh:in` via [ShaclInCode] on the
+ * constructed RDF term [termVar]. Constraints that do not apply to [valueType] are left to `validate()` / SHACL
+ * validation, and so is `sh:hasValue`: it requires a value to be **among** the values of the property, which says
+ * nothing about any single value handed to a setter.
  */
 private fun addImmediateValidation(
     functionBuilder: FunSpec.Builder,
     property: PropertyBuilderModel,
     valueVar: String,
     valueType: TypeName,
+    termVar: String,
 ) {
     val c = property.constraints
     val name = property.propertyName
-    val langString = ClassName(CodegenConstants.RDF_PACKAGE, "LangString")
-    val text: CodeBlock? = when (valueType) {
-        STRING -> CodeBlock.of("%L", valueVar)
-        langString -> CodeBlock.of("%L.lexical", valueVar)
-        else -> null
-    }
-    val lexical: CodeBlock = text ?: CodeBlock.of("%L.toString()", valueVar)
+    emitImmediateTextChecks(functionBuilder, c, name, valueVar, valueType)
 
-    if (text != null) {
-        c.minLength?.let {
-            functionBuilder.addStatement("require(%L.let { it.codePointCount(0, it.length) } >= %L) { %S }", text, it, "$name must have minLength >= $it")
-        }
-        c.maxLength?.let {
-            functionBuilder.addStatement("require(%L.let { it.codePointCount(0, it.length) } <= %L) { %S }", text, it, "$name must have maxLength <= $it")
-        }
-        // Every pattern that applies (own and inherited) must match. The lazily compiled constants are emitted once
-        // per file by InstanceDslGenerator.
-        c.patterns.forEach { (pattern, flags) ->
-            functionBuilder.addStatement(
-                "require(%N.containsMatchIn(%L)) { %S }", ShaclPatterns.constantName(pattern, flags), text, "$name must match pattern: $pattern"
-            )
-        }
-    }
-
-    c.inValues?.let { values ->
-        if (values.isEmpty()) {
+    val inMembers = ShaclInCode.members(c.inValuesTyped, c.inValues, iriValued = property.isIriValued)
+    inMembers?.let { members ->
+        if (members.isEmpty()) {
             // sh:in without members (e.g. inherited and restated lists without a common member): nothing is allowed.
             functionBuilder.addStatement("require(false) { %S }", "$name has an sh:in without members: no value is allowed")
         } else {
             functionBuilder.addStatement(
-                "require(%L in listOf(%L)) { %S }",
-                lexical, values.map { CodeBlock.of("%S", it) }.joinToCode(", "), "$name must be one of: ${values.joinToString()}"
+                "require(%L) { %S }",
+                ShaclInCode.isMember(termVar, members, property.datatype),
+                "$name must be one of: ${members.joinToString { it.value }}",
             )
         }
     }
@@ -372,5 +419,53 @@ private fun addImmediateValidation(
                 "$name must be ${bound.kind.operator} $lexical",
             )
         }
+    }
+}
+
+private fun emitImmediateTextChecks(
+    functionBuilder: FunSpec.Builder,
+    c: com.geoknoesis.kastor.gen.processor.api.model.PropertyConstraints,
+    name: String,
+    valueVar: String,
+    valueType: TypeName,
+) {
+    if (c.minLength == null && c.maxLength == null && c.patterns.isEmpty()) return
+    if (valueType == RDF_RESOURCE) {
+        c.minLength?.let {
+            functionBuilder.addStatement(
+                "require(%L is %T && %L.value.codePointCount(0, %L.value.length) >= %L) { %S }",
+                valueVar, IRI, valueVar, valueVar, it, "$name must have minLength >= $it",
+            )
+        }
+        c.maxLength?.let {
+            functionBuilder.addStatement(
+                "require(%L is %T && %L.value.codePointCount(0, %L.value.length) <= %L) { %S }",
+                valueVar, IRI, valueVar, valueVar, it, "$name must have maxLength <= $it",
+            )
+        }
+        c.patterns.forEach { (pattern, flags) ->
+            functionBuilder.addStatement(
+                "require(%L is %T && %N.containsMatchIn(%L.value)) { %S }",
+                valueVar, IRI, ShaclPatterns.constantName(pattern, flags), valueVar, "$name must match pattern: $pattern",
+            )
+        }
+        return
+    }
+    val langString = ClassName(CodegenConstants.RDF_PACKAGE, "LangString")
+    val text: CodeBlock = when (valueType) {
+        STRING -> CodeBlock.of("%L", valueVar)
+        langString -> CodeBlock.of("%L.lexical", valueVar)
+        else -> return
+    }
+    c.minLength?.let {
+        functionBuilder.addStatement("require(%L.let { it.codePointCount(0, it.length) } >= %L) { %S }", text, it, "$name must have minLength >= $it")
+    }
+    c.maxLength?.let {
+        functionBuilder.addStatement("require(%L.let { it.codePointCount(0, it.length) } <= %L) { %S }", text, it, "$name must have maxLength <= $it")
+    }
+    c.patterns.forEach { (pattern, flags) ->
+        functionBuilder.addStatement(
+            "require(%N.containsMatchIn(%L)) { %S }", ShaclPatterns.constantName(pattern, flags), text, "$name must match pattern: $pattern"
+        )
     }
 }

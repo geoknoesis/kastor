@@ -1,10 +1,10 @@
-# `onto-quality-metrics` v0.1 — calibration notes
+# `onto-quality-metrics` — calibration notes
 
 This document records cross-implementation comparison intent for the OQuaRE-aligned
 metrics in `onto-quality-metrics`, mirroring the calibration pattern used by
 [`../library/CALIBRATION.md`](../library/CALIBRATION.md).
 
-Calibration date: **2026-05-17** (initial module landing).
+Calibration date: **2026-05-17** (initial module landing; updated for **0.3.0-SNAPSHOT**: cycle-only `DITOnto` marked `computable = false`, expanded `ANOnto` / ontology headers for SKOS & DCTERMS, SKOS concept importance, descending `topNByFanOut` ordering).
 
 ## Reference implementation
 

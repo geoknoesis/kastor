@@ -1,43 +1,49 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.reasoning
 
 /**
  * Factory object for creating reasoners and accessing reasoning capabilities.
  * This is the main entry point for the Kastor reasoning framework.
  */
-object RdfReasoning {
+public object RdfReasoning {
     
     /**
      * Create a reasoner with the given configuration.
      */
-    fun reasoner(config: ReasonerConfig): RdfReasoner {
+    @JvmStatic
+    public fun reasoner(config: ReasonerConfig): RdfReasoner {
         return ReasonerRegistry.createReasoner(config)
     }
     
     /**
      * Create a reasoner by type.
      */
-    fun reasoner(type: ReasonerType): RdfReasoner {
+    @JvmStatic
+    public fun reasoner(type: ReasonerType): RdfReasoner {
         return ReasonerRegistry.createReasoner(type)
     }
     
     /**
      * Get available reasoner providers.
      */
-    fun reasonerProviders(): List<RdfReasonerProvider> {
+    @JvmStatic
+    public fun reasonerProviders(): List<RdfReasonerProvider> {
         return ReasonerRegistry.getProviders()
     }
     
     /**
      * Get supported reasoner types.
      */
-    fun supportedReasonerTypes(): List<ReasonerType> {
+    @JvmStatic
+    public fun supportedReasonerTypes(): List<ReasonerType> {
         return ReasonerRegistry.getSupportedTypes()
     }
     
     /**
      * Check if a reasoner type is supported.
      */
-    fun isSupported(type: ReasonerType): Boolean {
+    @JvmStatic
+    public fun isSupported(type: ReasonerType): Boolean {
         return ReasonerRegistry.isSupported(type)
     }
 }

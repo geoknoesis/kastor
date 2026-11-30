@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
@@ -14,6 +15,7 @@ import org.eclipse.rdf4j.model.ValueFactory
 import org.eclipse.rdf4j.model.base.CoreDatatype
 import org.eclipse.rdf4j.query.QueryInterruptedException
 import org.eclipse.rdf4j.query.algebra.Coalesce
+import org.eclipse.rdf4j.query.algebra.Compare
 import org.eclipse.rdf4j.query.algebra.Datatype
 import org.eclipse.rdf4j.query.algebra.FunctionCall
 import org.eclipse.rdf4j.query.algebra.GroupConcat
@@ -24,6 +26,7 @@ import org.eclipse.rdf4j.query.algebra.LocalName
 import org.eclipse.rdf4j.query.algebra.MathExpr
 import org.eclipse.rdf4j.query.algebra.Namespace
 import org.eclipse.rdf4j.query.algebra.Str
+import org.eclipse.rdf4j.query.algebra.UnaryValueOperator
 import org.eclipse.rdf4j.query.algebra.ValueConstant
 import org.eclipse.rdf4j.query.algebra.ValueExpr
 import org.eclipse.rdf4j.query.algebra.Var
@@ -94,7 +97,7 @@ internal class Rdf4jSandboxBudget(
 
 /**
  * A [SandboxLimitException] raised while RDF4J evaluates a sandboxed query, as a query failure. It is deliberately no
- * [QueryEvaluationException]: RDF4J turns those into `false` in a `FILTER`, skips them in `COALESCE` and treats them
+ * `QueryEvaluationException`: RDF4J turns those into `false` in a `FILTER`, skips them in `COALESCE` and treats them
  * as "equal" when it sorts (each of which could hide a SHACL violation); this one ends the query.
  */
 internal class Rdf4jSandboxLimitExceeded(cause: SandboxLimitException) : RuntimeException(cause.message, cause)
@@ -111,17 +114,23 @@ internal class Rdf4jEvaluationBounds(val budget: Rdf4jSandboxBudget, private val
     /** Characters the `GROUP_CONCAT` aggregates of this query accumulated. */
     private val groupConcat = AtomicLong()
 
+    /** Dynamic `GROUP_CONCAT` separator lengths recorded when a separator is not a [ValueConstant]. */
+    private val dynamicSeparators = java.util.Collections.synchronizedMap(java.util.IdentityHashMap<GroupConcat, AtomicLong>())
+
     /** [step], the precompiled [expr], bounded. */
     fun wrap(expr: ValueExpr, step: QueryValueEvaluationStep): QueryValueEvaluationStep {
         val parent = expr.parentNode
         val operand = parent is MathExpr && (parent.operator == MathExpr.MathOp.MULTIPLY || parent.operator == MathExpr.MathOp.DIVIDE)
+        val numericConstant = isNumericOrTemporalConstantOperand(expr, parent)
         val counted = parent is GroupConcat && parent.arg === expr
+        val dynamicSeparator = parent is GroupConcat && parent.separator === expr && expr !is ValueConstant
         val leaf = expr is Var || expr is ValueConstant
-        if (leaf && !operand && !counted) return step
+        if (leaf && !operand && !counted && !numericConstant && !dynamicSeparator) return step
         val checked = !leaf && !copying(expr)
         // A copying expression (SUBSTR of a large literal of the data) is not held to the per-value limits, but what
         // it allocates still counts; only one that returns an existing value unchanged is not charged.
         val charged = !leaf && !returnsArgument(expr)
+        val constantSeparator = if (counted) constantSeparatorLength(parent) else null
         return QueryValueEvaluationStep { bindings ->
             failing {
                 budget.check()
@@ -129,7 +138,9 @@ internal class Rdf4jEvaluationBounds(val budget: Rdf4jSandboxBudget, private val
                 if (checked) checkResult(value, describe(expr))
                 if (charged) budget.memory.charge(size(value), describe(expr))
                 if (operand) checkOperand(value)
-                if (counted) count(value)
+                if (numericConstant) checkNumericConstant(value, describe(parent as ValueExpr))
+                if (dynamicSeparator) recordDynamicSeparator(parent, value)
+                if (counted) count(value, constantSeparator ?: dynamicSeparators[parent]?.get() ?: 1L)
                 value
             }
         }
@@ -232,8 +243,38 @@ internal class Rdf4jEvaluationBounds(val budget: Rdf4jSandboxBudget, private val
         }
     }
 
-    private fun count(value: Value) {
-        val length = text(value) + 1L
+    private fun checkNumericConstant(value: Value, what: String) {
+        if (value !is Literal || !Rdf4jCost.parsesLexicalForm(value.datatype.stringValue())) return
+        SandboxLimits.checkNumericLexical(value.label.length, what)
+        try {
+            if (value.isIntegerValued()) SandboxLimits.checkIntegerBits(value.integerValue().bitLength().toLong(), what)
+            else if (value.isDecimalValued()) value.decimalValue().let {
+                SandboxLimits.checkDecimal(it.unscaledValue().bitLength().toLong(), it.scale().toLong(), what)
+            }
+        } catch (_: NumberFormatException) {
+            // Ill-typed literal; defer to RDF4J's normal SPARQL error/sameTerm semantics.
+        }
+    }
+
+    private fun isNumericOrTemporalConstantOperand(expr: ValueExpr, parent: org.eclipse.rdf4j.query.algebra.QueryModelNode?): Boolean {
+        if (expr !is ValueConstant) return false
+        if (parent !is MathExpr && parent !is Compare && parent !is UnaryValueOperator) return false
+        val literal = expr.value as? Literal ?: return false
+        return Rdf4jCost.parsesLexicalForm(literal.datatype.stringValue())
+    }
+
+    private fun constantSeparatorLength(node: GroupConcat): Long? = when (val sep = node.separator) {
+        null -> 1L
+        is ValueConstant -> sep.value?.stringValue()?.length?.toLong() ?: 1L
+        else -> null
+    }
+
+    private fun recordDynamicSeparator(node: GroupConcat, value: Value) {
+        dynamicSeparators.computeIfAbsent(node) { AtomicLong(1L) }.set(text(value))
+    }
+
+    private fun count(value: Value, separatorLength: Long) {
+        val length = text(value) + separatorLength
         val total = groupConcat.addAndGet(length)
         if (total > SandboxLimits.MAX_GROUP_CONCAT_LENGTH) {
             throw SandboxLimitException("GROUP_CONCAT would accumulate more than ${SandboxLimits.MAX_GROUP_CONCAT_LENGTH} characters")

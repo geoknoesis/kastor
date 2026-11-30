@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen.enums
 
 import com.geoknoesis.kastor.gen.processor.api.model.EnumMemberKind
@@ -5,6 +6,7 @@ import com.geoknoesis.kastor.gen.processor.api.model.EnumModel
 import com.geoknoesis.kastor.gen.processor.api.model.OntologyModel
 import com.google.devtools.ksp.processing.KSPLogger
 import com.squareup.kotlinpoet.ClassName
+import com.squareup.kotlinpoet.CodeBlock
 import com.squareup.kotlinpoet.FileSpec
 import com.squareup.kotlinpoet.FunSpec
 import com.squareup.kotlinpoet.KModifier
@@ -42,11 +44,11 @@ public class EnumGenerator(private val logger: KSPLogger) {
 
         e.members.forEach { m ->
             val argLiteral: String = if (iriKind) m.iri ?: error("EnumMember '${m.constantName}' has null iri for IRI-kind enum '${e.name}'") else m.code ?: error("EnumMember '${m.constantName}' has null code for LITERAL-kind enum '${e.name}'")
-            val constructorArgs = if (iriKind) "Iri(%S)" else "%S"
+            val constructorArg = if (iriKind) CodeBlock.of("%T(%S)", IRI_CLASS, argLiteral) else CodeBlock.of("%S", argLiteral)
             knownBuilder.addEnumConstant(
                 m.constantName,
                 TypeSpec.anonymousClassBuilder()
-                    .addSuperclassConstructorParameter(constructorArgs, argLiteral)
+                    .addSuperclassConstructorParameter(constructorArg)
                     .build()
             )
         }
@@ -93,12 +95,8 @@ public class EnumGenerator(private val logger: KSPLogger) {
             .addType(companionObject)
             .build()
 
-        val fileSpec = FileSpec.builder(packageName, e.name)
+        return FileSpec.builder(packageName, e.name)
             .addType(sealedInterface)
-            .let { builder ->
-                if (iriKind) builder.addImport("com.geoknoesis.kastor.rdf", "Iri") else builder
-            }
             .build()
-        return fileSpec
     }
 }

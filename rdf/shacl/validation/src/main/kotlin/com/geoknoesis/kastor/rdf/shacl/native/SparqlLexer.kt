@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.native
 
 /** Lexical token of a SPARQL query: enough structure to rewrite variables safely (not a full parser). */

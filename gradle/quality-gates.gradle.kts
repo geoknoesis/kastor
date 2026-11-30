@@ -31,7 +31,7 @@ val gateScriptTests = registerGate(
 )
 gateScriptTests.configure {
   // Up to date until a script or gate configuration changes.
-  inputs.files(scriptsDir.asFileTree.matching { include("*.py", "*.json") })
+  inputs.files(scriptsDir.asFileTree.matching { include("*.py", "*.json", "configure-github-release.sh") })
     .withPropertyName("gateScripts").withPathSensitivity(PathSensitivity.RELATIVE)
   val stamp = layout.buildDirectory.file("quality-gates/script-tests.ok")
   outputs.file(stamp)
@@ -41,6 +41,8 @@ gateScriptTests.configure {
 val gates = listOf(
   registerGate("checkDocVersions", "Documented Kastor coordinates match gradle.properties.",
     "scripts/check-doc-versions.py"),
+  registerGate("checkDocLinks", "Documentation targets, heading links, navigation and code fences are valid.",
+    "scripts/check-doc-links.py"),
   registerGate("checkBuildPins", "Literal versions in build scripts match the version catalog.",
     "scripts/check-build-pins.py"),
   registerGate("checkReadmeImports", "README Kotlin samples import what they use.",
@@ -48,6 +50,12 @@ val gates = listOf(
   registerGate("checkCodeComplexity",
     "Production Kotlin files and functions stay within the reviewed complexity ceilings.",
     "scripts/check-code-complexity.py"),
+  registerGate("checkSpdxHeaders",
+    "Kotlin and Java files under src/main and src/test carry the Apache-2.0 SPDX header.",
+    "scripts/check-spdx-headers.py"),
+  registerGate("checkLockfiles",
+    "Every gradle.lockfile lives at root, gradle/build-platform, or alongside a build.gradle.kts.",
+    "scripts/check-quality-gates.py", "lockfiles", "."),
 )
 // Report a broken gate script before its (then meaningless) verdict.
 gates.forEach { gate -> gate.configure { mustRunAfter(gateScriptTests) } }
@@ -59,7 +67,7 @@ val verifyQualityGates = tasks.register("verifyQualityGates") {
   gates.forEach { dependsOn(it) }
 }
 
-tasks.register("check") {
+(if ("check" in tasks.names) tasks.named("check") else tasks.register("check")).configure {
   group = "verification"
   description = "Runs the repository quality gates. `./gradlew check` also runs every module's check."
   dependsOn(verifyQualityGates)

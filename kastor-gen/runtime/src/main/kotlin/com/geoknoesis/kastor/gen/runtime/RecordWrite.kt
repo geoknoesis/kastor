@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -21,12 +22,12 @@ import java.math.BigDecimal
  *   represent that term (ill-typed literal, other datatype, wrong term kind)
  * @property encode the term written for a new value
  */
-class RecordField<T : Any>(
-  val predicate: Iri,
-  val values: List<T>,
-  val singleValued: Boolean,
-  val decode: (RdfTerm) -> T?,
-  val encode: (T) -> RdfTerm,
+public class RecordField<T : Any>(
+  public val predicate: Iri,
+  public val values: List<T>,
+  public val singleValued: Boolean,
+  public val decode: (RdfTerm) -> T?,
+  public val encode: (T) -> RdfTerm,
 ) {
   init {
     require(!singleValued || values.size <= 1) { "A single-valued field holds at most one value: <${predicate.value}>" }
@@ -49,14 +50,16 @@ class RecordField<T : Any>(
     if (singleValued && wanted.isNotEmpty() && representable.firstOrNull()?.second == wanted.single()) {
       return emptyList<RdfTerm>() to emptyList()
     }
-    val pending = values.indices.toMutableList()
+    val pending = HashMap<Any, ArrayDeque<Int>>()
+    wanted.forEachIndexed { index, key -> pending.getOrPut(key) { ArrayDeque() }.addLast(index) }
+    val matched = BooleanArray(values.size)
     val remove = mutableListOf<RdfTerm>()
     for ((term, key) in representable) {
-      val match = pending.indexOfFirst { wanted[it] == key }
-      if (match >= 0) pending.removeAt(match) else remove += term
+      val match = pending[key]?.removeFirstOrNull()
+      if (match != null) matched[match] = true else remove += term
     }
     val kept = terms.toMutableList().apply { removeAll(remove.toSet()) }.toSet()
-    return remove to pending.map { encode(values[it]) }.filter { it !in kept }.distinct()
+    return remove to values.indices.filter { !matched[it] }.map { encode(values[it]) }.filter { it !in kept }.distinct()
   }
 
   /**
@@ -71,7 +74,7 @@ class RecordField<T : Any>(
 
 /**
  * Writes a record's modelled predicates to [subject] in one atomic edit, keeping every term the record could not
- * have changed. For each [field]:
+ * have changed. For each `field`:
  *
  * - a graph term the record cannot represent (`decode` returns `null`) is kept;
  * - a single-valued field whose value equals the value its reader returns (the decoded value of the first
@@ -89,7 +92,7 @@ class RecordField<T : Any>(
  *
  * @throws IllegalArgumentException when two fields name the same predicate or `rdf:type`
  */
-fun MutableRdfGraph.mergeRecord(subject: RdfResource, types: Collection<Iri>, fields: Collection<RecordField<*>>) {
+public fun MutableRdfGraph.mergeRecord(subject: RdfResource, types: Collection<Iri>, fields: Collection<RecordField<*>>) {
   val predicates = fields.map { it.predicate }
   require(predicates.toSet().size == predicates.size) { "Each predicate is written by one field: $predicates" }
   require(RDF.type !in predicates) { "rdf:type is written through the types parameter" }

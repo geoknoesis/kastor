@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
-data class MetricValue(
-    val metricIri: String,
-    val oquareName: String?,
-    val rawValue: Double,
-    val score: Int?,
-    val computable: Boolean,
-    val notes: String?,
+public data class MetricValue(
+    public val metricIri: String,
+    public val oquareName: String?,
+    public val rawValue: Double,
+    public val score: Int?,
+    public val computable: Boolean,
+    public val notes: String?,
 )

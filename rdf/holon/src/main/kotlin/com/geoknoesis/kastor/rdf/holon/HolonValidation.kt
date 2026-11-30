@@ -1,17 +1,18 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.holon
 
 import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.shacl.*
 
 /** Scope and shapes are retained alongside the normal Kastor SHACL report. */
-class HolonValidation internal constructor(
-  val resolution: HolonResolution,
+public class HolonValidation internal constructor(
+  public val resolution: HolonResolution,
   shapeGraphNames: Set<Iri>,
-  val effectiveShapes: RdfGraph,
-  val entailmentRegime: Iri,
-  val report: ValidationReport,
+  public val effectiveShapes: RdfGraph,
+  public val entailmentRegime: Iri,
+  public val report: ValidationReport,
 ) {
-  val shapeGraphNames: Set<Iri> = frozenSet(shapeGraphNames)
+  public val shapeGraphNames: Set<Iri> = frozenSet(shapeGraphNames)
 }
 
 /**
@@ -28,7 +29,7 @@ class HolonValidation internal constructor(
  */
 @JvmOverloads
 @Throws(HolonException::class)
-fun HolonContext.validate(
+public fun HolonContext.validate(
   holon: RdfResource,
   shapes: Map<Iri, RdfGraph>,
   scope: HolonScope = HolonScope.DIRECT,
@@ -41,11 +42,7 @@ fun HolonContext.validate(
   val names = shapeGraphNames(holon)
   val effective = effectiveShapes(holon, shapes).snapshot()
   // Disable discovery from data and automatic owl:imports; only M selects this effective graph.
-  val validator = ShaclValidation.validator(ValidationConfig(
-    providerId = "kastor",
-    dataset = DatasetValidationConfig(discoverShapesGraphFromData = false),
-    imports = ImportConfig(resolveOwlImports = false),
-  ))
+  val validator = HolonValidators.default
   val syntax = try {
     validator.validate(effective, HolonShapeSyntax.graph)
   } catch (error: ShaclValidationException) {
@@ -74,12 +71,27 @@ private fun Throwable.definitionFailure(): Boolean = causes().any {
   it is ShapeCompileException || it is UnsupportedShaclFeatureException || it is UnsupportedShaclOperationException
 }
 
+/** Cached default native SHACL validator so the bundled SHACL-for-SHACL shapes graph stays compiled across calls. */
+private object HolonValidators {
+  val default: ShaclValidator by lazy {
+    ShaclValidation.validator(ValidationConfig(
+      providerId = "kastor",
+      dataset = DatasetValidationConfig(discoverShapesGraphFromData = false),
+      imports = ImportConfig(resolveOwlImports = false),
+    ))
+  }
+}
+
 /** Bundled W3C SHACL-for-SHACL; no network resolution or automatic imports. */
 private object HolonShapeSyntax {
   val graph: RdfGraph by lazy {
     val text = checkNotNull(HolonContext::class.java.getResourceAsStream("shacl-shacl.ttl")) {
       "Bundled SHACL syntax graph is missing"
     }.bufferedReader(Charsets.UTF_8).use { it.readText() }
-    Rdf.parse(text, RdfFormat.TURTLE).snapshot()
+    try {
+      Rdf.parse(text, RdfFormat.TURTLE).snapshot()
+    } catch (error: RdfFormatException) {
+      throw HolonException(HolonError.ILL_FORMED_SHAPES_GRAPH, "The bundled SHACL syntax shapes could not be parsed", error)
+    }
   }
 }

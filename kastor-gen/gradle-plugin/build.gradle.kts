@@ -5,28 +5,33 @@ plugins {
     alias(libs.plugins.plugin.publish)
 }
 
-dependencies {
-  implementation(project(":rdf:core"))
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexplicit-api=strict")
+    }
+}
 
-    api(project(":kastor-gen:processor"))
+dependencies {
+    implementation(project(":rdf:core"))
+    implementation(project(":kastor-gen:processor"))
 
     // Gradle API
     implementation(gradleApi())
     // No kotlin-gradle-plugin dependency: source sets are wired reflectively (see KotlinSourceSetWiring),
     // so the plugin never ships a second copy of KGP classes into consumer builds.
 
-    // KSP
-    api(libs.ksp.symbol.processing.api)
+    // KSP & KotlinPoet (implementation details; not part of the plugin's public API)
+    implementation(libs.ksp.symbol.processing.api)
+    implementation(libs.kotlinpoet)
 
-    // KotlinPoet (transitive from processor, but needed for FileSpec)
-    api(libs.kotlinpoet)
+    // Public API exposes @Rdf option enums (NestedMode, ValidationMode, ValidationAnnotations) from runtime
+    api(project(":kastor-gen:runtime"))
 
     // Testing
     testImplementation(libs.kotlin.test)
-
     testImplementation(gradleTestKit())
-    implementation(project(":kastor-gen:runtime"))
-    testImplementation(project(":rdf:sparql-contract"))
 }
 
 gradlePlugin {
@@ -41,6 +46,10 @@ gradlePlugin {
             tags.set(listOf("rdf", "shacl", "json-ld", "kotlin", "code-generation", "semantic-web", "ontology"))
         }
     }
+}
+
+tasks.named<org.gradle.plugin.devel.tasks.ValidatePlugins>("validatePlugins") {
+    enableStricterValidation.set(true)
 }
 
 // Release naming: every published kastor-gen artifact is kastor-gen-*; the plugin marker keeps the plugin id.
@@ -66,11 +75,15 @@ publishing {
 // Everything is resolved by this build, through its repositories, lock files and dependency verification.
 // ---------------------------------------------------------------------------------------------------------------------
 
-val testKitPluginClasspath: Configuration = configurations.create("testKitPluginClasspath") {
-    description = "The Kotlin Gradle plugin for the plugin-under-test classpath of the TestKit consumer builds."
-    isCanBeConsumed = false
-    isCanBeResolved = true
+val testKitPluginClasspathDeps = configurations.dependencyScope("testKitPluginClasspathDeps") {
+    description = "Declares the Kotlin Gradle plugin for the plugin-under-test classpath of the TestKit consumer builds."
     // Annotations of gson only: not needed to run the plugin, and not among the artifacts this build verifies.
+    exclude(group = "com.google.errorprone", module = "error_prone_annotations")
+}
+
+val testKitPluginClasspath = configurations.resolvable("testKitPluginClasspath") {
+    description = "The Kotlin Gradle plugin for the plugin-under-test classpath of the TestKit consumer builds."
+    extendsFrom(testKitPluginClasspathDeps.get())
     exclude(group = "com.google.errorprone", module = "error_prone_annotations")
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -87,7 +100,7 @@ val testKitPluginClasspath: Configuration = configurations.create("testKitPlugin
 }
 
 dependencies {
-    testKitPluginClasspath("org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
+    add(testKitPluginClasspathDeps.name, "org.jetbrains.kotlin:kotlin-gradle-plugin:${libs.versions.kotlin.get()}")
 }
 
 tasks.named<org.gradle.plugin.devel.tasks.PluginUnderTestMetadata>("pluginUnderTestMetadata") {
@@ -99,13 +112,15 @@ tasks.named<org.gradle.plugin.devel.tasks.PluginUnderTestMetadata>("pluginUnderT
  * POM that lists the dependencies it was resolved with (exact versions; no parents, no BOMs), so the repository is
  * self-contained and a build that uses only it resolves without any other source.
  */
+@CacheableTask
 abstract class TestKitRepository : DefaultTask() {
+    /** Per-configuration dependency graphs: `group:name:version` -> sorted direct dependency coordinates. */
     @get:Input
-    abstract val graphs: ListProperty<org.gradle.api.artifacts.result.ResolvedComponentResult>
+    abstract val dependencyGraphs: ListProperty<Map<String, List<String>>>
 
-    /** `group:name:version` of each module with an artifact, and the path of that artifact. */
+    /** `group:name:version` of each module with an artifact -> artifact file name (relocatable; no host path). */
     @get:Input
-    abstract val artifactPaths: MapProperty<String, String>
+    abstract val artifactFileNames: MapProperty<String, String>
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.NAME_ONLY)
@@ -120,26 +135,24 @@ abstract class TestKitRepository : DefaultTask() {
         root.deleteRecursively()
         root.mkdirs()
         val modules = LinkedHashMap<String, MutableSet<String>>()
-        val pending = ArrayDeque(graphs.get())
-        val seen = HashSet<Any>()
-        while (pending.isNotEmpty()) {
-            val component = pending.removeFirst()
-            // The roots are all this project (one id): only modules are visited once.
-            if (component.id is org.gradle.api.artifacts.component.ModuleComponentIdentifier && !seen.add(component.id)) continue
-            val dependencies = component.dependencies
-                .filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>()
-                .filterNot { it.isConstraint }
-                .map { it.selected }
-            pending += dependencies
-            val id = component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier ?: continue
-            modules.getOrPut(id.displayName) { LinkedHashSet() } += dependencies
-                .mapNotNull { (it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.displayName }
+        for (graph in dependencyGraphs.get()) {
+            for ((module, deps) in graph) {
+                modules.getOrPut(module) { LinkedHashSet() } += deps
+            }
         }
-        val artifacts = artifactPaths.get()
+        val filesByName = artifactFiles.files.groupBy { it.name }
+        val fileNames = artifactFileNames.get()
         for ((module, dependencies) in modules) {
             val (group, name, version) = module.split(':')
             val directory = File(root, "${group.replace('.', '/')}/$name/$version").apply { mkdirs() }
-            val artifact = artifacts[module]?.let(::File)
+            val artifact = fileNames[module]?.let { expectedName ->
+                val candidates = filesByName[expectedName].orEmpty()
+                when {
+                    candidates.size <= 1 -> candidates.singleOrNull()
+                    else -> candidates.firstOrNull { "/$group/$name/$version/" in it.invariantSeparatorsPath }
+                        ?: candidates.first()
+                }
+            }
             artifact?.copyTo(File(directory, "$name-$version.${artifact.extension}"), overwrite = true)
             File(directory, "$name-$version.pom").writeText(
                 buildString {
@@ -158,6 +171,27 @@ abstract class TestKitRepository : DefaultTask() {
             )
         }
     }
+
+    companion object {
+        fun extractModuleGraph(root: org.gradle.api.artifacts.result.ResolvedComponentResult): Map<String, List<String>> {
+            val modules = LinkedHashMap<String, MutableSet<String>>()
+            val pending = ArrayDeque(listOf(root))
+            val seen = HashSet<Any>()
+            while (pending.isNotEmpty()) {
+                val component = pending.removeFirst()
+                if (component.id is org.gradle.api.artifacts.component.ModuleComponentIdentifier && !seen.add(component.id)) continue
+                val dependencies = component.dependencies
+                    .filterIsInstance<org.gradle.api.artifacts.result.ResolvedDependencyResult>()
+                    .filterNot { it.isConstraint }
+                    .map { it.selected }
+                pending += dependencies
+                val id = component.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier ?: continue
+                modules.getOrPut(id.displayName) { LinkedHashSet() } += dependencies
+                    .mapNotNull { (it.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.displayName }
+            }
+            return modules.toSortedMap().mapValues { (_, deps) -> deps.sorted() }
+        }
+    }
 }
 
 val testKitRepository = tasks.register<TestKitRepository>("testKitRepository") {
@@ -166,13 +200,13 @@ val testKitRepository = tasks.register<TestKitRepository>("testKitRepository") {
     // project, which applies the same plugin version. The standard library and its annotations are part of them.
     listOf("kotlinBuildToolsApiClasspath", "kotlinCompilerClasspath", "kotlinCompilerPluginClasspathMain").forEach { name ->
         val configuration = configurations.getByName(name)
-        graphs.add(configuration.incoming.resolutionResult.rootComponent)
+        dependencyGraphs.add(configuration.incoming.resolutionResult.rootComponent.map { TestKitRepository.extractModuleGraph(it) })
         artifactFiles.from(configuration.incoming.artifacts.artifactFiles)
-        artifactPaths.putAll(
+        artifactFileNames.putAll(
             configuration.incoming.artifacts.resolvedArtifacts.map { resolved ->
                 resolved
                     .filter { it.id.componentIdentifier is org.gradle.api.artifacts.component.ModuleComponentIdentifier }
-                    .associate { it.id.componentIdentifier.displayName to it.file.absolutePath }
+                    .associate { it.id.componentIdentifier.displayName to it.file.name }
             },
         )
     }

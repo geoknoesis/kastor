@@ -2,14 +2,14 @@
 
 This tutorial will walk you through creating your first Kastor Gen application step by step.
 
-> 💡 **Why Kastor Gen?** Generate type-safe domain interfaces automatically from SHACL/JSON-LD ontologies. 
-> **90% less manual code**, **100% consistency** with your ontology, **compile-time type safety**. 
+> 💡 **Why Kastor Gen?** Generate type-safe domain interfaces automatically from SHACL/JSON-LD ontologies.
+> Generate supported domain declarations from ontology inputs, review generated API changes, and validate RDF data separately.
 > [See detailed benefits →](../getting-started/benefits.md)
 
 ## Prerequisites
 
 - JDK 21+
-- Kotlin 2.4 and KSP 2.3 (the Kastor build uses Kotlin 2.4.20 and KSP 2.3.12)
+- Kotlin 2.4 and KSP 2.3 (the Kastor build uses Kotlin 2.4.21 and KSP 2.3.13)
 - Basic understanding of Kotlin
 - Familiarity with RDF concepts (helpful but not required)
 
@@ -53,8 +53,8 @@ Kastor Gen artifacts are **not yet published** to a public repository. Use one o
 
   ```kotlin
   plugins {
-      kotlin("jvm") version "2.4.20"
-      id("com.google.devtools.ksp") version "2.3.12"
+      kotlin("jvm") version "2.4.21"
+      id("com.google.devtools.ksp") version "2.3.13"
   }
 
   repositories {
@@ -69,8 +69,9 @@ Kastor Gen artifacts are **not yet published** to a public repository. Use one o
   ```
 
 Code generated from SHACL shapes (`@Rdf(shacl = …)`) carries Bean Validation annotations by default
-(`validationAnnotations = ValidationAnnotations.JAKARTA`: `@NotNull`, `@NotEmpty`, `@Size` from `sh:minCount` /
-`sh:maxCount`). `kastor-gen-runtime` provides `jakarta.validation-api` at compile time, so the default compiles
+(`validationAnnotations = ValidationAnnotations.JAKARTA`: `@NotNull`, `@NotEmpty`, `@Size`, `@Pattern`,
+`@DecimalMin`/`@DecimalMax`, and `@Valid` from SHACL cardinality, length, pattern, numeric bound, and nested
+shape constraints). `kastor-gen-runtime` provides `jakarta.validation-api` at compile time, so the default compiles
 without another dependency (Gradle resolves it from the runtime's module metadata; it is not added to your
 runtime class path). With `ValidationAnnotations.JAVAX` add `javax.validation:validation-api` yourself, or use
 `ValidationAnnotations.NONE` for no annotations. If the selected API is missing, the processor reports an error
@@ -97,10 +98,10 @@ import com.geoknoesis.kastor.rdf.vocab.FOAF
 interface Person {
     @Rdf(iri = "http://xmlns.com/foaf/0.1/name")
     val name: List<String>
-    
+
     @Rdf(iri = "http://xmlns.com/foaf/0.1/age")
     val age: List<Int>
-    
+
     @Rdf(iri = "http://xmlns.com/foaf/0.1/mbox")
     val email: List<String>
 }
@@ -131,24 +132,24 @@ import com.geoknoesis.kastor.rdf.vocab.FOAF
 fun main() {
     // Create an in-memory RDF repository
     val repo = Rdf.memory()
-    
+
     // Add some sample data
     repo.add {
         val alice = iri("http://example.org/alice")
         val bob = iri("http://example.org/bob")
-        
+
         // Alice's data
         alice - FOAF.name - "Alice Johnson"
         alice - FOAF.age - 30
         alice - FOAF.mbox - "alice@example.com"
         alice - FOAF.knows - bob
-        
+
         // Bob's data
         bob - FOAF.name - "Bob Smith"
         bob - FOAF.age - 25
         bob - FOAF.mbox - "bob@example.com"
     }
-    
+
     println("RDF data created successfully!")
 }
 ```
@@ -160,16 +161,16 @@ Now let's materialize RDF data into domain objects:
 ```kotlin
 fun main() {
     // ... (previous code)
-    
+
     // Materialize Alice as a Person object
     val aliceRef = RdfRef(iri("http://example.org/alice"), repo.defaultGraph)
     val alice: Person = aliceRef.asType()
-    
+
     // Use the domain interface
     println("Name: ${alice.name.firstOrNull()}")
     println("Age: ${alice.age.firstOrNull()}")
     println("Email: ${alice.email.firstOrNull()}")
-    
+
     // Output:
     // Name: Alice Johnson
     // Age: 30
@@ -184,19 +185,19 @@ Let's explore the RDF side-channel capabilities:
 ```kotlin
 fun main() {
     // ... (previous code)
-    
+
     // Access the RDF side-channel
     val rdfHandle = alice.asRdf()
-    
+
     // Get the underlying RDF node and graph
     println("Node: ${rdfHandle.node}")
     println("Graph: ${rdfHandle.graph}")
-    
+
     // Access unmapped properties (extras)
     val extras = rdfHandle.extras
     val allPredicates = extras.predicates()
     println("All predicates: ${allPredicates.map { it.value }}")
-    
+
     // Check if there are any unmapped properties
     if (allPredicates.isNotEmpty()) {
         println("Unmapped properties found:")
@@ -215,12 +216,12 @@ If you added validation dependencies, you can enable SHACL validation:
 ```kotlin
 fun main() {
     // ... (previous code)
-    
+
     // Materialize with validation
     val validation = JenaValidation.fromTurtle(shapesTtl) // shapesTtl: your SHACL shapes as Turtle text
     val alice: Person = aliceRef.asValidatedType(validation)
     println("Validation passed!")
-    
+
     // Or validate manually (using the same context)
     val rdfHandle = alice.asRdf()
     rdfHandle.validateOrThrow()
@@ -247,10 +248,10 @@ import com.geoknoesis.kastor.rdf.vocab.FOAF
 interface Person {
     @Rdf(iri = "http://xmlns.com/foaf/0.1/name")
     val name: List<String>
-    
+
     @Rdf(iri = "http://xmlns.com/foaf/0.1/age")
     val age: List<Int>
-    
+
     @Rdf(iri = "http://xmlns.com/foaf/0.1/mbox")
     val email: List<String>
 }
@@ -264,23 +265,23 @@ fun main() {
         alice - FOAF.age - 30
         alice - FOAF.mbox - "alice@example.com"
     }
-    
+
     // Materialize domain object
     val aliceRef = RdfRef(iri("http://example.org/alice"), repo.defaultGraph)
     val alice: Person = aliceRef.asType()
-    
+
     // Use domain interface
     println("=== Domain Interface Usage ===")
     println("Name: ${alice.name.firstOrNull()}")
     println("Age: ${alice.age.firstOrNull()}")
     println("Email: ${alice.email.firstOrNull()}")
-    
+
     // Access RDF side-channel
     println("\n=== RDF Side-Channel Access ===")
     val rdfHandle = alice.asRdf()
     val extras = rdfHandle.extras
     val predicates = extras.predicates()
-    
+
     if (predicates.isNotEmpty()) {
         println("Unmapped properties:")
         predicates.forEach { pred ->
@@ -290,7 +291,7 @@ fun main() {
     } else {
         println("No unmapped properties found")
     }
-    
+
     repo.close()
 }
 ```
