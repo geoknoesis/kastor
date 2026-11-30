@@ -13,8 +13,9 @@ BLOCK = re.compile(r'^```kotlin[^\n]*\n(.*?)^```\s*$', re.M | re.S)
 
 
 def extract(root, selection):
-    path = (root / selection['file']).resolve()
-    if not path.is_relative_to(root):
+    resolved_root = Path(root).resolve()
+    path = (resolved_root / selection['file']).resolve()
+    if not path.is_relative_to(resolved_root):
         raise ValueError('Documentation source must stay inside its owning repository/module')
     text = path.read_text(encoding='utf-8')
     if 'marker' in selection:
