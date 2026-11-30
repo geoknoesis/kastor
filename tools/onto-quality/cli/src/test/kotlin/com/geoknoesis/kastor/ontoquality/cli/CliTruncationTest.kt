@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.github.ajalt.clikt.testing.test
@@ -97,7 +98,13 @@ class CliTruncationTest {
 
         val turtle = dir.resolve("report.ttl")
         run(listOf("check", input.toString(), "--catalog", "owl-quality", "--max-findings", "10", "--format", "turtle", "--output", turtle.toString()))
-        assertContains(turtle.readText(), "reportTruncated")
+        assertContains(turtle.readText(), "https://w3id.org/kastor/onto-quality#reportTruncated")
+
+        val sarif = dir.resolve("report.sarif")
+        run(listOf("check", input.toString(), "--catalog", "owl-quality", "--max-findings", "10", "--format", "sarif", "--output", sarif.toString()))
+        val sarifRun = json(sarif).getValue("runs").jsonArray.single().jsonObject
+        assertTrue(sarifRun.getValue("properties").jsonObject.getValue("truncated").jsonPrimitive.boolean)
+        assertContains(sarif.readText(), "Report truncated")
     }
 
     @Test

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.gen.runtime.delegates.rdfObject
@@ -10,10 +11,13 @@ import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import org.junit.jupiter.api.Test
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -151,6 +155,59 @@ class PolicyScopeAndRegistryTest {
     SharedValidators.closeAll()
     assertTrue(third.closed)
     assertEquals(false, SharedValidators.close(Counting::class.java))
+  }
+
+  @Test
+  fun `SharedValidators close waits for in-flight validate calls while concurrent validations run in parallel`() {
+    val bothInValidate = CountDownLatch(2)
+    val releaseValidate = CountDownLatch(1)
+    val sawClosedDuringValidate = AtomicBoolean(false)
+    val closeFinished = CountDownLatch(1)
+
+    class BlockingValidator : ValidationContext {
+      @Volatile var closed = false
+      override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult {
+        bothInValidate.countDown()
+        assertTrue(bothInValidate.await(5, TimeUnit.SECONDS), "concurrent validate() calls must run in parallel")
+        assertTrue(releaseValidate.await(5, TimeUnit.SECONDS), "validate() should be released")
+        if (closed) sawClosedDuringValidate.set(true)
+        return ValidationResult.Ok
+      }
+      override fun close() { closed = true }
+    }
+
+    val g = MemoryGraph()
+    val focus = Iri("urn:focus")
+    val threadFailure = AtomicReference<Throwable?>(null)
+    fun runWorker(block: () -> Unit) = thread {
+      try {
+        block()
+      } catch (t: Throwable) {
+        threadFailure.compareAndSet(null, t)
+      }
+    }
+    try {
+      val v1 = runWorker { SharedValidators.validate(BlockingValidator::class.java, g, focus) { BlockingValidator() } }
+      val v2 = runWorker { SharedValidators.validate(BlockingValidator::class.java, g, focus) { BlockingValidator() } }
+      assertTrue(bothInValidate.await(5, TimeUnit.SECONDS), "both validations should enter validate() concurrently")
+
+      val closer = runWorker {
+        assertTrue(SharedValidators.close(BlockingValidator::class.java))
+        closeFinished.countDown()
+      }
+      // close() must wait for the read locks held by v1 and v2.
+      assertFalse(closeFinished.await(150, TimeUnit.MILLISECONDS), "close() must not complete while validate() is in flight")
+      releaseValidate.countDown()
+      v1.join(5_000)
+      v2.join(5_000)
+      closer.join(5_000)
+      threadFailure.get()?.let { throw it }
+      assertTrue(closeFinished.await(5, TimeUnit.SECONDS), "close() should finish once in-flight validations complete")
+      assertFalse(sawClosedDuringValidate.get(), "validator must never be closed during an active validate() call")
+    } finally {
+      releaseValidate.countDown()
+      SharedValidators.close(BlockingValidator::class.java)
+    }
   }
 
   @Test

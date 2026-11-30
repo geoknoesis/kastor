@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j.shacl
 
 import com.geoknoesis.kastor.rdf.Rdf
@@ -54,7 +55,7 @@ class Rdf4jShaclWorkerLimitTest {
   fun `an abandoned worker keeps its slot until it finishes and no second worker starts meanwhile`() {
     val workers = Semaphore(1)
     val gate = Gate()
-    val validator = Rdf4jShaclValidator(ValidationConfig(timeout = Duration.ofSeconds(60)), workers, gate.seam)
+    val validator = Rdf4jShaclValidator(ValidationConfig(timeout = Duration.ofSeconds(60)), workers, sailPhaseStarted = gate.seam)
 
     var failure: Throwable? = null
     val caller = Thread { failure = runCatching { validator.validate(graph, graph) }.exceptionOrNull() }

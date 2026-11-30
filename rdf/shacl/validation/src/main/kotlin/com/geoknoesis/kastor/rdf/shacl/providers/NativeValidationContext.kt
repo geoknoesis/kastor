@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.providers
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -85,6 +86,15 @@ internal class NativeValidationContext(
         recordedSize += (recording?.size ?: 0) - (previous?.size ?: 0)
     }
     val reportPaths = HashMap<RdfResource, ReportPath>()
+    /** The shapes graph is fixed for the run; indexing its target classes once avoids a scan per focus node. */
+    val closedShapesByTargetClass: Map<Iri, List<RdfResource>> by lazy {
+        val byClass = HashMap<Iri, MutableList<RdfResource>>()
+        for (shape in compiled.orderedNodeShapes) for (cls in shape.targets.targetClasses) {
+            budget.tick("closed target class index")
+            byClass.getOrPut(cls) { ArrayList() }.add(shape.shapeNode)
+        }
+        byClass
+    }
     /** The constraints instantiated from the run's [PropertyConstraint.Dynamic] constraints (SHACL 1.2 Node Expressions §8). */
     val dynamicInstances = dynamicInstanceCacheFor(data.maxPathValueNodes)
     private val session = lazy {

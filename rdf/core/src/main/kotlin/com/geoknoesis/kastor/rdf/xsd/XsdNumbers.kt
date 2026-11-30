@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.xsd
 
 import com.geoknoesis.kastor.rdf.InternalKastorApi
@@ -8,47 +9,47 @@ import com.geoknoesis.kastor.rdf.InternalKastorApi
  * value of the type, in time independent of the number of digits.
  */
 @InternalKastorApi
-sealed class XsdFloating {
+public sealed class XsdFloating {
     /** The nearest `double`. */
-    abstract fun toDouble(): Double
+    public abstract fun toDouble(): Double
 
     /** The nearest `float` (rounded once, not through a `double`). */
-    abstract fun toFloat(): Float
+    public abstract fun toFloat(): Float
 
     /** A finite value: [magnitude] (not negative) with the sign of the lexical form. */
     @InternalKastorApi
-    class Finite(val negative: Boolean, val magnitude: XsdDecimal) : XsdFloating() {
-        override fun toDouble(): Double = magnitude.toDouble().let { if (negative) -it else it }
-        override fun toFloat(): Float = magnitude.toFloat().let { if (negative) -it else it }
+    public class Finite(public val negative: Boolean, public val magnitude: XsdDecimal) : XsdFloating() {
+        public override fun toDouble(): Double = magnitude.toDouble().let { if (negative) -it else it }
+        public override fun toFloat(): Float = magnitude.toFloat().let { if (negative) -it else it }
     }
 
     /** `INF` and `+INF`. */
     @InternalKastorApi
-    object PositiveInfinity : XsdFloating() {
-        override fun toDouble(): Double = Double.POSITIVE_INFINITY
-        override fun toFloat(): Float = Float.POSITIVE_INFINITY
+    public object PositiveInfinity : XsdFloating() {
+        public override fun toDouble(): Double = Double.POSITIVE_INFINITY
+        public override fun toFloat(): Float = Float.POSITIVE_INFINITY
     }
 
     /** `-INF`. */
     @InternalKastorApi
-    object NegativeInfinity : XsdFloating() {
-        override fun toDouble(): Double = Double.NEGATIVE_INFINITY
-        override fun toFloat(): Float = Float.NEGATIVE_INFINITY
+    public object NegativeInfinity : XsdFloating() {
+        public override fun toDouble(): Double = Double.NEGATIVE_INFINITY
+        public override fun toFloat(): Float = Float.NEGATIVE_INFINITY
     }
 
     /** `NaN`. */
     @InternalKastorApi
-    object NotANumber : XsdFloating() {
-        override fun toDouble(): Double = Double.NaN
-        override fun toFloat(): Float = Float.NaN
+    public object NotANumber : XsdFloating() {
+        public override fun toDouble(): Double = Double.NaN
+        public override fun toFloat(): Float = Float.NaN
     }
 }
 
 /** An inclusive range of integers; a `null` end is unbounded. */
 @InternalKastorApi
-class XsdIntegerRange(val min: XsdDecimal?, val max: XsdDecimal?) {
+public class XsdIntegerRange(public val min: XsdDecimal?, public val max: XsdDecimal?) {
     /** Whether [value] is in the range. Linear in the shorter of the value's and the bound's digits. */
-    operator fun contains(value: XsdDecimal): Boolean =
+    public operator fun contains(value: XsdDecimal): Boolean =
         (min == null || value >= min) && (max == null || value <= max)
 }
 
@@ -64,7 +65,7 @@ class XsdIntegerRange(val min: XsdDecimal?, val max: XsdDecimal?) {
  * first ([trimXmlWhitespace]). Every parse reads each character once; no `BigInteger` or `BigDecimal` is built.
  */
 @InternalKastorApi
-object XsdNumbers {
+public object XsdNumbers {
     private const val XSD = "http://www.w3.org/2001/XMLSchema#"
 
     private val UNSIGNED_LONG_MAX: XsdDecimal = parseInteger("18446744073709551615")!!
@@ -89,20 +90,20 @@ object XsdNumbers {
 
     /** The IRIs of `xsd:integer` and of every built-in type derived from it. */
     @JvmField
-    val INTEGER_DATATYPES: Set<String> = RANGES.keys
+    public val INTEGER_DATATYPES: Set<String> = RANGES.keys
 
     /** `xsd:decimal`, `xsd:float` and `xsd:double`. */
-    const val DECIMAL: String = XSD + "decimal"
-    const val FLOAT: String = XSD + "float"
-    const val DOUBLE: String = XSD + "double"
+    public const val DECIMAL: String = XSD + "decimal"
+    public const val FLOAT: String = XSD + "float"
+    public const val DOUBLE: String = XSD + "double"
 
     /** The value range of the integer datatype [datatypeIri], or `null` when it is not one. */
     @JvmStatic
-    fun integerRange(datatypeIri: String): XsdIntegerRange? = RANGES[datatypeIri]
+    public fun integerRange(datatypeIri: String): XsdIntegerRange? = RANGES[datatypeIri]
 
     /** The value of an `xsd:integer` lexical form, or `null` when [lexical] is not one. */
     @JvmStatic
-    fun parseInteger(lexical: CharSequence): XsdDecimal? = scan(lexical, fraction = false, exponent = false)?.value
+    public fun parseInteger(lexical: CharSequence): XsdDecimal? = scan(lexical, fraction = false, exponent = false)?.value
 
     /**
      * The value of [lexical] as a literal of the integer datatype [datatypeIri]: `null` when it is not an integer
@@ -110,18 +111,18 @@ object XsdNumbers {
      * `xsd:integer` or derived from it.
      */
     @JvmStatic
-    fun parseIntegerOf(datatypeIri: String, lexical: CharSequence): XsdDecimal? {
+    public fun parseIntegerOf(datatypeIri: String, lexical: CharSequence): XsdDecimal? {
         val range = RANGES[datatypeIri] ?: return null
         return parseInteger(lexical)?.takeIf { it in range }
     }
 
     /** The value of an `xsd:decimal` lexical form, or `null` when [lexical] is not one. */
     @JvmStatic
-    fun parseDecimal(lexical: CharSequence): XsdDecimal? = scan(lexical, fraction = true, exponent = false)?.value
+    public fun parseDecimal(lexical: CharSequence): XsdDecimal? = scan(lexical, fraction = true, exponent = false)?.value
 
     /** The value of an `xsd:float` / `xsd:double` lexical form, or `null` when [lexical] is not one. */
     @JvmStatic
-    fun parseFloating(lexical: CharSequence): XsdFloating? {
+    public fun parseFloating(lexical: CharSequence): XsdFloating? {
         if (lexical.length <= 4) {
             when (lexical.toString()) {
                 "INF", "+INF" -> return XsdFloating.PositiveInfinity
@@ -138,12 +139,12 @@ object XsdNumbers {
      * within its range), or `null` when [lexical] is not valid for it or the datatype is none of those.
      */
     @JvmStatic
-    fun parseExact(datatypeIri: String, lexical: CharSequence): XsdDecimal? =
+    public fun parseExact(datatypeIri: String, lexical: CharSequence): XsdDecimal? =
         if (datatypeIri == DECIMAL) parseDecimal(lexical) else parseIntegerOf(datatypeIri, lexical)
 
     /** [text] without leading and trailing XML white space (`#x20 | #x9 | #xD | #xA`), the `collapse` facet's trim. */
     @JvmStatic
-    fun trimXmlWhitespace(text: String): String {
+    public fun trimXmlWhitespace(text: String): String {
         var start = 0
         var end = text.length
         while (start < end && isXmlSpace(text[start])) start++
@@ -207,37 +208,37 @@ object XsdNumbers {
  * A numeric literal's value in its XPath type class: `xs:decimal` (with the integer types), `xs:float` or `xs:double`.
  */
 @InternalKastorApi
-sealed class XsdNumeric {
+public sealed class XsdNumeric {
     /** An `xsd:decimal` or integer value. */
     @InternalKastorApi
-    class Exact(val value: XsdDecimal) : XsdNumeric()
+    public class Exact(public val value: XsdDecimal) : XsdNumeric()
 
     /** An `xsd:float` value. */
     @InternalKastorApi
-    class Single(val value: Float) : XsdNumeric()
+    public class Single(public val value: Float) : XsdNumeric()
 
     /** An `xsd:double` value. */
     @InternalKastorApi
-    class Approx(val value: Double) : XsdNumeric()
+    public class Approx(public val value: Double) : XsdNumeric()
 
     /** The value as the nearest `double` (exact for floats). */
-    fun toDouble(): Double = when (this) {
+    public fun toDouble(): Double = when (this) {
         is Exact -> value.toDouble()
         is Single -> value.toDouble()
         is Approx -> value
     }
 
     /** Whether the value is NaN. */
-    val isNaN: Boolean get() = (this is Single && value.isNaN()) || (this is Approx && value.isNaN())
+    public val isNaN: Boolean get() = (this is Single && value.isNaN()) || (this is Approx && value.isNaN())
 
     @InternalKastorApi
-    companion object {
+    public companion object {
         /**
          * The value of a literal of [datatypeIri] (an XSD integer type within its range, `xsd:decimal`, `xsd:float`,
          * `xsd:double`), or `null` when [lexical] is not valid for it or the datatype is not numeric.
          */
         @JvmStatic
-        fun parse(datatypeIri: String, lexical: CharSequence): XsdNumeric? = when (datatypeIri) {
+        public fun parse(datatypeIri: String, lexical: CharSequence): XsdNumeric? = when (datatypeIri) {
             XsdNumbers.DOUBLE -> XsdNumbers.parseFloating(lexical)?.let { Approx(it.toDouble()) }
             XsdNumbers.FLOAT -> XsdNumbers.parseFloating(lexical)?.let { Single(it.toFloat()) }
             else -> XsdNumbers.parseExact(datatypeIri, lexical)?.let(::Exact)
@@ -250,7 +251,7 @@ sealed class XsdNumeric {
          * comparable to nothing (`null`).
          */
         @JvmStatic
-        fun compare(a: XsdNumeric, b: XsdNumeric): Int? {
+        public fun compare(a: XsdNumeric, b: XsdNumeric): Int? {
             if (a is Exact && b is Exact) return a.value.compareTo(b.value)
             if (a !is Approx && b !is Approx) return ieee(a.asFloat(), b.asFloat())
             return ieee(a.toDouble(), b.toDouble())

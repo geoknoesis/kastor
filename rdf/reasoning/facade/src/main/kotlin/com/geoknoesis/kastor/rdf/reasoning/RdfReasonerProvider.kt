@@ -1,100 +1,145 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.reasoning
 
 /**
  * Interface for RDF reasoner providers.
  * Provides a unified way to access different reasoning engines.
  */
-interface RdfReasonerProvider {
-    
+public interface RdfReasonerProvider {
+
     /**
      * Get the reasoner type identifier.
      */
-    fun getType(): String
-    
+    public fun getType(): String
+
     /**
      * Get the reasoner name.
      */
-    val name: String
-    
+    public val name: String
+
     /**
      * Get the reasoner version.
      */
-    val version: String
-    
+    public val version: String
+
     /**
      * Create a reasoner with the given configuration.
      */
-    fun createReasoner(config: ReasonerConfig): RdfReasoner
-    
+    public fun createReasoner(config: ReasonerConfig): RdfReasoner
+
     /**
      * Get reasoner capabilities.
      */
-    fun getCapabilities(): ReasonerCapabilities
-    
+    public fun getCapabilities(): ReasonerCapabilities
+
     /**
      * Get supported reasoner types.
      */
-    fun getSupportedTypes(): List<ReasonerType>
-    
+    public fun getSupportedTypes(): List<ReasonerType>
+
     /**
      * Check if a reasoner type is supported.
      */
-    fun isSupported(type: ReasonerType): Boolean
+    public fun isSupported(type: ReasonerType): Boolean
 
     /**
      * Selection priority used by [ReasonerRegistry] when several providers support the requested
      * [ReasonerType]: the highest priority wins, ties are broken by [getType]. Backend-specific
      * reasoners should rank above the dependency-free memory fallback. Default: 0.
      */
-    fun priority(): Int = 0
+    public fun priority(): Int = 0
 }
 
 /**
  * Core reasoner interface.
  */
-interface RdfReasoner {
-    
+public interface RdfReasoner {
+
     /**
      * Perform reasoning on a graph.
      */
-    fun reason(graph: com.geoknoesis.kastor.rdf.RdfGraph): ReasoningResult
-    
+    public fun reason(graph: com.geoknoesis.kastor.rdf.RdfGraph): ReasoningResult
+
     /**
      * Check consistency of a graph.
      */
-    fun isConsistent(graph: com.geoknoesis.kastor.rdf.RdfGraph): Boolean
-    
+    public fun isConsistent(graph: com.geoknoesis.kastor.rdf.RdfGraph): Boolean
+
     /**
      * Get inferred triples from a graph.
      */
-    fun getInferredTriples(graph: com.geoknoesis.kastor.rdf.RdfGraph): List<com.geoknoesis.kastor.rdf.RdfTriple>
-    
+    public fun getInferredTriples(graph: com.geoknoesis.kastor.rdf.RdfGraph): List<com.geoknoesis.kastor.rdf.RdfTriple>
+
     /**
      * Perform classification on a graph.
      */
-    fun classify(graph: com.geoknoesis.kastor.rdf.RdfGraph): ClassificationResult
-    
+    public fun classify(graph: com.geoknoesis.kastor.rdf.RdfGraph): ClassificationResult
+
     /**
      * Validate ontology constraints.
      */
-    fun validateOntology(graph: com.geoknoesis.kastor.rdf.RdfGraph): ValidationReport
+    public fun validateOntology(graph: com.geoknoesis.kastor.rdf.RdfGraph): ValidationReport
 }
 
 /**
  * Reasoner capabilities.
  */
-data class ReasonerCapabilities(
-    val supportedTypes: Set<ReasonerType>,
-    val supportsIncrementalReasoning: Boolean = false,
-    val supportsCustomRules: Boolean = false,
-    val supportsExplanation: Boolean = false,
-    val supportsConsistencyChecking: Boolean = true,
-    val supportsClassification: Boolean = true,
-    val maxGraphSize: Long = Long.MAX_VALUE,
-    val typicalPerformance: PerformanceProfile = PerformanceProfile.MEDIUM
-)
+public class ReasonerCapabilities(
+    public val supportedTypes: Set<ReasonerType>,
+    public val supportsIncrementalReasoning: Boolean = false,
+    public val supportsCustomRules: Boolean = false,
+    public val supportsExplanation: Boolean = false,
+    public val supportsConsistencyChecking: Boolean = true,
+    public val supportsClassification: Boolean = true,
+    public val maxGraphSize: Long = Long.MAX_VALUE,
+    public val typicalPerformance: PerformanceProfile = PerformanceProfile.MEDIUM,
+) {
+    public fun copy(
+        supportedTypes: Set<ReasonerType> = this.supportedTypes,
+        supportsIncrementalReasoning: Boolean = this.supportsIncrementalReasoning,
+        supportsCustomRules: Boolean = this.supportsCustomRules,
+        supportsExplanation: Boolean = this.supportsExplanation,
+        supportsConsistencyChecking: Boolean = this.supportsConsistencyChecking,
+        supportsClassification: Boolean = this.supportsClassification,
+        maxGraphSize: Long = this.maxGraphSize,
+        typicalPerformance: PerformanceProfile = this.typicalPerformance,
+    ): ReasonerCapabilities = ReasonerCapabilities(
+        supportedTypes = supportedTypes,
+        supportsIncrementalReasoning = supportsIncrementalReasoning,
+        supportsCustomRules = supportsCustomRules,
+        supportsExplanation = supportsExplanation,
+        supportsConsistencyChecking = supportsConsistencyChecking,
+        supportsClassification = supportsClassification,
+        maxGraphSize = maxGraphSize,
+        typicalPerformance = typicalPerformance,
+    )
 
-enum class PerformanceProfile {
+    public override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is ReasonerCapabilities &&
+                supportedTypes == other.supportedTypes &&
+                supportsIncrementalReasoning == other.supportsIncrementalReasoning &&
+                supportsCustomRules == other.supportsCustomRules &&
+                supportsExplanation == other.supportsExplanation &&
+                supportsConsistencyChecking == other.supportsConsistencyChecking &&
+                supportsClassification == other.supportsClassification &&
+                maxGraphSize == other.maxGraphSize &&
+                typicalPerformance == other.typicalPerformance
+            )
+
+    public override fun hashCode(): Int = java.util.Objects.hash(
+        supportedTypes, supportsIncrementalReasoning, supportsCustomRules, supportsExplanation,
+        supportsConsistencyChecking, supportsClassification, maxGraphSize, typicalPerformance,
+    )
+
+    public override fun toString(): String =
+        "ReasonerCapabilities(supportedTypes=$supportedTypes, supportsIncrementalReasoning=$supportsIncrementalReasoning, " +
+            "supportsCustomRules=$supportsCustomRules, supportsExplanation=$supportsExplanation, " +
+            "supportsConsistencyChecking=$supportsConsistencyChecking, supportsClassification=$supportsClassification, " +
+            "maxGraphSize=$maxGraphSize, typicalPerformance=$typicalPerformance)"
+}
+
+public enum class PerformanceProfile {
     FAST,      // RDFS, basic OWL
     MEDIUM,    // OWL-EL, OWL-QL
     SLOW       // OWL-DL, complex custom rules

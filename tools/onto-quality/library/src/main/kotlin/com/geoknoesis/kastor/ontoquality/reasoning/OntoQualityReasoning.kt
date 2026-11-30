@@ -1,13 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.reasoning
 
 import com.geoknoesis.kastor.ontoquality.QualityChecker
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.RdfGraph
-import com.geoknoesis.kastor.rdf.hermit.HermitReasonerProvider
 import com.geoknoesis.kastor.rdf.jena.JenaBridge
 import com.geoknoesis.kastor.rdf.jena.reasoning.JenaReasonerProvider
 import com.geoknoesis.kastor.rdf.reasoning.ReasonerConfig
+import com.geoknoesis.kastor.rdf.reasoning.ReasonerRegistry
 import com.geoknoesis.kastor.rdf.reasoning.ReasonerType
 import com.geoknoesis.kastor.rdf.reasoning.ReasoningResult
 import com.geoknoesis.kastor.rdf.shacl.ConstraintType
@@ -18,14 +19,14 @@ import java.time.Duration
 
 /** Shape IRI for [BundledCatalogs.OOPS_PITFALL_REGISTRY] metadata and synthetic inconsistency rows. */
 internal const val KASTOR_DOC_K07_SHAPE_URI: String =
-    "http://example.org/owl-quality-shacl#KastorDoc_K07"
+    "https://w3id.org/kastor/onto-quality#KastorDoc_K07"
 
 /**
  * High-level reasoning mode for onto-quality **before** SHACL validation (v0.4).
  *
  * **Jena** profiles align with the Jena-based SHACL stack; **HermiT** uses OWL 2 DL (OWL API, pinned with HermiT) in `:rdf:reasoning-hermit`.
  */
-enum class OntoQualityReasoningProfile {
+public enum class OntoQualityReasoningProfile {
     /** Validate the asserted graph only (default). */
     NONE,
 
@@ -64,33 +65,34 @@ internal fun OntoQualityReasoningProfile.toReasonerConfigOrNull(timeout: Duratio
 /**
  * v0.4: expand a graph with optional RDFS / OWL RL rules (Jena) or OWL DL (HermiT) before [QualityChecker.check].
  */
-object OntoQualityReasoning {
+public object OntoQualityReasoning {
     private val jena = JenaReasonerProvider()
-    private val hermit = HermitReasonerProvider()
 
-    fun supports(profile: OntoQualityReasoningProfile): Boolean {
+    private fun findHermitProvider() = ReasonerRegistry.findProviderForType(ReasonerType.HERMIT)
+
+    public fun supports(profile: OntoQualityReasoningProfile): Boolean {
         val c = profile.toReasonerConfigOrNull() ?: return true
         return when (c.reasonerType) {
-            ReasonerType.HERMIT -> hermit.isSupported(ReasonerType.HERMIT)
+            ReasonerType.HERMIT -> findHermitProvider()?.isSupported(ReasonerType.HERMIT) == true
             else -> jena.isSupported(c.reasonerType)
         }
     }
 
-    fun expand(ontology: RdfGraph, profile: OntoQualityReasoningProfile): RdfGraph =
+    public fun expand(ontology: RdfGraph, profile: OntoQualityReasoningProfile): RdfGraph =
         materializeWithReasoning(ontology, profile.toReasonerConfigOrNull()).graph
 
     /**
      * Lower-level hook for custom [ReasonerConfig] (timeouts, rule sets) when you depend on `:rdf:reasoning`.
      * For [ReasonerType.HERMIT], `:rdf:reasoning-hermit` must be on the classpath.
      */
-    fun expand(ontology: RdfGraph, config: ReasonerConfig): RdfGraph =
+    public fun expand(ontology: RdfGraph, config: ReasonerConfig): RdfGraph =
         materializeWithReasoning(ontology, config).graph
 
     /**
      * Single [com.geoknoesis.kastor.rdf.reasoning.RdfReasoner.reason] call plus asserted+inferred merge.
      * When [config] is null, returns the input graph and no [ReasoningResult].
      */
-    fun materializeWithReasoning(
+    public fun materializeWithReasoning(
         ontology: RdfGraph,
         config: ReasonerConfig?,
     ): MaterializeWithReasoningResult {
@@ -100,8 +102,11 @@ object OntoQualityReasoning {
         val reasoner =
             when (config.reasonerType) {
                 ReasonerType.HERMIT -> {
-                    require(hermit.isSupported(ReasonerType.HERMIT)) { "HermiT provider not available" }
-                    hermit.createReasoner(config)
+                    val provider = findHermitProvider()
+                    require(provider != null && provider.isSupported(ReasonerType.HERMIT)) {
+                        "HermiT provider not available. Add com.geoknoesis.kastor:rdf-reasoning-hermit to the runtime classpath."
+                    }
+                    provider.createReasoner(config)
                 }
                 else -> {
                     require(jena.isSupported(config.reasonerType)) {
@@ -157,7 +162,7 @@ object OntoQualityReasoning {
     }
 }
 
-data class MaterializeWithReasoningResult(
-    val graph: RdfGraph,
-    val reasoningResult: ReasoningResult?,
+public data class MaterializeWithReasoningResult(
+    public val graph: RdfGraph,
+    public val reasoningResult: ReasoningResult?,
 )

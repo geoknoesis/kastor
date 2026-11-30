@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
@@ -52,6 +53,13 @@ class ShaclConjunctionTest {
             sh:property [ sh:path ex:tag ; sh:name "tag" ; sh:datatype xsd:string ; sh:hasValue "y" ] ;
             sh:property [ sh:path ex:ref ; sh:name "ref" ; sh:nodeKind sh:BlankNodeOrIRI ] ;
             sh:property [ sh:path ex:odd ; sh:name "odd" ; sh:datatype xsd:string ; sh:nodeKind sh:IRI ] .
+
+        ex:ConstantShape a sh:NodeShape ; sh:targetClass ex:Constant ;
+            sh:property [ sh:path ex:value ; sh:name "value" ; sh:nodeKind sh:IRIOrLiteral ;
+                sh:hasValue "chat"@fr, "chat"@en, ex:value, "01"^^xsd:integer ] .
+
+        ex:MoreConstantsShape a sh:NodeShape ; sh:targetClass ex:MoreConstants ; sh:node ex:ConstantShape ;
+            sh:property [ sh:path ex:value ; sh:name "value" ; sh:nodeKind sh:IRIOrLiteral ; sh:hasValue "chat" ] .
     """.trimIndent()
 
     private val probe = """
@@ -83,6 +91,28 @@ class ShaclConjunctionTest {
             attempt { things { item("urn:i") { code("AZ"); tags.forEach { tag(it) } } } }
         } + "|" + attempt { things { thing("urn:t") { tag("q"); tag("x") } } } + "|" + attempt { things { thing("urn:t") { tag("q") } } }
 
+        fun exactHasValues(): String {
+            val integer = Iri("http://www.w3.org/2001/XMLSchema#integer")
+            val expected = listOf(LangString("chat", "fr"), LangString("chat", "en"), p("value"),
+                Literal("01", integer), Literal("chat"))
+            val substitutions = listOf(Literal("chat"), LangString("chat", "de"), Literal(p("value").value),
+                Literal("1", integer), LangString("chat", "fr"))
+            val inputs = listOf(expected) + expected.indices.map { index ->
+                expected.toMutableList().apply { this[index] = substitutions[index] }
+            }
+            return inputs.joinToString("|") { values ->
+                val graph = MemoryGraph()
+                val node = Iri("urn:constant")
+                values.forEach { graph.addTriple(RdfTriple(node, p("value"), it)) }
+                try {
+                    MoreConstantsBuilder(node, graph).validate()
+                    "ok"
+                } catch (e: ValidationException) {
+                    "invalid"
+                }
+            }
+        }
+
         fun emptyIn(): String = attempt { things { thing("urn:t") { tag("x"); none("a") } } }
 
         /** A failed instance leaves nothing in the graph; a later block for the same resource sees what is there. */
@@ -111,6 +141,8 @@ class ShaclConjunctionTest {
             }
             val good = check { g, n ->
                 g.addTriple(RdfTriple(n, p("code"), Literal("Az")))
+                g.addTriple(RdfTriple(n, p("tag"), Literal("x")))
+                g.addTriple(RdfTriple(n, p("tag"), Literal("y")))
                 g.addTriple(RdfTriple(n, p("ref"), Iri("urn:r")))
             }
             val bad = check { g, n ->
@@ -186,6 +218,12 @@ class ShaclConjunctionTest {
     }
 
     @Test
+    fun `sh hasValue compares every required RDF term exactly`() {
+        assertEquals(5, constraints("MoreConstants", "value").hasValueTerms.size)
+        assertEquals("ok|invalid|invalid|invalid|invalid|invalid", call("exactHasValues"))
+    }
+
+    @Test
     fun `an empty sh in rejects every value`() {
         assertEquals("rejected", call("emptyIn"))
     }
@@ -193,11 +231,12 @@ class ShaclConjunctionTest {
     @Test
     fun `a DSL instance that fails leaves no triple in the graph`() {
         // urn:good: rdf:type, tag "x" and tag "q" (the second block validates against what the first one wrote).
-        assertEquals("3|urn:good,urn:good|urn:good", call("failedInstances"))
+        // instances() is deduplicated via LinkedHashSet while preserving insertion order.
+        assertEquals("3|urn:good|urn:good", call("failedInstances"))
     }
 
     @Test
-    fun `embedded validation checks every pattern, the intersected node kind and the empty sh in`() {
-        assertEquals("ok|datatype:odd,in:none,nodeKind:odd,nodeKind:odd,nodeKind:ref,pattern:code", call("wrapper"))
+    fun `embedded validation checks every pattern, sh hasValue, the intersected node kind and the empty sh in`() {
+        assertEquals("ok|datatype:odd,hasValue:tag,hasValue:tag,in:none,nodeKind:odd,nodeKind:odd,nodeKind:ref,pattern:code", call("wrapper"))
     }
 }

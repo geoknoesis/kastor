@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -10,7 +11,6 @@ import com.geoknoesis.kastor.rdf.shacl.ViolationSeverity
 import java.time.Duration
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class MergeValidationReportTest {

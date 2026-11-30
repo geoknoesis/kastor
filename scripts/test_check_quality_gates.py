@@ -83,6 +83,22 @@ class QualityGatesTest(unittest.TestCase):
                 GATES.coverage(directory, {'modules': {'module': {'line': .9, 'branch': .7}}})
             GATES.coverage(directory, {'modules': {'module': {'line': .9, 'branch': .3}}})
 
+    def test_orphan_lockfile_without_build_script_fails(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / 'gradle.lockfile').write_text('empty=\n', encoding='utf-8')
+            (root / 'gradle/build-platform').mkdir(parents=True)
+            (root / 'gradle/build-platform/gradle.lockfile').write_text('empty=\n', encoding='utf-8')
+            (root / 'rdf/core').mkdir(parents=True)
+            (root / 'rdf/core/build.gradle.kts').write_text('', encoding='utf-8')
+            (root / 'rdf/core/gradle.lockfile').write_text('empty=\n', encoding='utf-8')
+            GATES.lockfiles(root)
+
+            orphan = root / 'rdf/gradle.lockfile'
+            orphan.write_text('empty=\n', encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'rdf/gradle.lockfile'):
+                GATES.lockfiles(root)
+
 
 if __name__ == '__main__':
     unittest.main()

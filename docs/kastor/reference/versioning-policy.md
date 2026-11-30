@@ -10,11 +10,15 @@ Kastor RDF SDK follows [Semantic Versioning (Semver)](https://semver.org/) to en
 
 ## Semantic Versioning
 
-Kastor uses the `MAJOR.MINOR.PATCH` version format:
+Kastor uses the `MAJOR.MINOR.PATCH` version format following [Semantic Versioning 2.0.0](https://semver.org/):
 
-- **MAJOR** (X.0.0): Breaking changes that require code modifications
-- **MINOR** (0.X.0): New features and enhancements that are backward compatible
-- **PATCH** (0.0.X): Bug fixes and patches that are backward compatible
+- **Pre-`1.0.0` (`0.x`, including current `0.3.0-SNAPSHOT`)**:
+  - **MINOR (`0.X.0`)**: New features **and** breaking changes (every breaking change bumps at least the minor version, e.g., `0.3.x` → `0.4.0`).
+  - **PATCH (`0.X.Y`)**: Backward-compatible bug fixes and security fixes only.
+- **From `1.0.0` onward**:
+  - **MAJOR (`X.0.0`)**: Breaking changes that require consumer code changes or recompilation.
+  - **MINOR (`X.Y.0`)**: Backward-compatible features and enhancements.
+  - **PATCH (`X.Y.Z`)**: Backward-compatible bug fixes.
 
 ### Version Format
 
@@ -23,44 +27,49 @@ Kastor uses the `MAJOR.MINOR.PATCH` version format:
 ```
 
 Examples:
-- `0.1.0` - Initial release
-- `0.2.0` - Minor release with new features
-- `0.1.1` - Patch release with bug fixes
-- `1.0.0-rc.1` - Release candidate
-- `1.0.0+20240101` - Build metadata
+- `0.3.0-SNAPSHOT` - Active pre-`1.0.0` development snapshot
+- `0.3.0` - Pre-`1.0.0` minor release
+- `0.3.1` - Patch release with compatible bug fixes
+- `1.0.0-rc.1` - Release candidate for the first stable major release
+- `1.0.0` - First stable major release
 
-## Backward Compatibility Guarantees
+## Backward Compatibility & ABI Verification
 
-### Public API Stability
+### Compatibility Commitments (`0.3.0-SNAPSHOT` → `1.0.0`)
 
-**Kastor guarantees backward compatibility within the same MAJOR version:**
+- **During `0.x` (current `0.3.0-SNAPSHOT` through pre-`1.0.0`)**: Binary and source compatibility are guaranteed within a `0.MINOR.x` patch line. Breaking changes may land in a new `0.MINOR.0` release and are documented under *Breaking changes* in [`CHANGELOG.md`](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md) with migration steps.
+- **At and after `1.0.0`**: Full SemVer backward compatibility (source, binary, and documented behaviour) is guaranteed within the same `MAJOR` version:
+  - ✅ **Public API methods & signatures** remain stable (names, parameter types, return types)
+  - ✅ **Public data classes & sealed hierarchies** preserve binary and source compatibility
+  - ✅ **Public interfaces & constants** preserve their contracts
 
-- ✅ **Public API methods** remain stable and functional
-- ✅ **Public API signatures** do not change (parameter types, return types, method names)
-- ✅ **Public data classes** maintain their structure (properties, types)
-- ✅ **Public interfaces** maintain their contracts
-- ✅ **Public constants** remain available and unchanged
+### Binary Compatibility Checks (`.api` Baselines & Explicit API)
+
+Kastor enforces ABI stability mechanically on every pull request and push to `main`:
+
+- **Checked-in `.api` dumps (`<module>/api/*.api`)**: All **25** published JVM modules maintain checked-in Kotlin binary-compatibility baselines validated by Kotlin's Gradle `abiValidation {}` (`checkKotlinAbi`, wired into `./gradlew check`).
+- **Reviewed baseline updates**: Changing a public ABI requires an explicit `./gradlew updateKotlinAbi` run reviewed in the pull request.
+- **Automated compatibility diffing**: `scripts/compare-api-dumps.py` rejects removed declarations, altered signatures, and new abstract members on public interfaces or classes between two `.api` dumps; pure additions are compatible.
+- **Explicit API visibility**: All published Kotlin library modules enforce explicit visibility and return types (`-Xexplicit-api=strict`) and treat compiler warnings as errors (`-Werror`).
 
 ### What Constitutes a Breaking Change?
 
-A **MAJOR** version bump is required for:
+A breaking change bumps at least **MINOR** in `0.x` and **MAJOR** from `1.0.0` onward:
 
-1. **Removed APIs**: Public methods, classes, or interfaces removed
-2. **Signature Changes**: Method parameters or return types changed
-3. **Behavior Changes**: Public API behavior changes in incompatible ways
-4. **Package Changes**: Public API moved to different packages (with migration period)
-5. **Dependency Changes**: Minimum Kotlin/Java version requirements increased
+1. **Source-incompatible changes**: Removing or renaming a public declaration, changing parameter or return types, adding an abstract member to a consumer-implemented interface/class, adding a subtype to a sealed hierarchy matched exhaustively, or changing a default argument's meaning.
+2. **Binary-incompatible changes**: Any removal or alteration of an existing entry in a module's `<module>/api/*.api` dump.
+3. **Behaviourally incompatible changes**: Changes to documented contracts in the [release contract](../../reference/release-contract.md), KDoc, serialized RDF output, generated code names/shapes, default option values, exception types, or resource-ownership/threading semantics.
+4. **Platform-incompatible changes**: Raising the minimum JDK or Kotlin version, or upgrading a major version of a third-party library exposed in Kastor's public API (Jena, RDF4J, OWL API).
 
-### What Does NOT Require a MAJOR Bump?
+### What Does NOT Require a Breaking Bump?
 
-These changes are allowed in **MINOR** or **PATCH** releases:
+These changes are allowed in compatible **MINOR** (from `1.0.0`) or **PATCH** releases:
 
-- ✅ **New APIs**: New methods, classes, or interfaces added
-- ✅ **Deprecated APIs**: APIs marked as deprecated (removed in next MAJOR)
-- ✅ **Internal Changes**: Implementation details changed (not affecting public API)
-- ✅ **Bug Fixes**: Correcting incorrect behavior to match documented behavior
-- ✅ **Performance Improvements**: Optimizations that don't change behavior
-- ✅ **New Optional Parameters**: Adding optional parameters with defaults
+- ✅ **New APIs**: Pure additions to `.api` baselines (new classes, methods, or non-breaking overloads)
+- ✅ **Deprecated APIs**: Marking APIs with `@Deprecated(level = WARNING)` and a `ReplaceWith` migration hint
+- ✅ **Internal Changes**: Implementation or `internal` changes that leave `.api` dumps and documented contracts intact
+- ✅ **Bug Fixes**: Correcting behaviour that contradicted its documentation (called out in `CHANGELOG.md` if callers may have relied on the buggy behaviour)
+- ✅ **Performance Improvements**: Optimizations that preserve contracts
 
 ## Deprecation Strategy
 
@@ -68,11 +77,11 @@ These changes are allowed in **MINOR** or **PATCH** releases:
 
 When an API needs to be removed or replaced, we follow this process:
 
-1. **Mark as Deprecated**: Use Kotlin's `@Deprecated` annotation
-2. **Provide Migration Path**: Include `replaceWith` parameter with replacement API
-3. **Document in Release Notes**: Announce deprecation in release notes
-4. **Maintain for One MAJOR Version**: Keep deprecated API for at least one MAJOR version
-5. **Remove in Next MAJOR**: Remove deprecated API in next MAJOR version
+1. **Mark as Deprecated**: Use Kotlin's `@Deprecated(level = DeprecationLevel.WARNING)` with a `ReplaceWith` hint wherever possible
+2. **Document in `CHANGELOG.md`**: Announce the deprecation and replacement path
+3. **Grace Period**:
+   - **In `0.x`**: Keep for at least **one minor release** at `WARNING` before moving to `ERROR` and then removal (security and correctness fixes may break immediately when explicitly noted in `CHANGELOG.md`)
+   - **From `1.0.0` onward**: Keep deprecated APIs until the next **MAJOR** release before removal
 
 ### Deprecation Example
 
@@ -100,8 +109,8 @@ fun createMemoryRepository(): RdfRepository {
 | Kastor Version | Minimum Kotlin | Recommended Kotlin | Notes |
 |----------------|----------------|-------------------|-------|
 | 0.1.x          | 1.9+           | 2.3.x             | Initial release (historical) |
-| 0.3.x          | 2.4.20         | 2.4.20            | Current (`0.3.0-SNAPSHOT`); KSP 2.3.12 |
-| 1.0.x          | 2.0+           | 2.3.x+            | Stable release (planned) |
+| 0.3.x          | 2.4            | 2.4.21            | Current (`0.3.0-SNAPSHOT`), KSP `2.3.13` |
+| 1.0.x          | 2.4+           | 2.4.21+           | Planned stable release |
 
 ### Java Version Compatibility
 
@@ -113,15 +122,14 @@ fun createMemoryRepository(): RdfRepository {
 
 ### Provider Compatibility
 
-Kastor providers (Jena, RDF4J, SPARQL) have their own versioning:
+All published Kastor modules share the single Kastor version from root `gradle.properties` (aligned via `kastor-bom`, except the two build-time modules and optional LGPL `rdf-reasoning-hermit`), while integrating with pinned backend libraries:
 
-| Provider Module | Backend Library | Compatibility |
-|-----------------|-----------------|---------------|
-| `rdf:jena`      | Apache Jena 6.2.0 | Built and tested against Jena 6.2.0 (with Thrift 0.24.0) |
-| `rdf:rdf4j`     | Eclipse RDF4J 5.3.2 | Built and tested against RDF4J 5.3.2 |
-| `rdf:sparql`    | HTTP/SPARQL 1.1 | Compatible with SPARQL 1.1 endpoints |
-
-**Note**: Provider modules may have different version numbers than the core SDK. Check individual provider documentation for specific compatibility requirements.
+| Provider Artifact | Backend Library | Compatibility |
+|-------------------|-----------------|---------------|
+| `rdf-jena` (`:rdf:jena`) | Apache Jena 6.2.0 | Built and tested against Jena 6.2.0 (with Apache Thrift 0.25.0) |
+| `rdf-rdf4j` (`:rdf:rdf4j`) | Eclipse RDF4J 5.3.2 | Built and tested against RDF4J 5.3.2 (JDK 21 compatible) |
+| `rdf-sparql` (`:rdf:sparql`) | HTTP/SPARQL 1.1 Protocol | JDK 21 `java.net.http.HttpClient`; compatible with SPARQL 1.1 endpoints |
+| `rdf-reasoning-hermit` (`:rdf:reasoning-hermit`) | OWL API 5.5.1 + HermiT 1.4.5.519 | Optional LGPL-carrying opt-in provider; excluded from `kastor-bom` |
 
 ## Generated Code Stability
 
@@ -196,10 +204,11 @@ When upgrading to 1.0.0 (when released):
 
 ### Support Timeline
 
-| Version | Release Date | End of Support | Status |
-|---------|--------------|----------------|--------|
-| 0.1.x   | TBD          | TBD            | Current |
-| 1.0.x   | TBD          | TBD            | Planned |
+| Version Line | Status | Notes |
+|--------------|--------|-------|
+| `0.1.x` / `0.2.x` | Superseded | Historical pre-release development lines |
+| `0.3.x` (`0.3.0-SNAPSHOT`) | Active development | Unpublished snapshot; pre-`1.0.0` API hardening |
+| `1.0.x` | Planned | First stable release under full SemVer major-version guarantees |
 
 **Note**: Support timelines are subject to change. Check release notes for specific support periods.
 

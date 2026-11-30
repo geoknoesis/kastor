@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.QualityReport
@@ -34,6 +35,12 @@ internal data class LlmExplainCli(
     val skipped: Boolean = false,
     /** `--llm-max-output-tokens`. */
     val maxOutputTokens: Int = LlmExplanationConfig.DEFAULT_MAX_OUTPUT_TOKENS,
+    /** `--llm-base-url` (applies to any provider). */
+    val baseUrl: String? = null,
+    /** `--llm-allow-insecure-base-url`. */
+    val allowInsecureBaseUrl: Boolean = false,
+    /** `--llm-max-total-tokens`. */
+    val maxTotalTokens: Int? = null,
 ) {
     override fun toString(): String =
         "LlmExplainCli(provider=$provider, dryRun=$dryRun, skipped=$skipped, apiKey=${if (apiKey == null) "null" else "***"})"
@@ -133,6 +140,7 @@ internal fun maybeExplainReport(
     if (llm == null) return ExplainOutcome(null, failed = false)
     // Missing prerequisites were reported by preflightLlm; no explanations is a failure under --fail-on-explain-error.
     if (llm.skipped) return ExplainOutcome(null, failed = true)
+    val effectiveBaseUrl = llm.baseUrl ?: llm.ollamaBase.takeIf { llm.provider == LlmProvider.OLLAMA }
     if (llm.dryRun) {
         val n =
             report.findings
@@ -142,12 +150,17 @@ internal fun maybeExplainReport(
             llm.modelId
                 ?: "${llm.modelPreset.name.lowercase()} (preset)"
         err("LLM explain dry-run: would send up to $n findings (provider=${llm.provider}, model=$modelDesc, max output tokens=${llm.maxOutputTokens})")
-        LlmExplanationConfig(provider = llm.provider, requestTimeout = llm.requestTimeout, maxOutputTokens = llm.maxOutputTokens)
-            .maxOutputTokensNotice()
-            ?.let { err("onto-qa: note: $it") }
+        LlmExplanationConfig(
+            provider = llm.provider,
+            baseUrl = effectiveBaseUrl,
+            requestTimeout = llm.requestTimeout,
+            maxOutputTokens = llm.maxOutputTokens,
+            maxTotalTokens = llm.maxTotalTokens,
+            allowInsecureBaseUrl = llm.allowInsecureBaseUrl,
+        ).maxOutputTokensNotice()?.let { err("onto-qa: note: $it") }
         return ExplainOutcome(null, failed = false)
     }
-    val secrets = secretsOf(environment, llm.provider, llm.apiKey, llm.ollamaBase)
+    val secrets = secretsOf(environment, llm.provider, llm.apiKey, llm.baseUrl ?: llm.ollamaBase)
     return try {
         val cfg =
             LlmExplanationConfig(
@@ -155,11 +168,13 @@ internal fun maybeExplainReport(
                 apiKey = llm.apiKey,
                 modelId = llm.modelId,
                 modelPreset = llm.modelPreset,
-                baseUrl = llm.ollamaBase,
+                baseUrl = effectiveBaseUrl,
                 requestTimeout = llm.requestTimeout,
                 maxRetries = llm.retries,
                 maxTotalDuration = llm.maxTotalDuration,
                 maxOutputTokens = llm.maxOutputTokens,
+                maxTotalTokens = llm.maxTotalTokens,
+                allowInsecureBaseUrl = llm.allowInsecureBaseUrl,
             )
         // Said once, before the first request: the provider cannot be given the limit (Ollama).
         cfg.maxOutputTokensNotice()?.let { err("onto-qa: note: $it") }
@@ -205,14 +220,14 @@ private fun reportUnexplained(failures: List<ExplanationFailure>, failOnError: B
     for (failure in failures) byReason.merge(failure.reason, failure.findingRefs.size, Int::plus)
     if (byReason.size == 1) {
         err(safeLine("LLM explanations incomplete: $missing finding(s) not explained (${failures.first().reason})", secrets))
-        return
-    }
-    err("LLM explanations incomplete: $missing finding(s) not explained, for ${byReason.size} reasons:")
-    val reasons = byReason.entries.sortedByDescending { it.value }
-    for ((reason, count) in reasons.take(MAX_FAILURE_REASONS)) err(safeLine("  - $count finding(s): $reason", secrets))
-    if (reasons.size > MAX_FAILURE_REASONS) {
-        val rest = reasons.drop(MAX_FAILURE_REASONS)
-        err("  - ${rest.sumOf { it.value }} finding(s): ${rest.size} other reason(s)")
+    } else {
+        err("LLM explanations incomplete: $missing finding(s) not explained, for ${byReason.size} reasons:")
+        val reasons = byReason.entries.sortedByDescending { it.value }
+        for ((reason, count) in reasons.take(MAX_FAILURE_REASONS)) err(safeLine("  - $count finding(s): $reason", secrets))
+        if (reasons.size > MAX_FAILURE_REASONS) {
+            val rest = reasons.drop(MAX_FAILURE_REASONS)
+            err("  - ${rest.sumOf { it.value }} finding(s): ${rest.size} other reason(s)")
+        }
     }
     if (!failOnError) err("  The exit status does not reflect this; pass --fail-on-explain-error to exit with status $EXIT_EXPLAIN_ERROR.")
 }

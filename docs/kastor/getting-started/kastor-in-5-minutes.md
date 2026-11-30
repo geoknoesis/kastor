@@ -11,7 +11,7 @@ This page is a **single-sheet sampler**: add one Gradle block, then skim the sec
 
 For a slower, step-by-step path, use [Getting Started](getting-started.md) and [Quick Start](quick-start.md).
 
-> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or include the Kastor checkout as a Gradle composite build (`includeBuild("../kastor")`). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
+> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
 
 ## Prerequisites
 
@@ -39,7 +39,7 @@ Add these **only when** you use the matching section later on:
     implementation("com.geoknoesis.kastor:onto-quality:0.3.0-SNAPSHOT")
 ```
 
-Add these **only if** you follow the [SHACL](#shacl-12-validation-native) section:
+Add these **only if** you follow the [SHACL](#5-shacl-12-validation-native) section:
 
 ```kotlin
     implementation("com.geoknoesis.kastor:rdf-shacl-validation:0.3.0-SNAPSHOT")
@@ -51,7 +51,10 @@ Add these **only if** you follow the [SHACL](#shacl-12-validation-native) sectio
 Optional: **`rdf-sparql`** (SPARQL endpoint provider), reasoning modules—[Installation](installation.md).
 
 ```kotlin
-repositories { mavenCentral() }
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
 ```
 
 ---
@@ -62,6 +65,7 @@ repositories { mavenCentral() }
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.vocab.*
 
 val repo = Rdf.memory()
 repo.add {
@@ -124,7 +128,7 @@ Add **`rdf-sparql-lang`**. The DSL builds a **`SparqlSelect`** that **`repo.sele
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
-import com.geoknoesis.kastor.rdf.sparql.*
+import com.geoknoesis.kastor.rdf.sparql.lang.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.RDF
 
@@ -155,7 +159,7 @@ Kastor models **datasets** (default graph + named graphs) and supports **RDF-sta
 With **`rdf-shacl-validation`** + **`rdf-shacl-dsl`**, define shapes in Kotlin and validate the **default graph** against them:
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.dsl.*
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
 import com.geoknoesis.kastor.rdf.shacl.ValidationProfile
 
@@ -197,7 +201,7 @@ pluginManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.4.20"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("com.geoknoesis.kastor.gen") version "0.3.0-SNAPSHOT"
 }
 
@@ -225,8 +229,8 @@ Point **`shaclPath`** / **`contextPath`** at real files (see [Ontology generatio
 
 ```kotlin
 plugins {
-    kotlin("jvm") version "2.4.20"
-    id("com.google.devtools.ksp") version "2.3.12"
+    kotlin("jvm") version "2.4.21"
+    id("com.google.devtools.ksp") version "2.3.13"
 }
 
 dependencies {
@@ -318,7 +322,8 @@ import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.dsl.*
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
 import com.geoknoesis.kastor.rdf.shacl.ValidationProfile
-import com.geoknoesis.kastor.rdf.sparql.*
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
+import com.geoknoesis.kastor.rdf.sparql.lang.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.RDF
 

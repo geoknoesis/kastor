@@ -18,7 +18,7 @@ Runnable Gradle module: [`examples/dcat-catalog-workshop/`](https://github.com/g
 3. **Break / exercises (15 min)** — Students extend the hand graph or add a variable to the `select` DSL.
 4. **Part B intro (15 min)** — Show `CatalogDomain.kt`: class IRIs, property IRIs, why prefixes live on the file annotation.
 5. **Part B live (20 min)** — Run `compileKotlin`, open generated `*Wrapper` under `build/generated/ksp/`, then `runGenDemo` with breakpoints on `materialize`.
-6. **Wrap-up (10 min)** — Compare maintainability of hand DSL vs generated domain layer; point to [DCAT-US example](../../../../examples/dcat-us/README.md) for a fuller profile.
+6. **Wrap-up (10 min)** — Compare maintainability of hand DSL vs generated domain layer; point to [DCAT-US example](https://github.com/geoknoesis/kastor/blob/main/examples/dcat-us/README.md) for a fuller profile.
 
 ## Commands (copy-paste)
 

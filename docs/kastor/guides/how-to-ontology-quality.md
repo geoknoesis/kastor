@@ -2,7 +2,7 @@
 
 {% include version-banner.md %}
 
-> **Documentation mode: How-to guide.** **Explanation:** tiers, catalogues, pitfalls → [Ontology quality feature](../features/ontology-quality.md), [Reasoning in Kastor](../design/reasoning-in-kastor.md), [**Glossary**](../concepts/glossary.md). **Reference:** [tools/onto-quality README](../../../tools/onto-quality/library/README.md).
+> **Documentation mode: How-to guide.** **Explanation:** tiers, catalogues, pitfalls → [Ontology quality feature](../features/ontology-quality.md), [Reasoning in Kastor](../design/reasoning-in-kastor.md), [**Glossary**](../concepts/glossary.md). **Reference:** [tools/onto-quality README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md).
 
 ## Problem
 
@@ -52,7 +52,7 @@ println(report.describeText())
 println("Conforms: ${report.conforms}")
 ```
 
-**What `default()` loads:** the six **active** bundles ([`BundledCatalogs.all`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt)) — OWL quality, SKOS validation, data quality, embedding quality, modern engineering, RDF 1.2 — **plus** [`OOPS_PITFALL_REGISTRY`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt) (deactivated shapes only). That registry carries human-readable definitions for **OOPS! P01–P41** and **Kastor K01–K07** so findings can resolve **pitfall** labels (for example **K07** after a HermiT inconsistency check) without merging a second catalog by hand. It does **not** add extra validation constraints on your data.
+**What `default()` loads:** the six **active** bundles ([`BundledCatalogs.all`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt)) — OWL quality, SKOS validation, data quality, embedding quality, modern engineering, RDF 1.2 — **plus** [`OOPS_PITFALL_REGISTRY`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt) (deactivated shapes only). That registry carries human-readable definitions for **OOPS! P01–P41** and **Kastor K01–K07** so findings can resolve **pitfall** labels (for example **K07** after a HermiT inconsistency check) without merging a second catalog by hand. It does **not** add extra validation constraints on your data.
 
 #### One catalogue or a custom subset
 
@@ -106,7 +106,7 @@ onto-qa check ontology.ttl --catalog all --reasoner hermit
 
 `--reasoner owl-micro` (`OntoQualityReasoningProfile.OWL_MICRO`) runs Jena's OWL Micro rule reasoner (`ReasonerType.OWL_MICRO`): faster than `owl-rl`, but less complete. `--reasoner owl-rl` (`OWL_RL`) runs Jena's full OWL rule reasoner (`ReasonerType.OWL_RL`). The two profiles are distinct. For example, `owl-rl` derives `owl:sameAs` between two values of an `owl:FunctionalProperty`, while `owl-micro` has no equality reasoning and does not.
 
-A reasoner only changes what the **entailment-aware** detectors see (SKOS integrity conditions such as S9, S25, S27, S46, and shapes of your own catalogues). **Structural** detectors (cycles, orphans, missing declarations, annotations, naming: the whole `owl-quality`, `modern-engineering`, `rdf12-quality` and `embedding-quality` catalogues) always evaluate the ontology as written, so `--reasoner rdfs` does not report a `rdfs:subClassOf` cycle on every class or hide undeclared classes. Each shape states its graph with `oqsh:evaluatedOn`; see [Which graph a detector evaluates](../../../tools/onto-quality/library/README.md#which-graph-a-detector-evaluates).
+A reasoner only changes what the **entailment-aware** detectors see (SKOS integrity conditions such as S9, S25, S27, S46, and shapes of your own catalogues). **Structural** detectors (cycles, orphans, missing declarations, annotations, naming: the whole `owl-quality`, `modern-engineering`, `rdf12-quality` and `embedding-quality` catalogues) always evaluate the ontology as written, so `--reasoner rdfs` does not report a `rdfs:subClassOf` cycle on every class or hide undeclared classes. Each shape states its graph with `oqsh:evaluatedOn`; see [Which graph a detector evaluates](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#which-graph-a-detector-evaluates).
 
 **CLI `--catalog all`** uses **`QualityChecker.default()`**, so the OOPS registry is present and **K07** metadata applies when **HermiT** reports inconsistency. Requires **`:rdf:reasoning-hermit`** (and its transitive deps) on the classpath for the CLI artifact.
 
@@ -129,7 +129,7 @@ val checker = QualityChecker.builder(validator)
 val report = checker.check(enriched)
 ```
 
-On first use, the default MiniLM ONNX model is downloaded under **`~/.kastor/onto-quality/models/`**. A cached file whose SHA-256 no longer matches (truncated or tampered) is deleted and downloaded again once. Override the cache root with **`KASTOR_MODEL_CACHE`** or **`-Dkastor.onto-quality.model-cache=...`**, or pass it directly with **`OnnxEmbeddingModel.fromMiniLm(cacheRoot, maxTokens)`**. Input text is truncated to `maxTokens` and batches are padded dynamically. Similarity search that would exceed its budget fails with **`SimilaritySearchBudgetExceededException`** instead of running unbounded.
+On first use, the default MiniLM ONNX model is downloaded under **`~/.kastor/onto-quality/models/`**. A cached file whose SHA-256 no longer matches (truncated or tampered) is deleted and downloaded again once. Override the cache root with **`KASTOR_MODEL_CACHE`** or **`-Dkastor.onto-quality.model-cache=...`**, or pass it directly with **`OnnxEmbeddingModel.fromMiniLm(cacheRoot, maxTokens)`** (`OnnxEmbeddingModel.Companion` exposes `@JvmStatic` / `@JvmOverloads` factories for direct Java calls). Input text is truncated to `maxTokens` and batches are padded dynamically. Similarity search that would exceed its budget fails with **`SimilaritySearchBudgetExceededException`** instead of running unbounded.
 
 **Similarity limits and large vocabularies.** By default the pairwise search is exact, and its limits scale with the number of labelled entities (`SimilarityLimitsPolicy.scaled()`). The work budget covers the worst case, n(n−1)/2 distance evaluations plus the index build, and never drops below 50,000,000 evaluations or a 30 s deadline. The scaled default stops at 3,000,000,000 evaluations and a 10-minute deadline (reached at about 77,000 entities), so a very large vocabulary fails fast instead of searching for an hour. Override one or both with `SimilarityLimitsPolicy.scaled(maxDistanceEvaluations, timeout)`, or pin them with `SimilarityLimitsPolicy.fixed(SimilaritySearchLimits(...))`. For tens of thousands of entities, opt in to approximate search:
 
@@ -144,7 +144,7 @@ val enricher = SemanticEnricher(model, 0.85, SimilarityLimitsPolicy.scaled(), Si
 
 #### Domain-specific embeddings (e.g. medical)
 
-The default model is general English. For specialised text (UMLS-style labels, biomedical jargon), supply a **BERT-style** ONNX export and a HuggingFace **`tokenizer.json`** that matches it. The graph must expose `input_ids` / `attention_mask` / `token_type_ids` (optional) and a **rank-3** float output (batch × sequence × hidden), with hidden size equal to **`--embedding-dim`**.
+The default model is general English. For specialised text (UMLS-style labels, biomedical jargon), supply a **BERT-style** ONNX export and a HuggingFace **`tokenizer.json`** that matches it. The graph must expose `input_ids` / `attention_mask` / `token_type_ids` (optional) and a **rank-3** float output (batch × sequence × hidden), with hidden size equal to **`--embedding-dim`**. `WordPieceTokenizer` validates tokenizer pipeline stages fail-fast and rejects unknown normalizer or pre-tokenizer stages rather than silently ignoring them. `OnnxEmbeddingModel.Companion` factory methods (`fromMiniLm`, `fromLocalFiles`, etc.) are annotated with `@JvmStatic` / `@JvmOverloads` for direct Java use.
 
 **API:**
 
@@ -242,19 +242,19 @@ Errors print a one-line message. To also print stack traces, add **`--debug`** b
 
 **Output.** A stream redirected to a file or a pipe is UTF-8 whatever the platform charset, so redirecting a report to a file works on Windows as well; a stream on an interactive console uses the console charset. stdout and stderr are decided separately (`onto-qa check x.ttl > report.json` writes a UTF-8 report and console-charset messages). `--output` files, and the result of `enrich`, are written atomically (temporary file, then move): parent directories are created and an existing file is replaced. An `--output` that is the input ontology is refused (status 4) unless you pass **`--overwrite-input`**. An `--output` that cannot be written is refused with status 5 before anything is run, including a symbolic link whose target does not exist and an existing file owned by another user. `--explain` cannot be combined with `--format turtle` (status 4, before any LLM call), because a SHACL validation report has no place for explanations: use `text`, `markdown` or `json`.
 
-**Blank nodes.** Findings on blank nodes (restrictions, class expressions) show the node as a key such as `_:k3f9a…` instead of a parser label. The key covers the node and its context, is unique within the ontology, and is the same on every parse and with any `--reasoner`. See [Stable finding references](../../../tools/onto-quality/library/README.md#stable-finding-references).
+**Blank nodes.** Findings on blank nodes (restrictions, class expressions) show the node as a key such as `_:k3f9a…` instead of a parser label. The key covers the node and its context, is unique within the ontology, and is the same on every parse and with any `--reasoner`. See [Stable finding references](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#stable-finding-references).
 
 **Warnings** go to stderr. Two cases produce one: `--explain` without `KASTOR_ONTO_QUALITY_LLM=true`, and an embedding catalogue on a graph with no `oqsh:semanticallyCloseTo` triples. The CLI also ships the `slf4j-simple` binding at WARN level, writing to stderr, so library warnings are visible too (for example, a corrupt model cache being downloaded again). Untrusted text in these messages, such as exception messages, paths and LLM failure reasons, is sanitised (see **Report output** below).
 
 **Report output:** text taken from the ontology (SHACL messages, focus node and shape names) and from the LLM is Markdown-escaped in `--format markdown`, so it cannot inject links, images or raw HTML. `@` is escaped too, so e-mail addresses do not become autolinks. In `--format text`, control characters other than newline and tab are shown as visible `\uXXXX` escapes, so terminal escape sequences embedded in the ontology cannot execute. Unicode bidirectional controls are shown as `\uXXXX` in both formats, so they cannot visually reorder the output: embeddings and overrides U+202A–U+202E, isolates U+2066–U+2069, and the marks LRM U+200E, RLM U+200F and ALM U+061C. Messages the CLI prints on stderr are sanitised the same way. JSON output is serialized with kotlinx.serialization and escapes every string. To apply the same rules to untrusted text printed outside a report, use the public helper **`OutputSanitizer`**: `OutputSanitizer.terminal(text)` for terminal output, `OutputSanitizer.markdownInline(text)` for inline Markdown.
 
-See the [module README](../../../tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats) for the complete option validation rules, threshold tuning, and the opt-in switches for the model-downloading (**`KASTOR_RUN_EMBEDDING_TESTS=1`**) and billed OpenAI (**`KASTOR_RUN_OPENAI_LLM_TESTS=1`**) tests.
+See the [module README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats) for the complete option validation rules, threshold tuning, and the opt-in switches for the model-downloading (**`KASTOR_RUN_EMBEDDING_TESTS=1`**) and billed OpenAI (**`KASTOR_RUN_OPENAI_LLM_TESTS=1`**) tests.
 
 ## Validation
 
 - Kotlin: `report.conforms` / `report.describeText()` reflect SHACL outcomes for the selected catalogues.
-- Reports: `onto-qa` reports every finding (`--max-findings N` caps them; a cut report says so in every format and exits 1). The text report names the focus node, result path and value of each finding; JSON carries them as `focusNode`, `resultPath` and `value`. See [Every finding, or a marked cut](../../../tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats).
-- Severities: `violation` for logical errors and SKOS integrity conditions, `warning` for likely mistakes and declaration gaps (undeclared classes and predicates, missing labels), `info` for conventions; terms of standard vocabularies (DCAT, FOAF, PROV, schema.org...) are not asked to be declared or documented. See the severity policy in the [library README](../../../tools/onto-quality/library/README.md).
+- Reports: `onto-qa` reports every finding (`--max-findings N` caps them; a cut report says so in every format and exits 1). The text report names the focus node, result path and value of each finding; JSON carries them as `focusNode`, `resultPath` and `value`. See [Every finding, or a marked cut](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats).
+- Severities: `violation` for logical errors and SKOS integrity conditions, `warning` for likely mistakes and declaration gaps (undeclared classes and predicates, missing labels), `info` for conventions; terms of standard vocabularies (DCAT, FOAF, PROV, schema.org...) are not asked to be declared or documented. See the severity policy in the [library README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md).
 - CLI exit codes (every failure has its own status):
 
 | Exit status | Meaning |
@@ -277,14 +277,14 @@ See the [module README](../../../tools/onto-quality/library/README.md#cli-exit-c
 | **4** | Usage or configuration error; nothing was run. | not used |
 | **5** | Runtime error: I/O (the input cannot be read, the output cannot be written), model download or loading, similarity, LLM, validation or reasoner budget, internal error. | not used |
 
-  Scripts that treated status 1 as "findings or bad usage" should also check 4 and 5. See the [module README](../../../tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats).
-- The SHACL benchmark CLI (`benchmarks/shacl/era-cli`) uses the same convention for the statuses it has: 0, 2, 4 and 5. It prints errors as one sanitised stderr line. See its [README](../../../benchmarks/shacl/era-cli/README.md#exit-status).
+  Scripts that treated status 1 as "findings or bad usage" should also check 4 and 5. See the [module README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md#cli-exit-codes-and-input-formats).
+- The SHACL benchmark CLI (`benchmarks/shacl/era-cli`) uses the same convention for the statuses it has: 0, 2, 4 and 5. It prints errors as one sanitised stderr line. See its [README](https://github.com/geoknoesis/kastor/blob/main/benchmarks/shacl/era-cli/README.md#exit-status).
 
 ## Troubleshooting
 
 - **No embedding findings** — run **`SemanticEnricher`** first when using **`EMBEDDING_QUALITY`** / `skos-vocabulary-embed`; without similarity triples, those shapes usually emit nothing (by design).
 - **Missing K07 / pitfall text** — ensure **`OOPS_PITFALL_REGISTRY`** is on the checker when using custom catalogue lists; **`QualityChecker.default()`** and **`onto-qa --catalog all`** include it.
-- **HermiT / classpath** — CLI **`--reasoner hermit`** needs **`:rdf:reasoning-hermit`** transitively on the classpath for the packaged CLI. Without it, the command exits with status 4 before loading anything, and suggests `owl-rl`, `owl-micro` or `rdfs`.
+- **HermiT / classpath** — CLI **`--reasoner hermit`** needs **`:rdf:reasoning-hermit`** added explicitly to the runtime classpath (it is excluded from `onto-quality-cli` and `kastor-bom` due to its LGPL runtime dependencies). Without it, the command exits with status 4 before loading anything, and suggests `owl-rl`, `owl-micro` or `rdfs`.
 
 ## Calibration and pitfall metadata
 
@@ -292,15 +292,15 @@ Findings can carry pitfall references according to the shape catalogue:
 
 | Style | Example | Typical source |
 |-------|---------|----------------|
-| OOPS! | `P04`, `P20`, … | [`owl-quality-shacl.ttl`](../../../tools/onto-quality/library/src/main/resources/shapes/owl-quality-shacl.ttl), [`embedding-quality-shacl.ttl`](../../../tools/onto-quality/library/src/main/resources/shapes/embedding-quality-shacl.ttl) |
-| Kastor extension | `K01` (import cycle), `K07` (HermiT inconsistency), `K02`–`K06` (documented in registry) | Active shapes + [`oops-pitfall-registry-shacl.ttl`](../../../tools/onto-quality/library/src/main/resources/shapes/oops-pitfall-registry-shacl.ttl) |
-| Modern engineering | `N03`, `N16`, … | [`modern-engineering-shacl.ttl`](../../../tools/onto-quality/library/src/main/resources/shapes/modern-engineering-shacl.ttl) |
-| SKOS catalogue | rule codes on SKOS shapes | [`skos-validation-shacl.ttl`](../../../tools/onto-quality/library/src/main/resources/shapes/skos-validation-shacl.ttl) |
+| OOPS! | `P04`, `P20`, … | [`owl-quality-shacl.ttl`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/owl-quality-shacl.ttl), [`embedding-quality-shacl.ttl`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/embedding-quality-shacl.ttl) |
+| Kastor extension | `K01` (import cycle), `K07` (HermiT inconsistency), `K02`–`K06` (documented in registry) | Active shapes + [`oops-pitfall-registry-shacl.ttl`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/oops-pitfall-registry-shacl.ttl) |
+| Modern engineering | `N03`, `N16`, … | [`modern-engineering-shacl.ttl`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/modern-engineering-shacl.ttl) |
+| SKOS catalogue | rule codes on SKOS shapes | [`skos-validation-shacl.ttl`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/skos-validation-shacl.ttl) |
 
 Calibration against the OOPS! reference corpus, the semantic tier, and **K07** (HermiT) is recorded here:
 
-- [CALIBRATION.md](../../../tools/onto-quality/library/CALIBRATION.md) — pass/skip matrices and HermiT preflight
-- [PITFALL_TRIAGE.md](../../../tools/onto-quality/library/docs/PITFALL_TRIAGE.md) — per-pitfall decisions (structural vs semantic vs reasoning backlog)
+- [CALIBRATION.md](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/CALIBRATION.md) — pass/skip matrices and HermiT preflight
+- [PITFALL_TRIAGE.md](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/docs/PITFALL_TRIAGE.md) — per-pitfall decisions (structural vs semantic vs reasoning backlog)
 
 ## Related tasks
 

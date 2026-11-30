@@ -1,23 +1,27 @@
-# Build and deploy the Jekyll site under docs/ to GitHub Pages.
+# Build and deploy the Astro + Starlight documentation site (site/, synced from docs/) to GitHub Pages.
 #
 # Required repository setting: Settings > Pages > Build and deployment > Source: GitHub Actions
 # (API: build_type "workflow"). geoknoesis/kastor is on that source, so this workflow is the only deployment.
-# If the legacy "pages build and deployment" run ever appears again, the source was reset: restore it with
-# `scripts/configure-github-release.sh --reviewer <login> --apply` (step 4) or in the settings page;
-# verify with `gh api repos/geoknoesis/kastor/pages --jq .build_type` (must print `workflow`).
 name: Deploy documentation to GitHub Pages
 
 on:
   push:
     branches: [main, master]
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'site/**'
+      - 'scripts/check-doc-links.py'
+      - 'scripts/check-doc-versions.py'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.event_name == 'pull_request' && github.ref || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -29,33 +33,75 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Generate aggregated Dokka API HTML
+        shell: bash
+        run: ./gradlew :dokkaGeneratePublicationHtml --no-daemon
+
+      - name: Check documentation versions
+        run: python scripts/check-doc-versions.py
+
+      - name: Check documentation source links
+        run: python scripts/check-doc-links.py
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - name: Install Astro + Starlight dependencies
+        run: pnpm --dir site install --frozen-lockfile
+
       - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      - name: Set Jekyll baseurl for project site
-        # https://USER.github.io/REPO/ — required for theme assets and relative_url
-        run: |
-          OWNER="${GITHUB_REPOSITORY%%/*}"
-          RNAME="${GITHUB_REPOSITORY#*/}"
-          {
-            echo ""
-            echo "# Injected in CI for github.io project pages"
-            echo "baseurl: \"/${RNAME}\""
-            echo "url: \"https://${OWNER}.github.io\""
-          } >> docs/_config.yml
+      - name: Build Astro + Starlight site
+        shell: bash
+        env:
+          ASTRO_SITE: "https://${{ github.repository_owner }}.github.io"
+          ASTRO_BASE: "/${{ github.event.repository.name }}"
+          ASTRO_TELEMETRY_DISABLED: "1"
+        run: pnpm --dir site build
 
-      - name: Build with Jekyll
-        uses: actions/jekyll-build-pages@44a6e6beabd48582f863aeeb6cb2151cc1716697 # v1.0.13
-        with:
-          source: ./docs
-          destination: ./_site
+      - name: Check rendered documentation links
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p site/dist/api
+          printf '<!doctype html><html><body>Dokka placeholder</body></html>\n' > site/dist/api/index.html
+          python scripts/check-doc-links.py --rendered site/dist --baseurl "/${{ github.event.repository.name }}"
+
+      - name: Copy aggregated Dokka API reference into site
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf site/dist/api
+          mkdir -p site/dist/api
+          cp -R build/dokka/html/. site/dist/api/
+          test -s site/dist/api/index.html
 
       - name: Upload Pages artifact
+        # A PR validates a site artifact; only push/manual runs deploy it.
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: ./_site
+          path: ./site/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     # Write and OIDC permissions are granted only to the job that deploys.

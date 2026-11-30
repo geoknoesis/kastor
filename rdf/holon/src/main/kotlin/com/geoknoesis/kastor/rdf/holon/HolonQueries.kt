@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.holon
 
 import com.geoknoesis.kastor.rdf.*
@@ -24,7 +25,7 @@ import com.geoknoesis.kastor.rdf.*
  */
 @JvmOverloads
 @Throws(RdfException::class)
-fun HolonResolution.asDataset(
+public fun HolonResolution.asDataset(
   attributed: Boolean = false,
   repositoryFactory: () -> RdfRepository = { Rdf.memory() },
 ): Dataset {
@@ -47,13 +48,17 @@ fun HolonResolution.asDataset(
       fail(HolonError.UNSUPPORTED_CAPABILITY, "The query provider cannot represent the selected graph names")
     }
     repository.transaction {
-      if (defaultName == null) editDefaultGraph().addTriples(graph.getTriples()) else {
+      val unionTriples = graph.getTriples()
+      if (defaultName == null) {
+        if (unionTriples.isNotEmpty()) editDefaultGraph().addTriples(unionTriples)
+      } else {
         createGraph(defaultName)
-        editGraph(defaultName).addTriples(graph.getTriples())
+        if (unionTriples.isNotEmpty()) editGraph(defaultName).addTriples(unionTriples)
       }
       names.forEach { name ->
         createGraph(name) // An attributed empty holon still names a graph.
-        editGraph(name).addTriples(attributedGraphs.getValue(name).getTriples())
+        val triples = attributedGraphs.getValue(name).getTriples()
+        if (triples.isNotEmpty()) editGraph(name).addTriples(triples)
       }
     }
     if (names.any { attributedGraphs.getValue(it).size() == 0 && !repository.hasNamedGraph(it) }) {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.processor.internal.codegen.PropertyMethodGenerator
@@ -265,10 +266,11 @@ class PropertyMethodGeneratorTest {
         val methods = generator.generatePropertyMethods(property, DslGenerationOptions())
 
         val code = methods[0].toString()
-        assertTrue(code.contains("require"))
-        assertTrue(code.contains("in listOf"))
-        assertTrue(code.contains("active"))
-        assertTrue(code.contains("inactive"))
+        assertTrue(code.contains("require"), code)
+        assertTrue(code.contains("Literal"), code)
+        assertTrue(code.contains("active"), code)
+        assertTrue(code.contains("inactive"), code)
+        assertTrue(code.contains("pending"), code)
     }
 
     @Test

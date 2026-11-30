@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -13,7 +14,7 @@ import com.geoknoesis.kastor.rdf.RdfTriple
  * Replaces all **literal** objects for ([RdfBacked.rdf]'s subject, [predicate]) with [literal].
  * Requires an atomic mutable backing graph (same instance used for reads and writes).
  */
-fun RdfBacked.replacePredicateLiterals(predicate: Iri, literal: Literal) {
+public fun RdfBacked.replacePredicateLiterals(predicate: Iri, literal: Literal) {
   val subj = rdf.node as? RdfResource ?: error("RDF subject must be an IRI or blank node")
   val editor = rdf.graph as? MutableRdfGraph ?: error(
     "Graph is not mutable; use a mutable graph/repository to assign literal-backed properties.",
@@ -35,7 +36,7 @@ fun RdfBacked.replacePredicateLiterals(predicate: Iri, literal: Literal) {
  * Removes all **literal** objects for ([RdfBacked.rdf]'s subject, [predicate]); used when a nullable
  * literal-backed property is set to `null`. Requires an atomic mutable backing store.
  */
-fun RdfBacked.clearPredicateLiterals(predicate: Iri) {
+public fun RdfBacked.clearPredicateLiterals(predicate: Iri) {
   val subj = rdf.node as? RdfResource ?: error("RDF subject must be an IRI or blank node")
   val editor = rdf.graph as? MutableRdfGraph ?: error(
     "Graph is not mutable; use a mutable graph/repository to assign literal-backed properties.",
@@ -50,7 +51,7 @@ fun RdfBacked.clearPredicateLiterals(predicate: Iri) {
  * Removes all **non-literal** (IRI or blank node) objects for ([RdfBacked.rdf]'s subject, [predicate]); used when
  * a nullable object-backed property is set to `null`. Requires an atomic mutable backing store.
  */
-fun RdfBacked.clearPredicateObjects(predicate: Iri) {
+public fun RdfBacked.clearPredicateObjects(predicate: Iri) {
   val subj = rdf.node as? RdfResource ?: error("RDF subject must be an IRI or blank node")
   val editor = rdf.graph as? MutableRdfGraph ?: error(
     "Graph is not mutable; use a mutable graph/repository to assign object-backed properties.",
@@ -65,7 +66,7 @@ fun RdfBacked.clearPredicateObjects(predicate: Iri) {
  * Replaces all **non-literal** (IRI or blank node) objects for ([RdfBacked.rdf]'s subject, [predicate]) with [obj].
  * Requires an atomic mutable backing store.
  */
-fun RdfBacked.replacePredicateObjectTerm(predicate: Iri, obj: RdfTerm) {
+public fun RdfBacked.replacePredicateObjectTerm(predicate: Iri, obj: RdfTerm) {
   require(obj is RdfResource) { "Object-backed properties require an IRI or blank node" }
   val subj = rdf.node as? RdfResource ?: error("RDF subject must be an IRI or blank node")
   val editor = rdf.graph as? MutableRdfGraph ?: error(

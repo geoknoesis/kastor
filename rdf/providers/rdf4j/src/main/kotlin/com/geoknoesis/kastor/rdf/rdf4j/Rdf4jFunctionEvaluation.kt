@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.BindingSet
@@ -151,9 +152,9 @@ internal fun kastorNativeStore(location: String): NativeStore = BoundedNativeSto
  * by [deadline] (a [System.nanoTime] value; [Long.MAX_VALUE] for none): the base store of the RDF4J SHACL validator,
  * whose `ShaclSail` runs the SPARQL of an untrusted shapes graph (`sh:sparql`, `sh:SPARQLTarget`).
  */
-internal fun sandboxedMemoryStore(deadline: Long): MemoryStore = BoundedMemoryStore().apply {
+internal fun sandboxedMemoryStore(deadline: Long, clock: () -> Long = System::nanoTime): MemoryStore = BoundedMemoryStore().apply {
     val scope = Rdf4jFunctionScope.Scope(
-        SparqlFunctionLibrary.EMPTY, 0, deadline, System::nanoTime,
+        SparqlFunctionLibrary.EMPTY, 0, deadline, clock,
         { _, _, _ -> throw IllegalStateException("A store-wide sandbox has no custom functions") }, null,
     )
     evaluationStrategyFactory = KastorEvaluationStrategyFactory(federatedServiceResolver, QueryEvaluationMode.STANDARD, scope)

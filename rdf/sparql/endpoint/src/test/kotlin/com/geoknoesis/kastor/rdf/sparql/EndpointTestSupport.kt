@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.sun.net.httpserver.HttpExchange
@@ -359,15 +360,43 @@ internal object ReferenceJsonResults {
 
     private fun term(binding: kotlinx.serialization.json.JsonObject): com.geoknoesis.kastor.rdf.RdfTerm {
         val type = text(binding, "type") ?: error("no type")
-        val value = text(binding, "value") ?: error("no value")
         val lang = text(binding, "xml:lang")
         val datatype = text(binding, "datatype")
+        val dir = text(binding, "its:dir")
+        if (type == "triple") {
+            check(lang == null && datatype == null && dir == null) { "triple metadata" }
+            val value = binding["value"] as? kotlinx.serialization.json.JsonObject ?: error("triple value not object")
+            val subject = term(value["subject"] as? kotlinx.serialization.json.JsonObject ?: error("no subject"))
+            val predicate = term(value["predicate"] as? kotlinx.serialization.json.JsonObject ?: error("no predicate"))
+            val obj = term(value["object"] as? kotlinx.serialization.json.JsonObject ?: error("no object"))
+            require(subject is com.geoknoesis.kastor.rdf.RdfResource) { "subject not resource" }
+            require(predicate is com.geoknoesis.kastor.rdf.Iri) { "predicate not iri" }
+            return com.geoknoesis.kastor.rdf.TripleTerm(com.geoknoesis.kastor.rdf.RdfTriple(subject, predicate, obj))
+        }
+        val value = text(binding, "value") ?: error("no value")
         return when (type) {
-            "uri" -> com.geoknoesis.kastor.rdf.Iri(value)
-            "bnode" -> com.geoknoesis.kastor.rdf.BlankNode(value)
+            "uri" -> {
+                check(dir == null) { "dir on uri" }
+                com.geoknoesis.kastor.rdf.Iri(value)
+            }
+            "bnode" -> {
+                check(dir == null) { "dir on bnode" }
+                com.geoknoesis.kastor.rdf.BlankNode(value)
+            }
             "literal", "typed-literal" -> {
-                check("its:dir" !in binding && "direction" !in binding) { "directional" }
+                val direction = dir?.let {
+                    when (it) {
+                        "ltr" -> com.geoknoesis.kastor.rdf.Direction.LTR
+                        "rtl" -> com.geoknoesis.kastor.rdf.Direction.RTL
+                        else -> error("invalid direction")
+                    }
+                }
                 when {
+                    direction != null -> {
+                        check(!lang.isNullOrEmpty()) { "direction without lang" }
+                        check(datatype == null || datatype == JsonBindingTerms.DIR_LANG_STRING) { "dir with wrong datatype" }
+                        com.geoknoesis.kastor.rdf.LangString(value, lang, direction)
+                    }
                     !lang.isNullOrEmpty() -> {
                         check(datatype == null || datatype == LANG_STRING) { "a language tag and another datatype" }
                         com.geoknoesis.kastor.rdf.LangString(value, lang)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 import com.geoknoesis.kastor.ontoquality.metrics.CohortSizeDistribution
@@ -27,12 +28,17 @@ internal object SkosCalculators {
         val prefLang = mutableMapOf<String, Long>()
 
         for (t in graph.getTriplesSequence()) {
+            if (t.predicate == SKOS.hasTopConcept) {
+                val concept = (t.obj as? Iri)?.value
+                if (concept != null && concept in concepts) topConceptConcepts.add(concept)
+                continue
+            }
             val s = (t.subject as? Iri)?.value ?: continue
             if (s !in concepts) continue
             when (t.predicate) {
                 SKOS.prefLabel -> {
                     prefLabels.add(s)
-                    val lang = (t.obj as? LangString)?.lang?.takeIf { it.isNotBlank() } ?: ""
+                    val lang = (t.obj as? LangString)?.normalizedLang?.takeIf { it.isNotBlank() } ?: ""
                     prefLang[lang] = prefLang.getOrDefault(lang, 0L) + 1L
                 }
                 // Only skos:definition counts: rdfs:comment is a general annotation, not a SKOS definition.
@@ -112,7 +118,7 @@ internal object SkosCalculators {
                 notes = null,
             )
 
-        val cohorts = buildSiblingCohorts(scratch, graph, concepts, config)
+        val cohorts = buildSiblingCohorts(scratch, concepts, config)
 
         return SkosMetricsSection(
             conceptCount = conceptMetric,
@@ -152,7 +158,6 @@ internal object SkosCalculators {
 
     private fun buildSiblingCohorts(
         scratch: SkosScratch,
-        graph: RdfGraph,
         concepts: Set<String>,
         config: MetricsConfig,
     ): SkosSiblingCohorts {

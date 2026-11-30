@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena.reasoning
 
 /**
@@ -7,6 +8,6 @@ package com.geoknoesis.kastor.rdf.jena.reasoning
  */
 internal fun java.time.Duration.budgetNanos(): Long = try {
     toNanos().coerceAtMost(Long.MAX_VALUE / 4)
-} catch (e: ArithmeticException) {
+} catch (_: ArithmeticException) {
     Long.MAX_VALUE / 4
 }

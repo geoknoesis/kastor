@@ -41,6 +41,7 @@ Memory depends strongly on unique **IRIs**, **literal size**, and **provider** (
 Avoid loading an entire file into a graph when you only need to scan triples once.
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfFormat
 import java.io.File

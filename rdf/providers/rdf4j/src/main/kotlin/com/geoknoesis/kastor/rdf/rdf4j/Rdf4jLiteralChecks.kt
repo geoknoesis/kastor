@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.LiteralValidation
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.TripleTerm
+import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
 import com.geoknoesis.kastor.rdf.sparql.internal.SparqlNumberText
 import org.eclipse.rdf4j.query.MalformedQueryException
 
@@ -41,6 +43,27 @@ internal object Rdf4jLiteralChecks {
      */
     fun requireBoundedLength(datatypeIri: String, lexical: String) {
         LiteralValidation.numericLengthProblem(datatypeIri, lexical)?.let { throw IllegalArgumentException(it) }
+    }
+
+    /**
+     * [sparql], after rejecting SPARQL query text holding a numeric or bounded typed literal of more than
+     * [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] digits ([SparqlNumberText]), before RDF4J parses it, as the Jena
+     * provider does.
+     *
+     * For a [sandboxed] query, exceeding the limit throws [Rdf4jSandboxLimitExceeded] wrapping [SandboxLimitException]
+     * so sandboxed callers (including SHACL `COALESCE` and custom functions) fail closed. For an ordinary query, it
+     * throws [MalformedQueryException].
+     */
+    fun requireBoundedQuery(sparql: String, sandboxed: Boolean = false): String {
+        val limit = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH
+        val at = SparqlNumberText.numberLongerThan(sparql, limit)
+        if (at >= 0) {
+            val message = "the query holds a number of more than $limit digits (near character $at); Kastor refuses it: " +
+                "computing its value takes time quadratic in its length"
+            if (sandboxed) throw Rdf4jSandboxLimitExceeded(SandboxLimitException(message))
+            throw MalformedQueryException(message)
+        }
+        return sparql
     }
 
     /**

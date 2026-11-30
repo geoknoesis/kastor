@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.annotations
 
 /**
@@ -24,52 +25,53 @@ package com.geoknoesis.kastor.gen.annotations
   AnnotationTarget.FILE,
 )
 @Retention(AnnotationRetention.SOURCE)
-annotation class Rdf(
+public annotation class Rdf(
   /** IRI or QName for the RDF class (domain) or property predicate. */
-  val iri: String = "",
+  public val iri: String = "",
   /**
    * Prefix bindings for expanding QNames in [iri] on this declaration.
    * Merged after (and therefore overriding) any `@file:Rdf(prefixes = …)` on the same source file.
    */
-  val prefixes: Array<Prefix> = [],
+  public val prefixes: Array<Prefix> = [],
   /** Path to SHACL shapes under `src/main/resources`. */
-  val shacl: String = "",
+  public val shacl: String = "",
   /** Path to JSON-LD `@context` under `src/main/resources` (optional). */
-  val context: String = "",
+  public val context: String = "",
   /** Target package for ontology-driven output; defaults to the declaration's package. */
-  val packageName: String = "",
-  val generateInterfaces: Boolean = true,
-  val generateWrappers: Boolean = true,
-  val generateDsl: Boolean = false,
-  val dslName: String = "",
+  public val packageName: String = "",
+  public val generateInterfaces: Boolean = true,
+  public val generateWrappers: Boolean = true,
+  public val generateDsl: Boolean = false,
+  public val dslName: String = "",
   /** Optional OWL/RDFS path for instance-DSL generation. */
-  val ontologyPath: String = "",
+  public val ontologyPath: String = "",
   /** How generated wrappers validate their resource: see [ValidationMode]. */
-  val validationMode: ValidationMode = ValidationMode.EMBEDDED,
+  public val validationMode: ValidationMode = ValidationMode.EMBEDDED,
   /**
-   * Bean Validation annotations put on generated interfaces and data classes for `sh:minCount` / `sh:maxCount`:
+   * Bean Validation annotations put on generated interfaces and data classes for SHACL constraints
+   * (`@NotNull`, `@NotEmpty`, `@Size`, `@Pattern`, `@DecimalMin`/`@DecimalMax`, `@Valid`):
    * see [ValidationAnnotations]. The default, `JAKARTA`, needs `jakarta.validation-api` at compile time, which
    * kastor-gen-runtime provides (`compileOnlyApi`); `JAVAX` needs `javax.validation:validation-api` declared by
    * the consumer. When the API is missing the processor reports an error at this annotation.
    */
-  val validationAnnotations: ValidationAnnotations = ValidationAnnotations.JAKARTA,
+  public val validationAnnotations: ValidationAnnotations = ValidationAnnotations.JAKARTA,
   /** Qualified name of the validator class used with [ValidationMode.EXTERNAL]. */
-  val externalValidatorClass: String = "",
+  public val externalValidatorClass: String = "",
   /** Generate an immutable data-class snapshot alongside (or instead of) interfaces + wrappers. */
-  val generateDataClass: Boolean = false,
+  public val generateDataClass: Boolean = false,
   /** Suffix appended to the shape name for the generated data class (e.g. "Record" → PersonRecord). */
-  val dataClassSuffix: String = "Record",
+  public val dataClassSuffix: String = "Record",
   /** When true the data class implements the corresponding generated interface. */
-  val dataClassImplementsInterface: Boolean = false,
+  public val dataClassImplementsInterface: Boolean = false,
   /** Controls how sh:class object properties are typed in the generated data class. */
-  val nestedMode: NestedMode = NestedMode.INTERFACE,
+  public val nestedMode: NestedMode = NestedMode.INTERFACE,
   /**
    * When true (and [generateDataClass] is also true), the generated factory object also emits
    * `toTriples(record, subject)`, which serializes a data-class snapshot to RDF triples, and
    * `replaceInGraph(graph, record, subject)`, the recommended write path: one atomic, lossless edit of the
    * predicates the record models (see `mergeRecord`).
    */
-  val generateWriteSupport: Boolean = false,
+  public val generateWriteSupport: Boolean = false,
 )
 
 /**
@@ -89,27 +91,27 @@ annotation class Rdf(
 @Target(AnnotationTarget.CLASS)
 @Retention(AnnotationRetention.BINARY)
 @MustBeDocumented
-annotation class RdfMaterializable
+public annotation class RdfMaterializable
 
 @Target(AnnotationTarget.VALUE_PARAMETER)
 @Retention(AnnotationRetention.SOURCE)
-annotation class Prefix(
-  val name: String,
-  val namespace: String,
+public annotation class Prefix(
+  public val name: String,
+  public val namespace: String,
 )
 
 /** How validation is wired into generated wrappers. */
-enum class ValidationMode {
+public enum class ValidationMode {
   EMBEDDED,
   EXTERNAL,
   NONE;
 
-  companion object {
-    val DEFAULT: ValidationMode = EMBEDDED
+  public companion object {
+    public val DEFAULT: ValidationMode = EMBEDDED
 
-    fun ValidationMode.isEnabled(): Boolean = this != NONE
+    public fun ValidationMode.isEnabled(): Boolean = this != NONE
 
-    fun ValidationMode.requiresExternalValidator(): Boolean = this == EXTERNAL
+    public fun ValidationMode.requiresExternalValidator(): Boolean = this == EXTERNAL
   }
 }
 
@@ -117,7 +119,7 @@ enum class ValidationMode {
  * Which Bean Validation annotations generated interfaces (`@get:`) and data classes (`@field:`) carry: `@NotNull`
  * on a required single value, `@NotEmpty` on a required list and `@Size(min, max)` on a list with declared bounds.
  */
-enum class ValidationAnnotations {
+public enum class ValidationAnnotations {
   /** `jakarta.validation.constraints` (Jakarta Bean Validation 3), provided at compile time by kastor-gen-runtime. */
   JAKARTA,
   /** `javax.validation.constraints` (Bean Validation 2); the consumer declares `javax.validation:validation-api`. */
@@ -130,7 +132,7 @@ enum class ValidationAnnotations {
  * Controls how `sh:class` object properties are typed inside a generated data class.
  * Has no effect on interface or wrapper generation.
  */
-enum class NestedMode {
+public enum class NestedMode {
   /** Property type is the generated *interface* for the referenced shape (default). */
   INTERFACE,
   /** Property type is the generated *data class* for the referenced shape (fully recursive snapshot). */
@@ -140,7 +142,7 @@ enum class NestedMode {
 }
 
 /** Stable qualified name for KSP lookup. */
-const val RDF_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.Rdf"
+public const val RDF_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.Rdf"
 
 /** Stable qualified name of [RdfMaterializable] for KSP lookup. */
-const val RDF_MATERIALIZABLE_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfMaterializable"
+public const val RDF_MATERIALIZABLE_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfMaterializable"

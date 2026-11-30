@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.explanation
 
 import com.geoknoesis.kastor.ontoquality.PitfallReference
@@ -38,6 +39,19 @@ class FindingRefTest {
                     ),
             )
         assertNotEquals(FindingRef.from(a), FindingRef.from(b))
+    }
+
+    @Test
+    fun `validates 64-char hex format and normalizes via FindingRef_of`() {
+        val upper = "ABCDEF0123456789".repeat(4)
+        val ref = FindingRef.of("  $upper  ")
+        assertEquals(upper.lowercase(), ref.hexSha256)
+        assertEquals(ref, FindingRef.ofBoxed(upper))
+
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef("too-short") }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef("z".repeat(64)) }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef("A".repeat(64)) }
+        org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef.of("not-hex") }
     }
 
     private fun sampleFinding(): QualityFinding =

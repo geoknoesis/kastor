@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.integration
 
 import com.geoknoesis.kastor.rdf.Rdf
@@ -70,5 +71,26 @@ class ImportanceCalculatorTest {
         assertEquals(0.5, importance.getValue("${ns}X"), 1e-12)
         assertEquals(0.5, importance.getValue("${ns}Y"), 1e-12)
         assertEquals(0.5, CYCLE_PARTICIPANT_SHALLOW_SIGNAL, 0.0)
+    }
+
+    @Test
+    fun `SKOS-only vocabularies compute concept importance and SKOS summary`() {
+        val ttl =
+            """
+            @prefix : <$ns> .
+            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+            :Scheme a skos:ConceptScheme ; skos:hasTopConcept :Root .
+            :Root a skos:Concept ; skos:prefLabel "Root"@en ; skos:narrower :Mid1 , :Mid2 .
+            :Mid1 a skos:Concept ; skos:prefLabel "Mid 1"@en ; skos:narrower :Leaf .
+            :Mid2 a skos:Concept ; skos:prefLabel "Mid 2"@en ; skos:related :Mid1 .
+            :Leaf a skos:Concept .
+            """.trimIndent()
+        val context = KastorMetricsProvider().compute(Rdf.parse(ttl, "TURTLE"))
+        kotlin.test.assertTrue(context.summary.contains("SKOS metric summary"), context.summary)
+        val rootImp = context.entityImportance.getValue("${ns}Root")
+        val leafImp = context.entityImportance.getValue("${ns}Leaf")
+        kotlin.test.assertTrue(rootImp > leafImp, "Root ($rootImp) should rank above Leaf ($leafImp)")
+        assertEquals("2 direct narrower concepts; 3 transitive descendants", context.entityHints.getValue("${ns}Root"))
+        assertEquals("no narrower concepts in asserted hierarchy", context.entityHints.getValue("${ns}Leaf"))
     }
 }

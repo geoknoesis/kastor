@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import kotlinx.coroutines.flow.Flow
@@ -14,7 +15,7 @@ import java.io.InputStream
  *
  * Collection owns and closes [inputStream]. If collection never starts, the caller still owns it.
  */
-fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<RdfTriple> = channelFlow {
+public fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<RdfTriple> = channelFlow {
     runInterruptible(Dispatchers.IO) {
         openTripleStream(inputStream, format).use { rows ->
             rows.forEach { trySendBlocking(it).getOrThrow() }
@@ -22,11 +23,11 @@ fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<Rd
     }
 }
 
-fun Rdf.parseStreamingFlow(inputStream: InputStream, format: String = "TURTLE"): Flow<RdfTriple> =
+public fun Rdf.parseStreamingFlow(inputStream: InputStream, format: String = "TURTLE"): Flow<RdfTriple> =
     parseStreamingFlow(inputStream, RdfFormat.fromStringOrThrow(format))
 
-fun Sequence<RdfTriple>.asRdfTriplesFlow(): Flow<RdfTriple> = flow {
+public fun Sequence<RdfTriple>.asRdfTriplesFlow(): Flow<RdfTriple> = flow {
     forEach { emit(it) }
 }
 
-fun Iterable<RdfTriple>.asRdfTriplesFlow(): Flow<RdfTriple> = asSequence().asRdfTriplesFlow()
+public fun Iterable<RdfTriple>.asRdfTriplesFlow(): Flow<RdfTriple> = asSequence().asRdfTriplesFlow()

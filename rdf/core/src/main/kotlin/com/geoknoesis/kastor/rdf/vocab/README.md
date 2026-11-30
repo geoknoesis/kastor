@@ -90,20 +90,20 @@ val localName = FOAF.localname(FOAF.name) // "name"
 Use the `Vocabularies` object for cross-vocabulary operations:
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.vocab.Vocabularies.*
+import com.geoknoesis.kastor.rdf.vocab.Vocabularies
 
 // Find which vocabulary a term belongs to
-val vocab = findVocabularyForTerm(someIri)
+val vocab = Vocabularies.findVocabularyForTerm(someIri)
 println(vocab?.prefix) // e.g., "foaf"
 
 // Get the local name from any vocabulary
-val localName = getLocalName(someIri)
+val localName = Vocabularies.getLocalName(someIri)
 
 // Check if a term is from a known vocabulary
-val isKnown = isKnownTerm(someIri)
+val isKnown = Vocabularies.isKnownTerm(someIri)
 
 // Find vocabulary by prefix
-val foafVocab = findByPrefix("foaf")
+val foafVocab = Vocabularies.findByPrefix("foaf")
 
 // Get all terms from a vocabulary
 val foafTerms = getTermsByPrefix("foaf")

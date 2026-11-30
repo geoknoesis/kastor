@@ -305,6 +305,8 @@ Example:
 onto-qa enrich my-ontology.ttl --model custom --onnx biobert.onnx --tokenizer tokenizer.json --embedding-dim 768 --threshold 0.90
 ```
 
+From Java, `OnnxEmbeddingModel.Companion` exposes `@JvmStatic` / `@JvmOverloads` factory methods (`OnnxEmbeddingModel.create(...)`) so callers do not need to reference `Companion` or specify every default argument. `WordPieceTokenizer` fails fast with an error if `tokenizer.json` declares an unknown normalizer, pre-tokenizer, or post-processor pipeline stage.
+
 ### Threshold tuning
 
 The default threshold (0.85) was calibrated against the OOPS-style fixtures documented in [CALIBRATION.md](./CALIBRATION.md#v02--semantic-tier). Domain-specific ontologies may need adjustment:

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
@@ -24,7 +25,7 @@ class EnrichmentVocabularyExemptionTest {
             @prefix owl: <http://www.w3.org/2002/07/owl#> .
             @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
             @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-            @prefix oqsh: <http://example.org/owl-quality-shacl#> .
+            @prefix oqsh: <https://w3id.org/kastor/onto-quality#> .
             <http://example.org/o> a owl:Ontology .
             ex:Car a owl:Class ; rdfs:label "Car" ; oqsh:semanticallyCloseTo ex:Auto ; oqsh:labelDefinitionDriftScore 0.1 ; ey:note "x" .
             ex:Auto a owl:Class ; rdfs:label "Auto" ; rdfs:subClassOf ey:Undeclared .

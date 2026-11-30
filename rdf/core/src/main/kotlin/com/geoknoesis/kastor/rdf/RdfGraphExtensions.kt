@@ -1,6 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
-
-import java.io.InputStream
 
 /**
  * Provider-agnostic extensions for RDF graph operations.
@@ -40,7 +39,7 @@ import java.io.InputStream
  */
 @JvmOverloads
 @Throws(RdfException::class)
-fun RdfGraph.serialize(format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+public fun RdfGraph.serialize(format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
     val formatEnum = RdfFormat.fromStringOrThrow(format)
     return serialize(formatEnum, options)
 }
@@ -53,7 +52,7 @@ fun RdfGraph.serialize(format: String, options: SerializationOptions = Serializa
  * @return The serialized RDF data as a string
  */
 @Throws(RdfException::class)
-fun RdfGraph.serialize(
+public fun RdfGraph.serialize(
     format: String,
     configure: SerializationOptions.Builder.() -> Unit
 ): String {
@@ -73,7 +72,7 @@ fun RdfGraph.serialize(
  */
 @JvmOverloads
 @Throws(RdfException::class)
-fun RdfGraph.serialize(format: RdfFormat, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+public fun RdfGraph.serialize(format: RdfFormat, options: SerializationOptions = SerializationOptions.DEFAULT): String {
     val providers = RdfProviderRegistry.discoverProviders()
     
     // Try to find a provider that supports this format
@@ -126,7 +125,7 @@ fun RdfGraph.serialize(format: RdfFormat, options: SerializationOptions = Serial
  * 
  */
 @Throws(RdfException::class)
-fun RdfGraph.serialize(
+public fun RdfGraph.serialize(
     format: RdfFormat,
     configure: SerializationOptions.Builder.() -> Unit
 ): String {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -78,14 +79,14 @@ package com.geoknoesis.kastor.rdf
  *   [redirectPolicy] allowed, whether a request may be sent to it. A refused URL fails the load with
  *   [RdfAddressRefusedException] before anything is sent to it. Default: [UrlAddressPolicy.PUBLIC_ADDRESSES].
  */
-data class UrlLoadOptions @JvmOverloads constructor(
-    val allowedSchemes: Set<String> = setOf("http", "https"),
-    val maxBytes: Long = DEFAULT_MAX_BYTES,
-    val connectTimeoutMillis: Int = 30_000,
-    val readTimeoutMillis: Int = 30_000,
-    val totalTimeoutMillis: Long = DEFAULT_TOTAL_TIMEOUT_MILLIS,
-    val redirectPolicy: UrlRedirectPolicy = UrlRedirectPolicy.ALLOW_ALL,
-    val addressPolicy: UrlAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
+public class UrlLoadOptions @JvmOverloads public constructor(
+    public val allowedSchemes: Set<String> = setOf("http", "https"),
+    public val maxBytes: Long = DEFAULT_MAX_BYTES,
+    public val connectTimeoutMillis: Int = 30_000,
+    public val readTimeoutMillis: Int = 30_000,
+    public val totalTimeoutMillis: Long = DEFAULT_TOTAL_TIMEOUT_MILLIS,
+    public val redirectPolicy: UrlRedirectPolicy = UrlRedirectPolicy.ALLOW_ALL,
+    public val addressPolicy: UrlAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
 ) {
     init {
         require(allowedSchemes.isNotEmpty()) { "allowedSchemes must not be empty" }
@@ -95,39 +96,85 @@ data class UrlLoadOptions @JvmOverloads constructor(
         }
     }
 
+    public fun copy(
+        allowedSchemes: Set<String> = this.allowedSchemes,
+        maxBytes: Long = this.maxBytes,
+        connectTimeoutMillis: Int = this.connectTimeoutMillis,
+        readTimeoutMillis: Int = this.readTimeoutMillis,
+        totalTimeoutMillis: Long = this.totalTimeoutMillis,
+        redirectPolicy: UrlRedirectPolicy = this.redirectPolicy,
+        addressPolicy: UrlAddressPolicy = this.addressPolicy,
+    ): UrlLoadOptions = UrlLoadOptions(
+        allowedSchemes = allowedSchemes,
+        maxBytes = maxBytes,
+        connectTimeoutMillis = connectTimeoutMillis,
+        readTimeoutMillis = readTimeoutMillis,
+        totalTimeoutMillis = totalTimeoutMillis,
+        redirectPolicy = redirectPolicy,
+        addressPolicy = addressPolicy,
+    )
+
+    public override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is UrlLoadOptions) return false
+        return allowedSchemes == other.allowedSchemes &&
+            maxBytes == other.maxBytes &&
+            connectTimeoutMillis == other.connectTimeoutMillis &&
+            readTimeoutMillis == other.readTimeoutMillis &&
+            totalTimeoutMillis == other.totalTimeoutMillis &&
+            redirectPolicy == other.redirectPolicy &&
+            addressPolicy == other.addressPolicy
+    }
+
+    public override fun hashCode(): Int {
+        var result = allowedSchemes.hashCode()
+        result = 31 * result + maxBytes.hashCode()
+        result = 31 * result + connectTimeoutMillis
+        result = 31 * result + readTimeoutMillis
+        result = 31 * result + totalTimeoutMillis.hashCode()
+        result = 31 * result + redirectPolicy.hashCode()
+        result = 31 * result + addressPolicy.hashCode()
+        return result
+    }
+
+    public override fun toString(): String =
+        "UrlLoadOptions(allowedSchemes=$allowedSchemes, maxBytes=$maxBytes, connectTimeoutMillis=$connectTimeoutMillis, " +
+            "readTimeoutMillis=$readTimeoutMillis, totalTimeoutMillis=$totalTimeoutMillis, " +
+            "redirectPolicy=$redirectPolicy, addressPolicy=$addressPolicy)"
+
     // Java has no named arguments and cannot call copy(...) with some of them: one wither per property.
 
     /** A copy with [allowedSchemes] replaced. */
-    fun withAllowedSchemes(allowedSchemes: Set<String>): UrlLoadOptions = copy(allowedSchemes = allowedSchemes)
+    public fun withAllowedSchemes(allowedSchemes: Set<String>): UrlLoadOptions = copy(allowedSchemes = allowedSchemes)
 
     /** A copy with [maxBytes] replaced. */
-    fun withMaxBytes(maxBytes: Long): UrlLoadOptions = copy(maxBytes = maxBytes)
+    public fun withMaxBytes(maxBytes: Long): UrlLoadOptions = copy(maxBytes = maxBytes)
 
     /** A copy with [connectTimeoutMillis] replaced. */
-    fun withConnectTimeoutMillis(connectTimeoutMillis: Int): UrlLoadOptions = copy(connectTimeoutMillis = connectTimeoutMillis)
+    public fun withConnectTimeoutMillis(connectTimeoutMillis: Int): UrlLoadOptions = copy(connectTimeoutMillis = connectTimeoutMillis)
 
     /** A copy with [readTimeoutMillis] replaced. */
-    fun withReadTimeoutMillis(readTimeoutMillis: Int): UrlLoadOptions = copy(readTimeoutMillis = readTimeoutMillis)
+    public fun withReadTimeoutMillis(readTimeoutMillis: Int): UrlLoadOptions = copy(readTimeoutMillis = readTimeoutMillis)
 
     /** A copy with [totalTimeoutMillis] replaced. */
-    fun withTotalTimeoutMillis(totalTimeoutMillis: Long): UrlLoadOptions = copy(totalTimeoutMillis = totalTimeoutMillis)
+    public fun withTotalTimeoutMillis(totalTimeoutMillis: Long): UrlLoadOptions = copy(totalTimeoutMillis = totalTimeoutMillis)
 
     /** A copy with [redirectPolicy] replaced. */
-    fun withRedirectPolicy(redirectPolicy: UrlRedirectPolicy): UrlLoadOptions = copy(redirectPolicy = redirectPolicy)
+    public fun withRedirectPolicy(redirectPolicy: UrlRedirectPolicy): UrlLoadOptions = copy(redirectPolicy = redirectPolicy)
 
     /** A copy with [addressPolicy] replaced. */
-    fun withAddressPolicy(addressPolicy: UrlAddressPolicy): UrlLoadOptions = copy(addressPolicy = addressPolicy)
+    public fun withAddressPolicy(addressPolicy: UrlAddressPolicy): UrlLoadOptions = copy(addressPolicy = addressPolicy)
 
-    companion object {
+    public companion object {
         /** Default body size limit: 64 MiB. */
-        const val DEFAULT_MAX_BYTES: Long = 64L * 1024 * 1024
+        public const val DEFAULT_MAX_BYTES: Long = 64L * 1024 * 1024
 
         /** Default overall deadline for one URL load: 5 minutes. */
-        const val DEFAULT_TOTAL_TIMEOUT_MILLIS: Long = 5L * 60 * 1000
+        public const val DEFAULT_TOTAL_TIMEOUT_MILLIS: Long = 5L * 60 * 1000
 
         /** The defaults: `http`/`https`, 64 MiB, 5 minutes, and only public addresses ([UrlAddressPolicy.PUBLIC_ADDRESSES]). */
         @JvmField
-        val DEFAULT = UrlLoadOptions()
+        public val DEFAULT: UrlLoadOptions = UrlLoadOptions()
 
         /**
          * The defaults, except that every address may be loaded ([UrlAddressPolicy.ALLOW_ALL]): loopback, the internal
@@ -135,7 +182,7 @@ data class UrlLoadOptions @JvmOverloads constructor(
          * server or an intranet service; combine it with other settings through `copy(...)`.
          */
         @JvmField
-        val ALLOW_ALL_ADDRESSES = UrlLoadOptions(addressPolicy = UrlAddressPolicy.ALLOW_ALL)
+        public val ALLOW_ALL_ADDRESSES: UrlLoadOptions = UrlLoadOptions(addressPolicy = UrlAddressPolicy.ALLOW_ALL)
     }
 }
 
@@ -152,17 +199,17 @@ data class UrlLoadOptions @JvmOverloads constructor(
  * the deadline; when it is cut off there, its helper thread is interrupted, and the policy keeps running on that
  * thread until it returns. A policy should therefore wait interruptibly; one that never returns keeps its thread.
  */
-fun interface UrlAddressPolicy {
+public fun interface UrlAddressPolicy {
     /** True if a request may be sent to [url]. */
-    fun allows(url: java.net.URI): Boolean
+    public fun allows(url: java.net.URI): Boolean
 
-    companion object {
+    public companion object {
         /**
          * Allows every URL, including loopback, private and link-local addresses. Not the default: opt in with
          * [UrlLoadOptions.ALLOW_ALL_ADDRESSES] (or this policy) only for URLs you trust.
          */
         @JvmField
-        val ALLOW_ALL: UrlAddressPolicy = Named("ALLOW_ALL") { true }
+        public val ALLOW_ALL: UrlAddressPolicy = Named("ALLOW_ALL") { true }
 
         /**
          * Allows a URL only if its host is, or its host name resolves only to, public unicast addresses
@@ -173,16 +220,12 @@ fun interface UrlAddressPolicy {
          * and private addresses, including literal forms such as `http://2130706433/` and names that resolve to
          * such addresses. It does **not** make URL loading safe against server-side request forgery on its own:
          *
-         * - **The name is resolved twice.** The policy looks the host name up, and the JDK's HTTP client looks it
-         *   up again when it connects; `java.net.HttpURLConnection` offers no way to connect to the address that
-         *   was checked while keeping the host name for the `Host` header and the TLS handshake. The JVM caches a
-         *   successful lookup (`networkaddress.cache.ttl`, 30 seconds unless configured otherwise), so the second
-         *   lookup normally returns the checked addresses; with caching disabled, or across the cache expiring,
-         *   a DNS server under an attacker's control can answer the two lookups differently (DNS rebinding). The check is therefore not
-         *   rebinding-proof: it is a filter, not a guarantee about the address that is connected to.
-         * - **A proxy resolves the name itself.** When the request goes through an HTTP proxy (`http.proxyHost`,
-         *   a [java.net.ProxySelector]), this process never connects to the addresses it checked: the proxy looks
-         *   the name up from where it stands, and the policy says nothing about what the proxy can reach.
+         * - **DNS pinning and proxies.** For both `https:` and plain `http:` URLs opened through the default runtime,
+         *   Kastor pins the validated [java.net.InetAddress] (using `Proxy.NO_PROXY`) so a second DNS lookup cannot
+         *   rebind the TCP connection to a non-public address. `https:` connections install a pinned TLS socket
+         *   factory preserving TLS SNI, certificate hostname verification, and the `Host` header; plain `http:`
+         *   connections target the validated IP literal directly with an explicit `Host` header preserving the
+         *   original host and non-default port.
          * - **Public is not the same as allowed.** Addresses that are public to the Internet may still be internal
          *   to an organisation, and a service bound to a public address of the same machine is reachable.
          *
@@ -190,14 +233,21 @@ fun interface UrlAddressPolicy {
          * firewall rules for the process), and use this policy as a second line.
          */
         @JvmField
-        val PUBLIC_ADDRESSES: UrlAddressPolicy = Named("PUBLIC_ADDRESSES", publicAddresses(java.net.InetAddress::getAllByName))
+        public val PUBLIC_ADDRESSES: UrlAddressPolicy = Named("PUBLIC_ADDRESSES", publicAddresses(java.net.InetAddress::getAllByName))
 
         /**
          * The policy behind [PUBLIC_ADDRESSES] with the host name lookup [resolve] (which throws
          * [java.net.UnknownHostException] for a name it cannot resolve), so that tests need no resolver.
          */
         internal fun publicAddresses(resolve: (String) -> Array<java.net.InetAddress>): UrlAddressPolicy =
-            UrlAddressPolicy { url -> resolvesToPublicAddresses(url, resolve) }
+            PublicAddressesPolicy(resolve)
+
+        /** Unwraps [Named] wrappers to access an internal [PublicAddressesPolicy] for single-lookup DNS pinning. */
+        internal fun asPublicAddressesPolicy(policy: UrlAddressPolicy): PublicAddressesPolicy? = when (policy) {
+            is PublicAddressesPolicy -> policy
+            is Named -> policy.delegate as? PublicAddressesPolicy
+            else -> null
+        }
 
         /**
          * True if [address] is a public unicast address: one that is globally routable and is not reserved for a
@@ -216,63 +266,83 @@ fun interface UrlAddressPolicy {
          * - an IPv6 address that carries an IPv4 address - IPv4-mapped `::ffff:a.b.c.d`, NAT64 `64:ff9b::/96` and
          *   6to4 `2002::/16` - when that IPv4 address is not public.
          */
-        fun isPublicUnicast(address: java.net.InetAddress): Boolean = isPublicUnicastAddress(address.address)
+        public fun isPublicUnicast(address: java.net.InetAddress): Boolean = isPublicUnicastAddress(address.address)
 
-        private fun resolvesToPublicAddresses(url: java.net.URI, resolve: (String) -> Array<java.net.InetAddress>): Boolean {
-            val host = url.host?.removePrefix("[")?.removeSuffix("]")?.takeIf { it.isNotEmpty() } ?: return false
+        internal fun resolvePublicAddresses(
+            url: java.net.URI,
+            resolve: (String) -> Array<java.net.InetAddress>,
+        ): List<java.net.InetAddress>? {
+            val host = url.host?.removePrefix("[")?.removeSuffix("]")?.takeIf { it.isNotEmpty() } ?: return null
             // The connection is opened through java.net.URL: it must name the host that is checked here.
             val connectedHost = runCatching { url.toURL().host }.getOrNull()
-            if (connectedHost != null && !connectedHost.equals(url.host, ignoreCase = true)) return false
+            if (connectedHost != null && !connectedHost.equals(url.host, ignoreCase = true)) return null
             val addresses = try {
                 resolve(host)
             } catch (_: java.net.UnknownHostException) {
-                return false
+                return null
             }
-            return addresses.isNotEmpty() && addresses.all(::isPublicUnicast)
+            return if (addresses.isNotEmpty() && addresses.all(::isPublicUnicast)) addresses.toList() else null
         }
     }
 
-    private class Named(private val name: String, private val policy: UrlAddressPolicy) : UrlAddressPolicy by policy {
+    private class Named(private val name: String, internal val delegate: UrlAddressPolicy) : UrlAddressPolicy by delegate {
         override fun toString(): String = "UrlAddressPolicy.$name"
     }
 }
 
+internal class PublicAddressesPolicy(
+    private val resolve: (String) -> Array<java.net.InetAddress>,
+) : UrlAddressPolicy {
+    override fun allows(url: java.net.URI): Boolean = resolveAllowed(url) != null
+    fun resolveAllowed(url: java.net.URI): List<java.net.InetAddress>? =
+        UrlAddressPolicy.resolvePublicAddresses(url, resolve)
+}
+
 /** True if the 4 bytes of an IPv4 address or the 16 bytes of an IPv6 address are a public unicast address. */
-internal fun isPublicUnicastAddress(bytes: ByteArray): Boolean {
-    fun at(index: Int) = bytes[index].toInt() and 0xFF
-    fun ipv4(offset: Int): Boolean {
-        val a = at(offset)
-        val b = at(offset + 1)
-        val c = at(offset + 2)
-        return when {
-            a == 0 || a == 10 || a == 127 -> false // this network, private, loopback
-            a == 100 && b in 64..127 -> false // 100.64.0.0/10: shared address space (carrier-grade NAT)
-            a == 169 && b == 254 -> false // link-local, with the cloud metadata address
-            a == 172 && b in 16..31 -> false // private
-            a == 192 && b == 0 && (c == 0 || c == 2) -> false // protocol assignments, documentation
-            a == 192 && b == 88 && c == 99 -> false // 6to4 relay anycast
-            a == 192 && b == 168 -> false // private
-            a == 198 && (b == 18 || b == 19) -> false // benchmarking
-            a == 198 && b == 51 && c == 100 -> false // documentation
-            a == 203 && b == 0 && c == 113 -> false // documentation
-            a >= 224 -> false // multicast, reserved, broadcast
-            else -> true
-        }
+internal fun isPublicUnicastAddress(bytes: ByteArray): Boolean = when (bytes.size) {
+    4 -> isPublicIpv4(bytes, 0)
+    16 -> isPublicIpv6(bytes)
+    else -> false
+}
+
+private fun ByteArray.u8(index: Int): Int = this[index].toInt() and 0xFF
+
+private fun ByteArray.allZero(from: Int, until: Int): Boolean = (from until until).all { this[it].toInt() == 0 }
+
+private fun isPublicIpv4(bytes: ByteArray, offset: Int): Boolean {
+    val a = bytes.u8(offset)
+    val b = bytes.u8(offset + 1)
+    val c = bytes.u8(offset + 2)
+    return when {
+        a == 0 || a == 10 || a == 127 -> false // this network, private, loopback
+        a == 100 && b in 64..127 -> false // 100.64.0.0/10: shared address space (carrier-grade NAT)
+        a == 169 && b == 254 -> false // link-local, with the cloud metadata address
+        a == 172 && b in 16..31 -> false // private
+        a == 192 && b == 0 && (c == 0 || c == 2) -> false // protocol assignments, documentation
+        a == 192 && b == 88 && c == 99 -> false // 6to4 relay anycast
+        a == 192 && b == 168 -> false // private
+        a == 198 && (b == 18 || b == 19) -> false // benchmarking
+        a == 198 && b == 51 && c == 100 -> false // documentation
+        a == 203 && b == 0 && c == 113 -> false // documentation
+        a >= 224 -> false // multicast, reserved, broadcast
+        else -> true
     }
-    if (bytes.size == 4) return ipv4(0)
-    if (bytes.size != 16) return false
-    fun zero(from: Int, until: Int) = (from until until).all { bytes[it].toInt() == 0 }
+}
+
+private fun isPublicIpv6(bytes: ByteArray): Boolean {
     // IPv4-mapped ::ffff:a.b.c.d and NAT64 64:ff9b::a.b.c.d reach the IPv4 address they carry.
-    if (zero(0, 10) && at(10) == 0xFF && at(11) == 0xFF) return ipv4(12)
-    if (at(0) == 0x00 && at(1) == 0x64 && at(2) == 0xFF && at(3) == 0x9B && zero(4, 12)) return ipv4(12)
-    // Global unicast is 2000::/3; everything else is unspecified, loopback, local, multicast or reserved.
-    if ((at(0) and 0xE0) != 0x20) return false
-    if (at(0) == 0x20 && at(1) == 0x01) {
-        if (at(2) <= 0x01) return false // 2001::/23: protocol assignments, with Teredo 2001::/32
-        if (at(2) == 0x0D && at(3) == 0xB8) return false // 2001:db8::/32: documentation
+    if (bytes.allZero(0, 10) && bytes.u8(10) == 0xFF && bytes.u8(11) == 0xFF) return isPublicIpv4(bytes, 12)
+    if (bytes.u8(0) == 0x00 && bytes.u8(1) == 0x64 && bytes.u8(2) == 0xFF && bytes.u8(3) == 0x9B && bytes.allZero(4, 12)) {
+        return isPublicIpv4(bytes, 12)
     }
-    if (at(0) == 0x20 && at(1) == 0x02) return ipv4(2) // 6to4: a tunnel to the IPv4 address it carries
-    if (at(0) == 0x3F && at(1) == 0xFF && (at(2) and 0xF0) == 0) return false // 3fff::/20: documentation
+    // Global unicast is 2000::/3; everything else is unspecified, loopback, local, multicast or reserved.
+    if ((bytes.u8(0) and 0xE0) != 0x20) return false
+    if (bytes.u8(0) == 0x20 && bytes.u8(1) == 0x01) {
+        if (bytes.u8(2) <= 0x01) return false // 2001::/23: protocol assignments, with Teredo 2001::/32
+        if (bytes.u8(2) == 0x0D && bytes.u8(3) == 0xB8) return false // 2001:db8::/32: documentation
+    }
+    if (bytes.u8(0) == 0x20 && bytes.u8(1) == 0x02) return isPublicIpv4(bytes, 2) // 6to4: a tunnel to the IPv4 address it carries
+    if (bytes.u8(0) == 0x3F && bytes.u8(1) == 0xFF && (bytes.u8(2) and 0xF0) == 0) return false // 3fff::/20: documentation
     return true
 }
 
@@ -288,14 +358,14 @@ internal fun isPublicUnicastAddress(bytes: ByteArray): Boolean {
  * asked about the URL a load starts with; to restrict where requests may go at all, use
  * [UrlLoadOptions.addressPolicy].
  */
-fun interface UrlRedirectPolicy {
+public fun interface UrlRedirectPolicy {
     /** True if the redirect from the URL [from] to the resolved target URL [to] may be followed. */
-    fun allows(from: java.net.URI, to: java.net.URI): Boolean
+    public fun allows(from: java.net.URI, to: java.net.URI): Boolean
 
-    companion object {
+    public companion object {
         /** Follows every redirect (the default). */
         @JvmField
-        val ALLOW_ALL: UrlRedirectPolicy = Named("ALLOW_ALL") { _, _ -> true }
+        public val ALLOW_ALL: UrlRedirectPolicy = Named("ALLOW_ALL") { _, _ -> true }
 
         /**
          * Follows a redirect only to the same host (ignoring case) and the same effective port. A URL that
@@ -303,7 +373,7 @@ fun interface UrlRedirectPolicy {
          * same host, so such a redirect is refused.
          */
         @JvmField
-        val SAME_HOST: UrlRedirectPolicy = Named("SAME_HOST") { from, to ->
+        public val SAME_HOST: UrlRedirectPolicy = Named("SAME_HOST") { from, to ->
             val host: String? = from.host
             host != null && host.equals(to.host, ignoreCase = true) && effectivePort(from) == effectivePort(to)
         }
@@ -316,7 +386,7 @@ fun interface UrlRedirectPolicy {
          * this policy is useful with an address policy that admits a trusted start URL but no non-public redirect.
          */
         @JvmField
-        val PUBLIC_ADDRESSES: UrlRedirectPolicy =
+        public val PUBLIC_ADDRESSES: UrlRedirectPolicy =
             Named("PUBLIC_ADDRESSES") { _, to -> UrlAddressPolicy.PUBLIC_ADDRESSES.allows(to) }
 
         private fun effectivePort(uri: java.net.URI): Int = when {
@@ -337,7 +407,7 @@ fun interface UrlRedirectPolicy {
  *
  * @property url The refused URL
  */
-class RdfAddressRefusedException(val url: String, message: String) : java.io.IOException(message)
+public class RdfAddressRefusedException(public val url: String, message: String) : java.io.IOException(message)
 
 /**
  * Thrown when loading RDF over HTTP(S) returns a status outside 200-299; the body is not parsed.
@@ -345,12 +415,12 @@ class RdfAddressRefusedException(val url: String, message: String) : java.io.IOE
  * @property url The requested URL
  * @property statusCode The HTTP status code (for example 404, or 302 for an unfollowed redirect)
  */
-class RdfHttpStatusException(val url: String, val statusCode: Int, message: String) : java.io.IOException(message)
+public class RdfHttpStatusException(public val url: String, public val statusCode: Int, message: String) : java.io.IOException(message)
 
 /** Thrown when loading RDF from a URL exceeds [UrlLoadOptions.totalTimeoutMillis]. */
-class RdfLoadTimeoutException(val timeoutMillis: Long) :
+public class RdfLoadTimeoutException(public val timeoutMillis: Long) :
     java.io.InterruptedIOException("Loading RDF from a URL exceeded the overall timeout of $timeoutMillis ms")
 
 /** Thrown when RDF input read from a URL exceeds [UrlLoadOptions.maxBytes]. */
-class RdfInputTooLargeException(val limitBytes: Long) :
+public class RdfInputTooLargeException(public val limitBytes: Long) :
     java.io.IOException("RDF input exceeds the configured limit of $limitBytes bytes")

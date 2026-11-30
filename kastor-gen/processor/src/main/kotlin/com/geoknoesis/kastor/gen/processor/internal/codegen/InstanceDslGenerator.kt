@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.processor.api.exceptions.MissingShapeException
@@ -21,7 +22,6 @@ import com.geoknoesis.kastor.gen.processor.internal.utils.KotlinPoetUtils
 import com.geoknoesis.kastor.gen.processor.internal.utils.NamingUtils
 import com.geoknoesis.kastor.gen.processor.internal.utils.TypeMapper
 import com.geoknoesis.kastor.gen.processor.internal.utils.ValueKind
-import com.geoknoesis.kastor.gen.processor.api.extensions.collectRequiredImports
 import com.geoknoesis.kastor.gen.processor.internal.utils.VocabularyMapper
 import com.geoknoesis.kastor.gen.processor.internal.utils.kdocText
 import com.google.devtools.ksp.processing.KSPLogger
@@ -58,13 +58,11 @@ public class InstanceDslGenerator(
         GenerationNames.checkCollisions(request.ontologyModel)
 
         val classBuilders = buildClassBuilders(request.ontologyModel, request.options, request.enumPackage ?: request.packageName)
-        val requiredImports = classBuilders.collectRequiredImports()
 
         return generateDslFile(
             request.dslName,
             classBuilders,
             request.packageName,
-            requiredImports,
             request.options
         )
     }
@@ -91,7 +89,7 @@ public class InstanceDslGenerator(
                     // One setter per path; aliases (a path inherited under two names) write the same triples.
                     properties = buildPropertyBuilders(
                         members[shape.targetClass].orEmpty().filter { it.primaryForPath }, model.context, options, enumsByName, knownTypes,
-                        enumPackage,
+                        enumPackage, shape.deactivated,
                     ),
                     shapeIri = shape.shapeIri
                 )
@@ -108,9 +106,11 @@ public class InstanceDslGenerator(
         enumsByName: Map<String, com.geoknoesis.kastor.gen.processor.api.model.EnumModel>,
         knownTypes: Set<String>,
         enumPackage: String,
+        shapeDeactivated: Boolean,
     ): List<PropertyBuilderModel> {
         return members.map { member ->
             val property = member.typing
+            val deactivated = shapeDeactivated || member.constraints.deactivated
             val kotlinType = TypeMapper.toKotlinType(property, context)
             val enumModel = property.enumName?.let { enumName ->
                 val found = enumsByName[enumName]
@@ -125,9 +125,9 @@ public class InstanceDslGenerator(
                 propertyName = determinePropertyName(property, options),
                 propertyIri = property.path,
                 kotlinType = kotlinType,
-                isRequired = Cardinality.isRequired(member.constraints),
+                isRequired = !deactivated && Cardinality.isRequired(member.constraints),
                 isList = Cardinality.isList(property),
-                constraints = PropertyConstraints.from(member.constraints),
+                constraints = if (deactivated) PropertyConstraints() else PropertyConstraints.from(member.constraints),
                 // Qualified, so setters compile when the DSL and the enums are generated into different packages.
                 enumName = enumModel?.name?.let { "$enumPackage.$it" },
                 enumMemberKind = enumModel?.memberKind,
@@ -154,27 +154,13 @@ public class InstanceDslGenerator(
         dslName: String,
         classBuilders: List<ClassBuilderModel>,
         packageName: String,
-        requiredImports: Set<String>,
         options: DslGenerationOptions
     ): FileSpec {
         val dslClassName = "${NamingUtils.toTypeIdentifier(dslName)}Dsl"
         val dslFunctionName = NamingUtils.toMemberIdentifier(dslName)
 
         val fileBuilder = FileSpec.builder(packageName, dslClassName)
-            .addFileComment("GENERATED FILE - DO NOT EDIT")
-            .addFileComment("Generated DSL for instance creation")
-
-        // Add imports
-        fileBuilder.addImport(CodegenConstants.RDF_PACKAGE, "RdfResource", "MutableRdfGraph", "Iri", "Literal", "RdfTriple")
-        fileBuilder.addImport(CodegenConstants.RDF_PROVIDER_PACKAGE, "MemoryGraph")
-        fileBuilder.addImport(CodegenConstants.VOCAB_PACKAGE, "RDF", "XSD")
-        fileBuilder.addImport(CodegenConstants.RUNTIME_PACKAGE, "ValidationException")
-
-        // Add vocabulary imports
-        requiredImports.forEach { importPackage ->
-            val vocabName = importPackage.substringAfterLast(".")
-            fileBuilder.addImport(importPackage, vocabName)
-        }
+            .addFileComment("GENERATED FILE - DO NOT EDIT\nGenerated DSL for instance creation")
 
         // Generate top-level DSL function
         val dslFunction = FunSpec.builder(dslFunctionName)
@@ -229,19 +215,21 @@ public class InstanceDslGenerator(
             .addModifiers(PUBLIC)
 
         // Add properties
+        val memoryGraphType = ClassName(CodegenConstants.RDF_PROVIDER_PACKAGE, "MemoryGraph")
         classBuilder.addProperty(
-            PropertySpec.builder("graph", ClassName(CodegenConstants.RDF_PROVIDER_PACKAGE, "MemoryGraph"))
+            PropertySpec.builder("graph", memoryGraphType)
                 .addModifiers(PRIVATE)
-                .initializer("MemoryGraph()")
+                .initializer("%T()", memoryGraphType)
                 .build()
         )
 
         val rdfResourceType = ClassName(CodegenConstants.RDF_PACKAGE, "RdfResource")
-        val listType = KotlinPoetUtils.mutableListOf(rdfResourceType)
+        val linkedHashSetClass = ClassName("kotlin.collections", "LinkedHashSet")
+        val setType = KotlinPoetUtils.parameterizedType(linkedHashSetClass, rdfResourceType)
         classBuilder.addProperty(
-            PropertySpec.builder("instances", listType)
+            PropertySpec.builder("instances", setType)
                 .addModifiers(PRIVATE)
-                .initializer("mutableListOf<%T>()", rdfResourceType)
+                .initializer("%T<%T>()", linkedHashSetClass, rdfResourceType)
                 .build()
         )
 

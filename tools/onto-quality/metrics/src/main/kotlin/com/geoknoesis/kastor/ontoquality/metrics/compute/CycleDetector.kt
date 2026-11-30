@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 /** Iterative Kosaraju SCC traversal; deep taxonomies do not consume the JVM call stack. */

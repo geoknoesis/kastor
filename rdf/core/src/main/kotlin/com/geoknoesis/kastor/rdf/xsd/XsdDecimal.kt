@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.xsd
 
 import com.geoknoesis.kastor.rdf.InternalKastorApi
@@ -16,27 +17,27 @@ import java.math.BigInteger
  * below [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] ([toBigDecimalOrNull], [toBigIntegerOrNull]).
  */
 @InternalKastorApi
-class XsdDecimal private constructor(
+public class XsdDecimal private constructor(
     /** -1, 0 or 1. */
-    val signum: Int,
+    public val signum: Int,
     /** The significant digits: no leading or trailing zero; empty for zero. */
-    val digits: String,
+    public val digits: String,
     /** The position of the decimal point relative to the first digit of [digits]. */
-    val exponent: Long,
+    public val exponent: Long,
 ) : Comparable<XsdDecimal> {
 
     /** Whether the value is a whole number. */
-    val isInteger: Boolean get() = signum == 0 || digits.length <= exponent
+    public val isInteger: Boolean get() = signum == 0 || digits.length <= exponent
 
     /** The length of [toPlainString]'s result, without building it. */
-    val plainLength: Long get() = when {
+    public val plainLength: Long get() = when {
         signum == 0 -> 1
         exponent <= 0 -> (if (signum < 0) 1 else 0) + 2 - exponent + digits.length
         digits.length <= exponent -> (if (signum < 0) 1 else 0) + exponent
         else -> (if (signum < 0) 1L else 0L) + digits.length + 1
     }
 
-    override fun compareTo(other: XsdDecimal): Int {
+    public override fun compareTo(other: XsdDecimal): Int {
         if (signum != other.signum) return signum.compareTo(other.signum)
         if (signum == 0) return 0
         return signum * compareMagnitude(other)
@@ -52,13 +53,13 @@ class XsdDecimal private constructor(
         return digits.length.compareTo(other.digits.length)
     }
 
-    override fun equals(other: Any?): Boolean =
+    public override fun equals(other: Any?): Boolean =
         other is XsdDecimal && signum == other.signum && exponent == other.exponent && digits == other.digits
 
-    override fun hashCode(): Int = (31 * signum + exponent.hashCode()) * 31 + digits.hashCode()
+    public override fun hashCode(): Int = (31 * signum + exponent.hashCode()) * 31 + digits.hashCode()
 
     /** The negated value. */
-    fun negate(): XsdDecimal = if (signum == 0) this else XsdDecimal(-signum, digits, exponent)
+    public fun negate(): XsdDecimal = if (signum == 0) this else XsdDecimal(-signum, digits, exponent)
 
     /**
      * The decimal text of the value without an exponent: the XSD 1.1 canonical form of an `xsd:decimal` (and of an
@@ -66,7 +67,7 @@ class XsdDecimal private constructor(
      * no point for a whole number, no trailing fraction zero; `"0"` for zero.
      * @throws ArithmeticException when the text would be longer than [Int.MAX_VALUE] characters
      */
-    fun toPlainString(): String {
+    public fun toPlainString(): String {
         val length = plainLength
         if (length > Int.MAX_VALUE - 8) throw ArithmeticException("a decimal of $length characters")
         if (signum == 0) return "0"
@@ -81,13 +82,13 @@ class XsdDecimal private constructor(
         return out.toString()
     }
 
-    override fun toString(): String = if (plainLength <= TO_STRING_LIMIT) toPlainString() else "${if (signum < 0) "-" else ""}0.${digits.take(20)}...E$exponent"
+    public override fun toString(): String = if (plainLength <= TO_STRING_LIMIT) toPlainString() else "${if (signum < 0) "-" else ""}0.${digits.take(20)}...E$exponent"
 
     /**
      * The value as a [BigDecimal] (scale: the number of fraction digits), or `null` when its plain text is longer than
      * [maxLength] characters: building it costs time quadratic in that length.
      */
-    fun toBigDecimalOrNull(maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): BigDecimal? {
+    public fun toBigDecimalOrNull(maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): BigDecimal? {
         if (plainLength > maxLength) return null
         if (signum == 0) return BigDecimal.ZERO
         val unscaled = BigInteger(digits).let { if (signum < 0) it.negate() else it }
@@ -95,11 +96,11 @@ class XsdDecimal private constructor(
     }
 
     /** The value as a [BigInteger], or `null` when it is not whole or longer than [maxLength] characters. */
-    fun toBigIntegerOrNull(maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): BigInteger? =
+    public fun toBigIntegerOrNull(maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): BigInteger? =
         if (isInteger) toBigDecimalOrNull(maxLength)?.toBigIntegerExact() else null
 
     /** The value as a [Long], or `null` when it is not whole or out of the `Long` range. Constant time beyond 19 digits. */
-    fun toLongOrNull(): Long? {
+    public fun toLongOrNull(): Long? {
         if (signum == 0) return 0
         if (!isInteger || exponent > 19) return null
         var value = 0L // Accumulated negatively, so that Long.MIN_VALUE fits.
@@ -112,13 +113,13 @@ class XsdDecimal private constructor(
     }
 
     /** The value as an [Int], or `null` when it is not whole or out of the `Int` range. */
-    fun toIntOrNull(): Int? = toLongOrNull()?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
+    public fun toIntOrNull(): Int? = toLongOrNull()?.takeIf { it in Int.MIN_VALUE..Int.MAX_VALUE }?.toInt()
 
     /** The `double` nearest to the value (round half to even), as the XPath cast `xs:double(xs:decimal)`. */
-    fun toDouble(): Double = nearest(DOUBLE_EXPONENT_LIMIT) { it.toDouble() }
+    public fun toDouble(): Double = nearest(DOUBLE_EXPONENT_LIMIT) { it.toDouble() }
 
     /** The `float` nearest to the value (rounded once, not through a `double`), as `xs:float(xs:decimal)`. */
-    fun toFloat(): Float = nearest(DOUBLE_EXPONENT_LIMIT) { it.toFloat() }
+    public fun toFloat(): Float = nearest(DOUBLE_EXPONENT_LIMIT) { it.toFloat() }
 
     /**
      * Converts through the text `0.<digits>E<exponent>`, which the JDK parses correctly rounded. Only the first
@@ -140,10 +141,10 @@ class XsdDecimal private constructor(
     }
 
     @InternalKastorApi
-    companion object {
+    public companion object {
         /** Zero. */
         @JvmField
-        val ZERO: XsdDecimal = XsdDecimal(0, "", 0)
+        public val ZERO: XsdDecimal = XsdDecimal(0, "", 0)
 
         private const val STICKY_DIGITS = 800
         private const val TO_STRING_LIMIT = 64
@@ -192,7 +193,7 @@ class XsdDecimal private constructor(
 
         /** The value of [value]. */
         @JvmStatic
-        fun of(value: Long): XsdDecimal {
+        public fun of(value: Long): XsdDecimal {
             val text = value.toString()
             val negative = value < 0
             val start = if (negative) 1 else 0
@@ -206,7 +207,7 @@ class XsdDecimal private constructor(
          *   before it is built: `1E+1000000000` would need a billion)
          */
         @JvmStatic
-        fun canonicalLexical(value: BigDecimal, maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): String {
+        public fun canonicalLexical(value: BigDecimal, maxLength: Int = LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH): String {
             val precision = value.precision().toLong()
             val scale = value.scale().toLong()
             // An upper bound of the plain length: sign, integer digits (or "0"), point and fraction digits.
@@ -221,7 +222,7 @@ class XsdDecimal private constructor(
 
         /** The value of [value] (any scale, e.g. `1E+3` or `1000.00`). Linear in its number of digits. */
         @JvmStatic
-        fun of(value: BigDecimal): XsdDecimal {
+        public fun of(value: BigDecimal): XsdDecimal {
             if (value.signum() == 0) return ZERO
             val unscaled = value.unscaledValue().abs().toString()
             val parsed = of(unscaled, value.signum() < 0, 0, unscaled.length, unscaled.length, unscaled.length, 0)

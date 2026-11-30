@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -12,7 +13,7 @@ import com.geoknoesis.kastor.rdf.TypedLiteral
  * Deterministic row keys for parity / diff jobs (see validation architecture §13.1 parity normalization).
  * Omits free-text [ValidationViolation.message] from the sort key.
  */
-fun ValidationViolation.paritySortKey(): String {
+public fun ValidationViolation.paritySortKey(): String {
     val focusKey = termParityKey(focusNode)
     val componentKey =
         constraint.constraintType.toSourceConstraintComponentIri()?.value
@@ -37,7 +38,7 @@ private fun shapeParityKey(shapeUri: String?): String =
         else -> "I" + shapeUri
     }
 
-fun ValidationReport.sortedParityViolationKeys(): List<String> =
+public fun ValidationReport.sortedParityViolationKeys(): List<String> =
     violations.map { it.paritySortKey() }.sorted()
 
 private fun lengthPrefixed(s: String): String = "${s.length}:$s"

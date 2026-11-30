@@ -1,0 +1,130 @@
+{
+  "examples": [
+    {
+      "id": "core_quickstart",
+      "blocks": [
+        {
+          "file": "docs/kastor/getting-started/quick-start.md",
+          "marker": "core-quickstart"
+        }
+      ],
+      "topLevel": true
+    },
+    {
+      "id": "rdf4j_named_graph",
+      "blocks": [
+        {
+          "file": "rdf/providers/rdf4j/README.md",
+          "marker": "rdf4j-named-graph"
+        }
+      ],
+      "topLevel": true
+    },
+    {
+      "id": "graph_only_memory",
+      "blocks": [
+        {
+          "file": "docs/kastor/providers/memory.md",
+          "marker": "graph_only_memory"
+        }
+      ],
+      "topLevel": true
+    },
+    {
+      "id": "explicit_registry",
+      "blocks": [
+        {
+          "file": "docs/kastor/guides/android-kmp.md",
+          "index": 0,
+          "startsWith": "import com.geoknoesis.kastor.rdf.DefaultProviderRegistry"
+        }
+      ]
+    },
+    {
+      "id": "dataset_scope",
+      "blocks": [
+        {
+          "file": "docs/kastor/guides/how-to-use-datasets.md",
+          "index": 0,
+          "startsWith": "import com.geoknoesis.kastor.rdf.*"
+        },
+        {
+          "file": "docs/kastor/guides/how-to-use-datasets.md",
+          "index": 1,
+          "startsWith": "val peopleGraph = iri(\"http://example.org/graphs/people\")"
+        },
+        {
+          "file": "docs/kastor/guides/how-to-use-datasets.md",
+          "index": 2,
+          "startsWith": "val defaultResults = dataset.select(SparqlSelectQuery(\"\"\""
+        },
+        {
+          "file": "docs/kastor/guides/how-to-use-datasets.md",
+          "index": 3,
+          "startsWith": "val namedResults = dataset.select(SparqlSelectQuery(\"\"\""
+        },
+        {
+          "file": "docs/kastor/guides/how-to-use-datasets.md",
+          "index": 4,
+          "startsWith": "val names = dataset.listNamedGraphs()"
+        }
+      ],
+      "suffix": "check(defaultResults.count() == 1)\ncheck(namedResults.count() == 1)\npeopleRepo.close()\norgRepo.close()"
+    },
+    {
+      "id": "transactions",
+      "blocks": [
+        {
+          "file": "docs/kastor/guides/how-to-transactions.md",
+          "index": 0,
+          "startsWith": "import com.geoknoesis.kastor.rdf.Rdf"
+        },
+        {
+          "file": "docs/kastor/guides/how-to-transactions.md",
+          "index": 1,
+          "startsWith": "import com.geoknoesis.kastor.rdf.SparqlSelectQuery"
+        }
+      ],
+      "suffix": "repo.close()"
+    },
+    {
+      "id": "readme_jena_bridge",
+      "blocks": [
+        {
+          "file": "README.md",
+          "index": 0,
+          "startsWith": "import com.geoknoesis.kastor.rdf.*"
+        }
+      ],
+      "suffix": "underlyingModel.close()\njenaModel.close()"
+    },
+    {
+      "id": "vocabulary_lookup",
+      "blocks": [
+        {
+          "file": "docs/kastor/resources/vocabularies-index.md",
+          "index": 0,
+          "startsWith": "import com.geoknoesis.kastor.rdf.vocab.Vocabularies"
+        }
+      ],
+      "imports": [
+        "com.geoknoesis.kastor.rdf.*"
+      ]
+    },
+    {
+      "id": "validated_side_channel_write",
+      "blocks": [
+        {
+          "file": "docs/kastor-gen/tutorials/rdf-integration.md",
+          "marker": "validated_side_channel_write"
+        }
+      ],
+      "imports": [
+        "com.geoknoesis.kastor.gen.runtime.ValidationResult",
+        "com.geoknoesis.kastor.gen.runtime.ShaclViolation",
+        "com.geoknoesis.kastor.gen.runtime.ValidationException"
+      ],
+      "suffix": "Rdf.repository { providerId = \"jena\"; variantId = \"memory\" }.use { repository ->\n    val subject = Iri(\"urn:documentation:person\")\n    var validations = 0\n    val accepting = object : ValidationContext {\n        override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult {\n            check(data.find(subject, SKOS.note).isNotEmpty())\n            validations++\n            return ValidationResult.Ok\n        }\n    }\n    appendValidatedNote(repository, subject, \"Reviewed\", accepting)\n    check(validations == 1)\n    val before = repository.defaultGraph.getTriples().toSet()\n    val rejecting = object : ValidationContext {\n        override fun validate(data: RdfGraph, focus: RdfTerm): ValidationResult =\n            ValidationResult.Violations(listOf(ShaclViolation(\n                subject, Iri(\"urn:documentation:shape\"), Iri(\"urn:documentation:constraint\"),\n                message = \"Rejected by application validator\"\n            )))\n    }\n    check(runCatching { appendValidatedNote(repository, subject, \"Rejected\", rejecting) }\n        .exceptionOrNull() is ValidationException)\n    check(repository.defaultGraph.getTriples().toSet() == before)\n}"
+    }
+  ]
+}

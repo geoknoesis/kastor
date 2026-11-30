@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
@@ -66,7 +67,7 @@ internal class JenaSandboxPaths(private val budget: JenaSandboxBudget) : OpExecu
         private inline fun <T> metered(block: () -> T): T = JenaSandboxBounds.failing {
             try {
                 block()
-            } catch (e: StackOverflowError) {
+            } catch (_: StackOverflowError) {
                 throw SandboxLimitException("A property path ($path) nests or chains too deeply to evaluate")
             }
         }

@@ -1,31 +1,40 @@
 public final class com/geoknoesis/kastor/rdf/jena/JenaBridge {
 	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;
-	public final fun copyToJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
-	public final fun createEmptyGraph ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun createEmptyModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun createInferenceModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun createOwlInferenceModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromFile (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public static synthetic fun fromFile$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromJenaGraph (Lorg/apache/jena/graph/Graph;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromJenaGraph (Lorg/apache/jena/graph/Graph;Z)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromJenaModel (Lorg/apache/jena/rdf/model/Model;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromJenaModel (Lorg/apache/jena/rdf/model/Model;Z)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromString (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public static synthetic fun fromString$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun fromUrl (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public static synthetic fun fromUrl$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public final fun getJenaGraph (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/graph/Graph;
-	public final fun getJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
-	public final fun isJenaBacked (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Z
-	public final fun parseDatasetFromStream (Ljava/io/InputStream;Ljava/lang/String;)Lorg/apache/jena/query/Dataset;
-	public static synthetic fun parseDatasetFromStream$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Ljava/io/InputStream;Ljava/lang/String;ILjava/lang/Object;)Lorg/apache/jena/query/Dataset;
-	public final fun serializeDataset (Lorg/apache/jena/query/Dataset;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;)Ljava/lang/String;
-	public static synthetic fun serializeDataset$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Lorg/apache/jena/query/Dataset;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;ILjava/lang/Object;)Ljava/lang/String;
-	public final fun toJenaGraph (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/graph/Graph;
-	public final fun toJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
-	public final fun toString (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;)Ljava/lang/String;
-	public static synthetic fun toString$default (Lcom/geoknoesis/kastor/rdf/jena/JenaBridge;Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun copyToJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
+	public static final fun createEmptyGraph ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun createEmptyModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun createInferenceModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun createOwlInferenceModel ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromFile (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromFile (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static synthetic fun fromFile$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromJenaGraph (Lorg/apache/jena/graph/Graph;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromJenaGraph (Lorg/apache/jena/graph/Graph;Z)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromJenaModel (Lorg/apache/jena/rdf/model/Model;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromJenaModel (Lorg/apache/jena/rdf/model/Model;Z)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromString (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromString (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static synthetic fun fromString$default (Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromUrl (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromUrl (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun fromUrl (Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static synthetic fun fromUrl$default (Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public static final fun getJenaGraph (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/graph/Graph;
+	public static final fun getJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
+	public static final fun isJenaBacked (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Z
+	public static final fun parseDatasetFromStream (Ljava/io/InputStream;)Lorg/apache/jena/query/Dataset;
+	public static final fun parseDatasetFromStream (Ljava/io/InputStream;Ljava/lang/String;)Lorg/apache/jena/query/Dataset;
+	public static synthetic fun parseDatasetFromStream$default (Ljava/io/InputStream;Ljava/lang/String;ILjava/lang/Object;)Lorg/apache/jena/query/Dataset;
+	public static final fun serializeDataset (Lorg/apache/jena/query/Dataset;)Ljava/lang/String;
+	public static final fun serializeDataset (Lorg/apache/jena/query/Dataset;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun serializeDataset (Lorg/apache/jena/query/Dataset;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;)Ljava/lang/String;
+	public static synthetic fun serializeDataset$default (Lorg/apache/jena/query/Dataset;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;ILjava/lang/Object;)Ljava/lang/String;
+	public static final fun toJenaGraph (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/graph/Graph;
+	public static final fun toJenaModel (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lorg/apache/jena/rdf/model/Model;
+	public static final fun toString (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Ljava/lang/String;
+	public static final fun toString (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;)Ljava/lang/String;
+	public static final fun toString (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;)Ljava/lang/String;
+	public static synthetic fun toString$default (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SerializationOptions;ILjava/lang/Object;)Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/rdf/jena/JenaBridgeKt {

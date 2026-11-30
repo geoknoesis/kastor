@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.RdfQueryException
@@ -116,5 +117,85 @@ class SparqlRedirectAddressPolicyTest {
         assertEquals(UrlAddressPolicy.PUBLIC_ADDRESSES, policy("PUBLIC_ADDRESSES"))
         assertEquals(UrlAddressPolicy.PUBLIC_ADDRESSES, SparqlEndpointConfig("https://h/sparql").redirectAddressPolicy)
         assertThrows(IllegalArgumentException::class.java) { policy("none") }
+    }
+
+    @Test
+    fun `cross-origin redirect allowed by PUBLIC_ADDRESSES routes through pinnedTransport with validated InetAddress`() {
+        val sentRegular = CopyOnWriteArrayList<URI>()
+        val sentPinned = CopyOnWriteArrayList<Pair<URI, java.net.InetAddress>>()
+        val regularTransport = HttpTransport { request ->
+            sentRegular += request.uri()
+            CompletableFuture.completedFuture(
+                FakeResponse(request, 307, ByteArray(0).inputStream(), mapOf("Location" to "http://93.184.216.34/sparql")),
+            )
+        }
+        val pinnedTransport = PinnedHttpTransport { request, _, pinned ->
+            sentPinned += request.uri() to pinned
+            CompletableFuture.completedFuture(
+                FakeResponse(request, 200, rowsJson(1).byteInputStream(), mapOf("Content-Type" to "application/sparql-results+json")),
+            )
+        }
+        val config = SparqlEndpointConfig(
+            "http://public.example/sparql",
+            followCrossOriginRedirects = true,
+            redirectAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
+        )
+        val watchdog = ReadWatchdog()
+        watchdog.retain()
+        try {
+            val http = EndpointHttp(config, regularTransport, watchdog, pinnedTransport = pinnedTransport)
+            val body = http.exchange(
+                sparql = selectAll.sparql,
+                update = false,
+                byteLimit = 1024 * 1024,
+                timeouts = EndpointHttp.Timeouts.buffered(Duration.ofSeconds(5)),
+            ) { input, _ -> input.readBytes().decodeToString() }
+            assertTrue(body.contains("bindings"), body)
+        } finally {
+            watchdog.release()
+        }
+        assertEquals(listOf(URI("http://public.example/sparql")), sentRegular.toList())
+        assertEquals(
+            listOf(URI("http://93.184.216.34/sparql") to java.net.InetAddress.getByName("93.184.216.34")),
+            sentPinned.toList(),
+        )
+    }
+
+    @Test
+    fun `PinnedUrlConnectionTransport connects to pinned loopback IP without resolving hostname`() {
+        val loopback = java.net.InetAddress.getByName("127.0.0.1")
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress(loopback, 0), 0)
+        val receivedMethod = java.util.concurrent.atomic.AtomicReference<String>()
+        val receivedBody = java.util.concurrent.atomic.AtomicReference<String>()
+        try {
+            val responseJson = rowsJson(1)
+            server.createContext("/sparql") { exchange ->
+                receivedMethod.set(exchange.requestMethod)
+                receivedBody.set(exchange.requestBody.use { it.readBytes().decodeToString() })
+                val bytes = responseJson.toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/sparql-results+json")
+                exchange.sendResponseHeaders(200, bytes.size.toLong())
+                exchange.responseBody.use { it.write(bytes) }
+            }
+            server.start()
+            val port = server.address.port
+
+            val payload = selectAll.sparql.toByteArray(Charsets.UTF_8)
+            val request = HttpRequest.newBuilder(URI("http://rebind.invalid:$port/sparql"))
+                .header("Accept", "application/sparql-results+json")
+                .header("Content-Type", "application/sparql-query")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(payload))
+                .build()
+            val transport = PinnedUrlConnectionTransport(Duration.ofSeconds(5), Duration.ofSeconds(5))
+            val response = transport.send(request, payload, loopback).get(5, java.util.concurrent.TimeUnit.SECONDS)
+            assertEquals(200, response.statusCode())
+            assertEquals("application/sparql-results+json", response.headers().firstValue("Content-Type").orElse(null))
+            val body = response.body().use { it.readBytes().decodeToString() }
+            assertEquals(responseJson, body)
+            assertEquals("POST", receivedMethod.get())
+            assertEquals(selectAll.sparql, receivedBody.get())
+        } finally {
+            server.stop(0)
+        }
     }
 }

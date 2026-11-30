@@ -1,13 +1,22 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
+import com.geoknoesis.kastor.rdf.LiteralValidation
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfConfig
 import com.geoknoesis.kastor.rdf.RdfFormat
+import com.geoknoesis.kastor.rdf.RdfQueryException
 import com.geoknoesis.kastor.rdf.RdfRepository
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
+import com.geoknoesis.kastor.rdf.SparqlAskQuery
+import com.geoknoesis.kastor.rdf.SparqlConstructQuery
+import com.geoknoesis.kastor.rdf.SparqlDescribeQuery
+import com.geoknoesis.kastor.rdf.SparqlSelectQuery
+import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -70,5 +79,46 @@ class Rdf4jQuerySandboxTest {
     fun `an ordinary sandboxed query is evaluated`() {
         assertEquals(1, bound("SELECT ?o WHERE { <urn:a> <urn:p> ?o }").size)
         assertEquals(1, plain("SELECT ?o WHERE { <urn:a> <urn:p> ?o }").size)
+    }
+
+    @Test
+    fun `GROUP_CONCAT with a huge separator is bounded by sandbox limits`() {
+        val separator = "x".repeat(100_000)
+        val values = (1..200).joinToString(" ") { "\"$it\"" }
+        val sparql = "SELECT (GROUP_CONCAT(?x; SEPARATOR=\"$separator\") AS ?out) WHERE { VALUES ?x { $values } }"
+        for (run in listOf({ bound(sparql) }, { plain(sparql) })) {
+            val error = assertThrows(RdfQueryException::class.java) { run() }
+            assertTrue(
+                generateSequence<Throwable>(error) { it.cause }.any { it is SandboxLimitException },
+                "expected SandboxLimitException in cause chain, got: $error",
+            )
+        }
+    }
+
+    @Test
+    fun `huge numeric literals fail closed in sandboxed queries and fail parse in regular queries`() {
+        val huge = "9".repeat(LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH + 1)
+        val sandboxedSparql = "SELECT ?o WHERE { <urn:a> <urn:p> ?o FILTER($huge + 1 > 0) }"
+        for (run in listOf({ bound(sandboxedSparql) }, { plain(sandboxedSparql) })) {
+            val error = assertThrows(RdfQueryException::class.java) { run() }
+            assertTrue(
+                generateSequence<Throwable>(error) { it.cause }.any { it is SandboxLimitException },
+                "expected SandboxLimitException in cause chain, got: $error",
+            )
+        }
+        // Regular SELECT/ASK/CONSTRUCT/DESCRIBE reject huge numeric literals too.
+        for (run in listOf(
+            { repository.select(SparqlSelectQuery("SELECT * WHERE { ?s ?p $huge }")) },
+            { repository.ask(SparqlAskQuery("ASK { ?s ?p $huge }")) },
+            { repository.construct(SparqlConstructQuery("CONSTRUCT { ?s ?p $huge } WHERE { ?s ?p ?o }")) },
+            { repository.describe(SparqlDescribeQuery("DESCRIBE ?s WHERE { ?s ?p $huge }")) },
+        )) {
+            val error = assertThrows(RdfQueryException::class.java) { run() }
+            assertTrue(error.message.orEmpty().contains("${LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH}"), error.message)
+        }
+        // Plain long digit string literal is still allowed.
+        val bigString = "9".repeat(40_000)
+        val rows = plain("SELECT (STRLEN(\"$bigString\") AS ?n) WHERE {}")
+        assertEquals("40000", rows.single().getString("n"))
     }
 }

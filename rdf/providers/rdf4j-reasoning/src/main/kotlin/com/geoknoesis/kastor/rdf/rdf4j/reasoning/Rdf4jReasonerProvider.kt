@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j.reasoning
 
 import com.geoknoesis.kastor.rdf.*
@@ -23,26 +24,26 @@ import org.eclipse.rdf4j.sail.memory.MemoryStore
  * RDF4J ships no OWL reasoner, so only [ReasonerType.RDFS] is supported; every other type is rejected
  * (use the HermiT provider for OWL 2 DL, or the Jena provider for rule-based OWL).
  */
-class Rdf4jReasonerProvider : RdfReasonerProvider {
+public class Rdf4jReasonerProvider : RdfReasonerProvider {
 
-    override fun getType(): String = "rdf4j"
+    public override fun getType(): String = "rdf4j"
 
-    override val name: String = "Eclipse RDF4J Reasoner"
+    public override val name: String = "Eclipse RDF4J Reasoner"
 
-    override val version: String =
+    public override val version: String =
         SailRepository::class.java.`package`?.implementationVersion ?: "5.x"
 
     /** Preferred over the memory fallback, below Jena (whose RDFS reasoner also validates datatypes). */
-    override fun priority(): Int = 40
+    public override fun priority(): Int = 40
 
-    override fun createReasoner(config: ReasonerConfig): RdfReasoner {
+    public override fun createReasoner(config: ReasonerConfig): RdfReasoner {
         require(isSupported(config.reasonerType)) {
             "RDF4J reasoner only supports ReasonerType.RDFS, got ${config.reasonerType}"
         }
         return Rdf4jReasoner(config)
     }
 
-    override fun getCapabilities(): ReasonerCapabilities {
+    public override fun getCapabilities(): ReasonerCapabilities {
         return ReasonerCapabilities(
             supportedTypes = setOf(ReasonerType.RDFS),
             supportsIncrementalReasoning = false,
@@ -54,9 +55,9 @@ class Rdf4jReasonerProvider : RdfReasonerProvider {
         )
     }
 
-    override fun getSupportedTypes(): List<ReasonerType> = listOf(ReasonerType.RDFS)
+    public override fun getSupportedTypes(): List<ReasonerType> = listOf(ReasonerType.RDFS)
 
-    override fun isSupported(type: ReasonerType): Boolean = type == ReasonerType.RDFS
+    public override fun isSupported(type: ReasonerType): Boolean = type == ReasonerType.RDFS
 }
 
 /**
@@ -108,7 +109,7 @@ class Rdf4jReasonerProvider : RdfReasonerProvider {
  * `owl:FunctionalProperty rdfs:subClassOf rdf:Property` derived from asserted `rdfs:subClassOf` statements, or
  * `owl:ObjectProperty a rdfs:Class`, follow from the data and are inferences.
  */
-class Rdf4jReasoner internal constructor(
+public class Rdf4jReasoner internal constructor(
     private val config: ReasonerConfig,
     /** Monotonic clock in nanoseconds; replaceable in tests. */
     private val clock: () -> Long,
@@ -120,7 +121,7 @@ class Rdf4jReasoner internal constructor(
     private val threads: java.util.concurrent.ThreadFactory = java.util.concurrent.ThreadFactory { task -> Thread(task, INFERENCE_THREAD) },
 ) : RdfReasoner {
 
-    constructor(config: ReasonerConfig) : this(config, System::nanoTime)
+    public constructor(config: ReasonerConfig) : this(config, System::nanoTime)
 
     internal constructor(config: ReasonerConfig, clock: () -> Long) : this(config, clock, { it.commit() }, INFERENCES)
 
@@ -150,14 +151,14 @@ class Rdf4jReasoner internal constructor(
     /** Thrown when an inference is abandoned at the deadline; the worker then owns (and shuts down) the repository. */
     private class InferenceAbandoned : IllegalStateException(TIMEOUT_MESSAGE)
 
-    override fun reason(graph: RdfGraph): ReasoningResult {
+    public override fun reason(graph: RdfGraph): ReasoningResult {
         val startTime = System.currentTimeMillis()
         val budget = Budget(config.timeout, clock)
-        val rdf4jModel = convertToRdf4jModel(graph)
+        val rdf4jModel = convertToRdf4jModel(graph, budget)
         val infModel = runRdfsInference(rdf4jModel, budget, thresholdAgainst = rdf4jModel)
         val inferredTriples = inferredTriples(rdf4jModel, infModel, budget)
-        val consistencyResult = checkConsistency(rdf4jModel)
-        val classificationResult = if (config.includeAxioms) performClassification(infModel) else null
+        val consistencyResult = checkConsistency(rdf4jModel, budget)
+        val classificationResult = if (config.includeAxioms) performClassification(infModel, budget) else null
         val reasoningTime = java.time.Duration.ofMillis(System.currentTimeMillis() - startTime)
 
         val statistics = ReasoningStatistics(
@@ -180,22 +181,27 @@ class Rdf4jReasoner internal constructor(
         )
     }
 
-    override fun isConsistent(graph: RdfGraph): Boolean = checkConsistency(convertToRdf4jModel(graph)).isConsistent
-
-    override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> {
+    public override fun isConsistent(graph: RdfGraph): Boolean {
         val budget = Budget(config.timeout, clock)
-        val model = convertToRdf4jModel(graph)
+        return checkConsistency(convertToRdf4jModel(graph, budget), budget).isConsistent
+    }
+
+    public override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> {
+        val budget = Budget(config.timeout, clock)
+        val model = convertToRdf4jModel(graph, budget)
         return inferredTriples(model, runRdfsInference(model, budget, thresholdAgainst = model), budget)
     }
 
-    override fun classify(graph: RdfGraph): ClassificationResult {
-        val model = convertToRdf4jModel(graph)
-        return performClassification(runRdfsInference(model, Budget(config.timeout, clock), thresholdAgainst = model))
+    public override fun classify(graph: RdfGraph): ClassificationResult {
+        val budget = Budget(config.timeout, clock)
+        val model = convertToRdf4jModel(graph, budget)
+        return performClassification(runRdfsInference(model, budget, thresholdAgainst = model), budget)
     }
 
-    override fun validateOntology(graph: RdfGraph): ValidationReport {
+    public override fun validateOntology(graph: RdfGraph): ValidationReport {
         val startTime = System.currentTimeMillis()
-        val consistencyResult = checkConsistency(convertToRdf4jModel(graph))
+        val budget = Budget(config.timeout, clock)
+        val consistencyResult = checkConsistency(convertToRdf4jModel(graph, budget), budget)
         val violations = consistencyResult.inconsistencies.map { inconsistency ->
             ValidationViolation(
                 constraint = inconsistency.type.name,
@@ -368,8 +374,9 @@ class Rdf4jReasoner internal constructor(
         throw IllegalStateException(TIMEOUT_MESSAGE, cause)
     }
 
-    private fun checkConsistency(model: Model): ConsistencyResult {
+    private fun checkConsistency(model: Model, budget: Budget): ConsistencyResult {
         val inconsistencies = model.mapNotNull { statement ->
+            budget.check()
             val literal = statement.`object` as? org.eclipse.rdf4j.model.Literal ?: return@mapNotNull null
             if (literal.language.isPresent) return@mapNotNull null
             val datatype = literal.datatype
@@ -385,10 +392,11 @@ class Rdf4jReasoner internal constructor(
         return ConsistencyResult(isConsistent = inconsistencies.isEmpty(), inconsistencies = inconsistencies, warnings = emptyList())
     }
 
-    private fun performClassification(model: Model): ClassificationResult {
+    private fun performClassification(model: Model, budget: Budget): ClassificationResult {
         fun hierarchy(predicate: IRI): Map<Iri, List<Iri>> {
             val result = linkedMapOf<Iri, MutableList<Iri>>()
             model.filter(null, predicate, null).forEach { statement ->
+                budget.check()
                 val subject = statement.subject as? IRI ?: return@forEach
                 val obj = statement.`object` as? IRI ?: return@forEach
                 result.getOrPut(Iri(subject.stringValue())) { mutableListOf() }.add(Iri(obj.stringValue()))
@@ -402,8 +410,14 @@ class Rdf4jReasoner internal constructor(
         )
     }
 
-    private fun convertToRdf4jModel(graph: RdfGraph): Model =
-        LinkedHashModel().also { model -> graph.getTriples().forEach { model.add(rdf4jStatementOf(it)) } }
+    private fun convertToRdf4jModel(graph: RdfGraph, budget: Budget): Model =
+        LinkedHashModel().also { model ->
+            budget.check()
+            graph.getTriples().forEach {
+                budget.check()
+                model.add(rdf4jStatementOf(it))
+            }
+        }
 
     private companion object {
         const val TIMEOUT_MESSAGE = "RDF4J reasoning timed out or was cancelled"
@@ -448,6 +462,6 @@ class Rdf4jReasoner internal constructor(
  */
 private fun java.time.Duration.budgetNanos(): Long = try {
     toNanos().coerceAtMost(Long.MAX_VALUE / 4)
-} catch (e: ArithmeticException) {
+} catch (_: ArithmeticException) {
     Long.MAX_VALUE / 4
 }

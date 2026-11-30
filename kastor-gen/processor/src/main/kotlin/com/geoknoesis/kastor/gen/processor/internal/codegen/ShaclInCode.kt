@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.processor.api.model.ShaclInValue
@@ -13,8 +14,10 @@ import com.squareup.kotlinpoet.joinToCode
  */
 internal object ShaclInCode {
     private const val RDF_LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#langString"
+    private const val RDF_DIR_LANG_STRING = "http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString"
     private val literalClass = ClassName(CodegenConstants.RDF_PACKAGE, "Literal")
     private val langStringClass = ClassName(CodegenConstants.RDF_PACKAGE, "LangString")
+    private val directionClass = ClassName(CodegenConstants.RDF_PACKAGE, "Direction")
     private val iriClass = ClassName(CodegenConstants.RDF_PACKAGE, "Iri")
 
     /**
@@ -44,16 +47,25 @@ internal object ShaclInCode {
 
     /** Whether [a] and [b] are the same RDF term: language tags are compared ignoring case (BCP 47). */
     fun sameMember(a: ShaclInValue, b: ShaclInValue): Boolean =
-        a.value == b.value && a.isIri == b.isIri && a.datatype == b.datatype && a.language.equals(b.language, ignoreCase = true)
+        a.value == b.value &&
+            a.isIri == b.isIri &&
+            a.datatype == b.datatype &&
+            a.language.equals(b.language, ignoreCase = true) &&
+            a.direction == b.direction
 
     private fun matches(value: String, member: ShaclInValue, propertyDatatype: String?): CodeBlock {
         if (member.isIri) return CodeBlock.of("%L == %T(%S)", value, iriClass, member.value)
         if (member.language != null) {
-            return CodeBlock.of("%L == %T(%S, %S)", value, langStringClass, member.value, member.language)
+            val dir = member.direction
+            return if (dir == null) {
+                CodeBlock.of("%L == %T(%S, %S)", value, langStringClass, member.value, member.language)
+            } else {
+                CodeBlock.of("%L == %T(%S, %S, %T.%N)", value, langStringClass, member.value, member.language, directionClass, dir.name)
+            }
         }
-        val datatype = (member.datatype ?: propertyDatatype)?.takeIf { it != RDF_LANG_STRING }
+        val datatype = (member.datatype ?: propertyDatatype)?.takeIf { it != RDF_LANG_STRING && it != RDF_DIR_LANG_STRING }
         return if (datatype != null) {
-            // A language-tagged literal has the datatype rdf:langString, so it never equals a typed member.
+            // A language-tagged literal has the datatype rdf:langString / rdf:dirLangString, so it never equals a typed member.
             CodeBlock.of("(%L is %T && %L.lexical == %S && %L.datatype.value == %S)", value, literalClass, value, member.value, value, datatype)
         } else {
             CodeBlock.of("(%L is %T && %L.lexical == %S)", value, literalClass, value, member.value)

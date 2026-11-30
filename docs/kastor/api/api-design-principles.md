@@ -80,7 +80,7 @@ Clear, descriptive, and consistent naming conventions
 
 ```kotlin
 // Consistent naming patterns
-repo.add { ... }           // Action
+repo.add { /* triples */ }           // Action
 repo.select(SparqlSelectQuery("..."))          // Action
 repo.getGraph(iri("name")) // Getter
 repo.isClosed()           // Boolean property

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.providers
 
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidationException
@@ -29,28 +30,28 @@ private const val MEMORY_DEPRECATION =
  * [com.geoknoesis.kastor.rdf.shacl.EnginePreference.BRIDGE_FIRST].
  */
 @Deprecated(MEMORY_DEPRECATION, ReplaceWith("NativeShaclValidatorProvider()"))
-class MemoryShaclValidatorProvider : ShaclValidatorProvider {
+public class MemoryShaclValidatorProvider : ShaclValidatorProvider {
 
     private val native = NativeShaclValidatorProvider()
 
-    /** Always after the native provider (`kastor`, priority 10). */
-    override fun priority(): Int = 100
+    /** Always below the native provider (`kastor`, priority 100). */
+    public override fun priority(): Int = -100
 
-    override fun getType(): String = "memory"
+    public override fun getType(): String = "memory"
 
-    override val name: String = "Memory SHACL Validator"
+    public override val name: String = "Memory SHACL Validator"
 
-    override val version: String = "1.0.0"
+    public override val version: String = "1.0.0"
 
     @Suppress("DEPRECATION")
-    override fun createValidator(config: ValidationConfig): ShaclValidator = MemoryShaclValidator(config)
+    public override fun createValidator(config: ValidationConfig): ShaclValidator = MemoryShaclValidator(config)
 
     /** The capabilities of the native engine this provider delegates to. */
-    override fun getCapabilities(): ValidatorCapabilities = native.getCapabilities()
+    public override fun getCapabilities(): ValidatorCapabilities = native.getCapabilities()
 
-    override fun getSupportedProfiles(): List<ValidationProfile> = native.getSupportedProfiles()
+    public override fun getSupportedProfiles(): List<ValidationProfile> = native.getSupportedProfiles()
 
-    override fun isSupported(profile: ValidationProfile): Boolean = native.isSupported(profile)
+    public override fun isSupported(profile: ValidationProfile): Boolean = native.isSupported(profile)
 }
 
 /**
@@ -58,10 +59,10 @@ class MemoryShaclValidatorProvider : ShaclValidatorProvider {
  * [MemoryShaclValidatorProvider] for what changed).
  */
 @Deprecated(MEMORY_DEPRECATION)
-class MemoryShaclValidator private constructor(private val native: NativeShaclValidator) :
+public class MemoryShaclValidator private constructor(private val native: NativeShaclValidator) :
     ShaclValidator by native, ShapeCacheControl by native {
 
-    constructor(config: ValidationConfig) : this(NativeShaclValidator(config))
+    public constructor(config: ValidationConfig) : this(NativeShaclValidator(config))
 }
 
 /**
@@ -69,5 +70,5 @@ class MemoryShaclValidator private constructor(private val native: NativeShaclVa
  * [ShaclValidationException] instead.
  */
 @Deprecated("No longer thrown; catch ShaclValidationException.", ReplaceWith("ShaclValidationException"))
-class ValidationException(message: String, cause: Throwable? = null) :
+public class ValidationException(message: String, cause: Throwable? = null) :
     ShaclValidationException(message, cause)

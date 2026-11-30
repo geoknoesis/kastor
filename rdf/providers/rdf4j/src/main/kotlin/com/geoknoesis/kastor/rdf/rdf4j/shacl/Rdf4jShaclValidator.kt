@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j.shacl
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -35,7 +36,6 @@ import org.eclipse.rdf4j.model.vocabulary.RDF4J
 import org.eclipse.rdf4j.model.vocabulary.SHACL
 import org.eclipse.rdf4j.repository.RepositoryException
 import org.eclipse.rdf4j.repository.sail.SailRepository
-import org.eclipse.rdf4j.sail.memory.MemoryStore
 import org.eclipse.rdf4j.sail.shacl.ShaclSail
 
 /**
@@ -83,6 +83,7 @@ import org.eclipse.rdf4j.sail.shacl.ShaclSail
 internal class Rdf4jShaclValidator(
     private val config: ValidationConfig,
     private val workers: java.util.concurrent.Semaphore = WORKERS,
+    private val clock: () -> Long = System::nanoTime,
     private val sailPhaseStarted: (() -> Unit)? = null,
 ) : ShaclValidator {
 
@@ -121,9 +122,12 @@ internal class Rdf4jShaclValidator(
    * result it produced decides conformance, the validation is run again without a limit.
    */
   private fun runValidation(graph: RdfGraph, shapes: RdfGraph, focus: RdfResource?): ValidationReport {
-    val start = System.nanoTime()
-    val deadline = start + config.timeout.toNanos().coerceAtMost(Long.MAX_VALUE - start)
-    fun elapsed(): Duration = Duration.ofNanos(System.nanoTime() - start)
+    val start = clock()
+    val limitNanos = config.timeout.budgetNanos()
+    val deadline = (start + limitNanos).let { if (it == Long.MAX_VALUE) it - 1 else it }
+    fun elapsedNanos(): Long = (clock() - start).coerceAtLeast(0)
+    fun remainingNanos(): Long = (limitNanos - (clock() - start)).coerceAtLeast(0)
+    fun elapsed(): Duration = Duration.ofNanos(elapsedNanos())
     // Admission uses size() (cheap for most graphs); each graph is then materialised exactly once, and every
     // statement list and statistic below is derived from that single copy.
     val combined = graph.size().toLong() + shapes.size().toLong()
@@ -136,7 +140,7 @@ internal class Rdf4jShaclValidator(
     // The preprocessing below is linear in the shapes graph, and checks the deadline as it goes through a large one
     // (a small one goes on to the worker, which reports an expired deadline as usual).
     val check = {
-      if (System.nanoTime() - deadline >= 0) {
+      if (clock() - start >= limitNanos) {
         throw ShaclValidationException("SHACL validation timed out while reading the shapes graph (ValidationConfig.timeout = ${config.timeout})")
       }
     }
@@ -175,7 +179,7 @@ internal class Rdf4jShaclValidator(
     // afterwards, so a validation for one resource cannot be limited.
     var limit = if (focus == null) cap.toLong() + 1 else UNLIMITED
     while (true) {
-      val outcome = runSail(shapeStmts, dataStmts, limit, deadline)
+      val outcome = runSail(shapeStmts, dataStmts, limit, deadline, ::remainingNanos)
       val model = outcome.report ?: return emptyReport(dataTriples, shapeTriples, elapsed(), warnings)
       val reported = violationsFromReport(model)
       val allViolations = if (focus == null) reported else reported.filter { it.focusNode == focus }
@@ -207,11 +211,17 @@ internal class Rdf4jShaclValidator(
    *
    * @param limit the most validation results `ShaclSail` produces, in total and per constraint; [UNLIMITED] for all.
    */
-  private fun runSail(shapeStmts: List<Statement>, dataStmts: List<Statement>, limit: Long, deadline: Long): SailOutcome {
+  private fun runSail(
+      shapeStmts: List<Statement>,
+      dataStmts: List<Statement>,
+      limit: Long,
+      deadline: Long,
+      remainingNanos: () -> Long,
+  ): SailOutcome {
     // A worker that timed out keeps running until its (uninterruptible) commit returns, so it keeps its permit; this
     // also holds the re-run for an unlimited result set back until the first worker is completely done.
     val acquired = try {
-      workers.tryAcquire((deadline - System.nanoTime()).coerceAtLeast(0), java.util.concurrent.TimeUnit.NANOSECONDS)
+      workers.tryAcquire(remainingNanos(), java.util.concurrent.TimeUnit.NANOSECONDS)
     } catch (e: InterruptedException) {
       Thread.currentThread().interrupt()
       throw ShaclValidationException("SHACL validation timed out or was cancelled", e)
@@ -225,7 +235,7 @@ internal class Rdf4jShaclValidator(
     val task = java.util.concurrent.FutureTask<SailOutcome> {
       sailPhaseStarted?.invoke()
       // The shapes graph is untrusted: the SPARQL ShaclSail runs from it is sandboxed and bounded, and ends by the deadline.
-      val sail = ShaclSail(com.geoknoesis.kastor.rdf.rdf4j.sandboxedMemoryStore(deadline))
+      val sail = ShaclSail(com.geoknoesis.kastor.rdf.rdf4j.sandboxedMemoryStore(deadline, clock))
       sail.validationResultsLimitTotal = limit
       sail.validationResultsLimitPerConstraint = limit
       val repo = SailRepository(sail)
@@ -256,7 +266,7 @@ internal class Rdf4jShaclValidator(
       throw t
     }
     try {
-      return task.get((deadline - System.nanoTime()).coerceAtLeast(0), java.util.concurrent.TimeUnit.NANOSECONDS)
+      return task.get(remainingNanos(), java.util.concurrent.TimeUnit.NANOSECONDS)
     } catch (e: java.util.concurrent.TimeoutException) {
       task.cancel(true)
       throw ShaclValidationException("SHACL validation timed out or was cancelled (ValidationConfig.timeout = ${config.timeout})", e)
@@ -537,4 +547,10 @@ internal class Rdf4jShaclValidator(
     /** `ShaclSail`'s value for "no limit" on validation results. */
     const val UNLIMITED = -1L
   }
+}
+
+private fun Duration.budgetNanos(): Long = try {
+  toNanos().coerceAtMost(Long.MAX_VALUE / 4)
+} catch (_: ArithmeticException) {
+  Long.MAX_VALUE / 4
 }

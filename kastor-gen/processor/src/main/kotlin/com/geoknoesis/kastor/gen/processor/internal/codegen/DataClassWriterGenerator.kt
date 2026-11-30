@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -120,6 +121,7 @@ public class DataClassWriterGenerator(
         properties: List<ShaclProperty> = shape.properties.sortedBy { it.path },
     ): FunSpec {
         val fields = properties
+            .filterNot { it.path == RDF_TYPE_IRI }
             .filterNot { nestedMode == NestedMode.DATA_CLASS && TypeMapper.valueKind(it, context, knownTypes, nestedMode) == ValueKind.OBJECT }
             .distinctBy { it.path }
             .sortedBy { it.path }
@@ -158,7 +160,7 @@ public class DataClassWriterGenerator(
 
     /**
      * `RecordField<T>(predicate, values, singleValued, decode, encode)` for [property]: `decode` mirrors the reader of
-     * `from()` (which terms it accepts and the value it makes of them), `encode` is the term [toTriples] writes.
+     * `from()` (which terms it accepts and the value it makes of them), `encode` is the term `toTriples` writes.
      */
     private fun recordField(
         property: ShaclProperty,
@@ -287,5 +289,9 @@ public class DataClassWriterGenerator(
             "// toTriples: '%L' skipped — NestedMode.DATA_CLASS object refs carry no subject IRI\n",
             name,
         )
+    }
+
+    private companion object {
+        const val RDF_TYPE_IRI = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
     }
 }

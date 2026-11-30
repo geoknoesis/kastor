@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import org.eclipse.rdf4j.model.Statement
@@ -113,9 +114,9 @@ internal class HashedReifierIndex {
     }
 
     /** True when an id without an entry is known not to stand for a triple of the store. */
-    fun covers(inTransaction: Boolean): Boolean {
+    fun covers(inTransaction: Boolean, includeCommitted: Boolean): Boolean {
         val current = generation.get()
-        return coveredAt == current || (inTransaction && coveredInTransaction.get() == current)
+        return (includeCommitted && coveredAt == current) || (inTransaction && coveredInTransaction.get() == current)
     }
 
     /**

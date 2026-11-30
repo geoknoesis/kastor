@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -12,12 +13,12 @@ import java.util.concurrent.locks.ReentrantLock
  * Keys must be [Iri]s: similarity results are materialised as `oqsh:semanticallyCloseTo` triples between
  * stable resources, and blank-node identifiers are not stable across graphs, so blank-node keys are rejected.
  */
-class SimilarityIndex internal constructor(
+public class SimilarityIndex internal constructor(
     embeddings: Map<RdfResource, FloatArray>,
     /** Nanosecond clock of the search deadline; tests advance a fake one instead of sleeping. */
     private val nanoClock: () -> Long,
 ) {
-    constructor(embeddings: Map<RdfResource, FloatArray>) : this(embeddings, System::nanoTime)
+    public constructor(embeddings: Map<RdfResource, FloatArray>) : this(embeddings, System::nanoTime)
 
     private val entries: List<Pair<Iri, FloatArray>>
     init {
@@ -116,11 +117,27 @@ class SimilarityIndex internal constructor(
             SimilaritySearchBudgetExceededException.Limit.RESULT_PAIRS,
         )
 
-    fun pairsAboveThreshold(threshold: Double): Sequence<Pair<Iri, Iri>> =
+    public fun pairsAboveThreshold(threshold: Double): Sequence<Pair<Iri, Iri>> =
         pairsAboveThreshold(threshold, SimilaritySearchLimits())
 
+    /** Java-friendly eager list variant of [pairsAboveThreshold]. */
+    public fun pairsAboveThresholdList(threshold: Double): List<Pair<Iri, Iri>> =
+        pairsAboveThreshold(threshold).toList()
+
+    /** Java-friendly eager list variant of [pairsAboveThreshold] with explicit [limits]. */
+    public fun pairsAboveThresholdList(threshold: Double, limits: SimilaritySearchLimits): List<Pair<Iri, Iri>> =
+        pairsAboveThreshold(threshold, limits).toList()
+
+    /** Java-friendly eager list variant of [pairsAboveThreshold] with explicit [limits] and [mode]. */
+    public fun pairsAboveThresholdList(
+        threshold: Double,
+        limits: SimilaritySearchLimits,
+        mode: SimilaritySearchMode,
+    ): List<Pair<Iri, Iri>> =
+        pairsAboveThreshold(threshold, limits, mode).toList()
+
     /** Exact or approximate ([SimilaritySearchMode.ApproximateLsh]) pair enumeration under the same [limits]. */
-    fun pairsAboveThreshold(
+    public fun pairsAboveThreshold(
         threshold: Double,
         limits: SimilaritySearchLimits,
         mode: SimilaritySearchMode,
@@ -163,8 +180,8 @@ class SimilarityIndex internal constructor(
                 }
             }
             var pairs = 0
-            var steps = 0L
             for (table in 0 until lsh.tables) {
+                budget.check()
                 val buckets = HashMap<Long, MutableList<Int>>()
                 for (i in 0 until n) buckets.getOrPut(signatures[table][i]) { ArrayList(2) }.add(i)
                 for (members in buckets.values) {
@@ -173,9 +190,9 @@ class SimilarityIndex internal constructor(
                         val i = members[x]
                         for (y in x + 1 until members.size) {
                             val j = members[y]
-                            if (++steps and 0xFFF == 0L) budget.check()
-                            if ((0 until table).any { signatures[it][i] == signatures[it][j] }) continue
+                            // Charge candidate inspection before dedup so colliding buckets cannot spin outside the budget.
                             budget.evaluate()
+                            if ((0 until table).any { signatures[it][i] == signatures[it][j] }) continue
                             val a = entries[i]
                             val b = entries[j]
                             var dot = 0.0
@@ -200,23 +217,49 @@ class SimilarityIndex internal constructor(
      * incomplete exact result. The deadline covers tree construction and search only, not time the consumer
      * spends between elements.
      */
-    fun pairsAboveThreshold(threshold: Double, limits: SimilaritySearchLimits): Sequence<Pair<Iri, Iri>> {
+    public fun pairsAboveThreshold(threshold: Double, limits: SimilaritySearchLimits): Sequence<Pair<Iri, Iri>> {
         require(threshold.isFinite() && threshold in -1.0..1.0)
         return sequence {
             val budget = Budget(limits, nanoClock)
-            val searchRoot = tree(budget)
-            var pairs = 0
+            val n = entries.size
+            if (n < 2) return@sequence
             // The norm tolerance is included in the radius to avoid discarding boundary candidates.
             val radius = sqrt(2.002 - 2 * threshold) + 1e-8
+            val dimension = entries[0].second.size
+            if (dimension >= FLAT_SCAN_MIN_DIMENSION || radius >= FLAT_SCAN_MIN_RADIUS) {
+                var pairs = 0
+                for (i in 0 until n - 1) {
+                    val a = entries[i]
+                    val av = a.second
+                    for (j in i + 1 until n) {
+                        budget.evaluate()
+                        val b = entries[j]
+                        val bv = b.second
+                        var dot = 0.0
+                        for (k in av.indices) dot += av[k].toDouble() * bv[k]
+                        if (dot >= threshold) {
+                            if (pairs++ >= limits.maxPairs) {
+                                throw resultLimitExceeded(limits)
+                            }
+                            budget.pause()
+                            yield(if (a.first.value < b.first.value) a.first to b.first else b.first to a.first)
+                            budget.resume()
+                        }
+                    }
+                }
+                return@sequence
+            }
+            val searchRoot = tree(budget)
+            var pairs = 0
             val stack = ArrayDeque<Node>()
             for (i in entries.indices) {
                 searchRoot?.let(stack::addLast)
                 while (stack.isNotEmpty()) {
-                    val n = stack.removeLast()
-                    if (n.maxIndex <= i) continue
-                    val d = distance(i, n.index, budget)
-                    if (n.index > i && d <= radius) {
-                        val a = entries[i]; val b = entries[n.index]
+                    val node = stack.removeLast()
+                    if (node.maxIndex <= i) continue
+                    val d = if (i == node.index) 0.0 else distance(i, node.index, budget)
+                    if (node.index > i && d <= radius) {
+                        val a = entries[i]; val b = entries[node.index]
                         var dot = 0.0
                         for (k in a.second.indices) dot += a.second[k].toDouble() * b.second[k]
                         if (dot >= threshold) {
@@ -228,11 +271,19 @@ class SimilarityIndex internal constructor(
                             budget.resume()
                         }
                     }
-                    if (d - radius <= n.split) n.near?.let(stack::addLast)
-                    if (d + radius >= n.split) n.far?.let(stack::addLast)
+                    if (d - radius <= node.split) node.near?.let(stack::addLast)
+                    if (d + radius >= node.split) node.far?.let(stack::addLast)
                 }
             }
         }
+    }
+
+    private companion object {
+        /** Above this dimension, VP-tree pruning loses to a flat upper-triangle scan (`n*(n-1)/2` dot products). */
+        const val FLAT_SCAN_MIN_DIMENSION = 32
+
+        /** Above this Euclidean radius (`threshold <= 0.5`), VP-tree pruning visits both children for most nodes. */
+        const val FLAT_SCAN_MIN_RADIUS = 1.0
     }
 }
 

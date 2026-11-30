@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.*
@@ -41,14 +42,14 @@ import com.geoknoesis.kastor.rdf.*
  * transport or server failure after earlier batches succeeded cannot be undone; it is reported as
  * an [RdfQueryException] that states how many triples the earlier requests wrote.
  */
-class SparqlGraph(
+public class SparqlGraph(
     private val repository: SparqlMutable,
     private val graphName: Iri? = null
 ) : MutableRdfGraph, SourceTrackedGraph {
 
-    override val sourceRepository: RdfRepository?
+    public override val sourceRepository: RdfRepository?
         get() = repository as? RdfRepository
-    override val sourceGraphName: Iri? = graphName
+    public override val sourceGraphName: Iri? = graphName
 
     private val endpointConfig: SparqlEndpointConfig?
         get() = (repository as? SparqlRepository)?.config
@@ -62,12 +63,12 @@ class SparqlGraph(
         "${SparqlTermFormat.term(t.subject, blankNode)} ${SparqlTermFormat.iriRef(t.predicate.value)} ${SparqlTermFormat.term(t.obj, blankNode)} ."
 
     /** Same as `addTriples(listOf(triple))`. */
-    override fun addTriple(triple: RdfTriple) {
+    public override fun addTriple(triple: RdfTriple): Unit {
         addTriples(listOf(triple))
     }
 
     /** `INSERT DATA` in batches; see the class documentation for blank nodes. */
-    override fun addTriples(triples: Collection<RdfTriple>) {
+    public override fun addTriples(triples: Collection<RdfTriple>): Unit {
         if (triples.isEmpty()) return
         val maxComponent = endpointConfig?.maxBlankNodeComponentTriples ?: SparqlEndpointConfig.DEFAULT_MAX_BLANK_NODE_COMPONENT_TRIPLES
         val units = blankNodeComponents(triples)
@@ -155,7 +156,7 @@ class SparqlGraph(
         repository.update(UpdateQuery("INSERT DATA { ${pattern(body)} }"))
     }
 
-    override fun removeTriple(triple: RdfTriple): Boolean = removeTriples(listOf(triple))
+    public override fun removeTriple(triple: RdfTriple): Boolean = removeTriples(listOf(triple))
 
     /**
      * `DELETE DATA` in batches of [SparqlEndpointConfig.insertBatchSize]. Returns `true` if at least
@@ -163,7 +164,7 @@ class SparqlGraph(
      * (skipped once a match is known) rather than one request per triple. The check and the delete
      * are separate requests, so concurrent writers can race with them: the result is best-effort.
      */
-    override fun removeTriples(triples: Collection<RdfTriple>): Boolean {
+    public override fun removeTriples(triples: Collection<RdfTriple>): Boolean {
         if (triples.isEmpty()) return false
         validate(triples, ::rejectBlankNode)
         var existed = false
@@ -187,15 +188,15 @@ class SparqlGraph(
         return repository.ask(SparqlAskQuery("ASK { VALUES (?s ?p ?o) { $rows } ${pattern("?s ?p ?o")} }"))
     }
 
-    override fun hasTriple(triple: RdfTriple): Boolean {
+    public override fun hasTriple(triple: RdfTriple): Boolean {
         val body = "${SparqlTermFormat.term(triple.subject, ::rejectBlankNode)} ${SparqlTermFormat.iriRef(triple.predicate.value)} " +
             SparqlTermFormat.term(triple.obj, ::rejectBlankNode)
         return repository.ask(SparqlAskQuery("ASK { ${pattern(body)} }"))
     }
 
-    override fun getTriples(): List<RdfTriple> = find()
-    fun getTriples(subject: RdfResource? = null, predicate: Iri? = null, obj: RdfTerm? = null): List<RdfTriple> = find(subject, predicate, obj)
-    override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> {
+    public override fun getTriples(): List<RdfTriple> = find()
+    public fun getTriples(subject: RdfResource? = null, predicate: Iri? = null, obj: RdfTerm? = null): List<RdfTriple> = find(subject, predicate, obj)
+    public override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> {
         val body = "${subject?.let { SparqlTermFormat.term(it, ::rejectBlankNode) } ?: "?s"} " +
             "${predicate?.let { SparqlTermFormat.iriRef(it.value) } ?: "?p"} " +
             "${obj?.let { SparqlTermFormat.term(it, ::rejectBlankNode) } ?: "?o"} ."
@@ -221,7 +222,7 @@ class SparqlGraph(
         }
     }
 
-    override fun clear(): Boolean {
+    public override fun clear(): Boolean {
         val existed = repository.ask(SparqlAskQuery("ASK { ${pattern("?s ?p ?o")} }"))
         repository.update(UpdateQuery(if (graphName == null) "CLEAR DEFAULT" else "CLEAR SILENT GRAPH ${SparqlTermFormat.iriRef(graphName.value)}"))
         return existed
@@ -231,7 +232,7 @@ class SparqlGraph(
      * Number of triples, counted by the endpoint. Throws [RdfQueryException] when the count is not an
      * integer or does not fit in an [Int].
      */
-    override fun size(): Int {
+    public override fun size(): Int {
         val query = "SELECT (COUNT(*) AS ?count) WHERE { ${pattern("?s ?p ?o")} }"
         val result = repository.select(SparqlSelectQuery(query))
         val term = result.firstOrNull()?.get("count") as? Literal ?: throw RdfQueryException(

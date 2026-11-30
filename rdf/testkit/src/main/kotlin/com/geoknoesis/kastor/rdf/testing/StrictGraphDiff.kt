@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.testing
 
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -8,14 +9,14 @@ import com.geoknoesis.kastor.rdf.RdfTriple
  * Useful for debugging when you expect identical blank node identities, or alongside
  * [RdfGraphIsomorphism] to show why two graphs differ at the literal triple level.
  */
-data class StrictGraphDiff(
-    val onlyInLeft: List<RdfTriple>,
-    val onlyInRight: List<RdfTriple>,
+public data class StrictGraphDiff(
+    public val onlyInLeft: List<RdfTriple>,
+    public val onlyInRight: List<RdfTriple>,
 ) {
-    val isEmpty: Boolean get() = onlyInLeft.isEmpty() && onlyInRight.isEmpty()
+    public val isEmpty: Boolean get() = onlyInLeft.isEmpty() && onlyInRight.isEmpty()
 }
 
-fun strictGraphDiff(left: RdfGraph, right: RdfGraph): StrictGraphDiff {
+public fun strictGraphDiff(left: RdfGraph, right: RdfGraph): StrictGraphDiff {
     val ls = left.getTriples().toSet()
     val rs = right.getTriples().toSet()
     val cmp = compareBy<RdfTriple> { it.subject.toString() }

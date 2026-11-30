@@ -12,17 +12,19 @@
 @prefix owl:    <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh:     <http://www.w3.org/ns/shacl#> .
-@prefix oqsh:   <http://example.org/owl-quality-shacl#> .
+@prefix oqsh:   <https://w3id.org/kastor/onto-quality#> .
 
-<http://example.org/owl-quality-shacl-rdf12>
+<https://w3id.org/kastor/onto-quality/rdf12>
     a               owl:Ontology ;
     rdfs:label      "RDF 1.2 Conformance SHACL Library" ;
-    rdfs:comment    "Pitfalls specific to RDF 1.2 adoption: deprecated reification idiom, missing direction on RTL language tags, and triple terms in subject position." ;
+    rdfs:comment    "Pitfalls specific to RDF 1.2 adoption: deprecated reification idiom, missing or non-RTL direction on RTL language tags, and triple terms in subject position." ;
     sh:declare      [ sh:prefix "rdf"  ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
                     [ sh:prefix "rdfs" ; sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
                     [ sh:prefix "owl"  ; sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
                     [ sh:prefix "xsd"  ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
-                    [ sh:prefix "oqsh" ; sh:namespace "http://example.org/owl-quality-shacl#"^^xsd:anyURI ] .
+                    [ sh:prefix "skos" ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
+                    [ sh:prefix "dct"  ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+                    [ sh:prefix "oqsh" ; sh:namespace "https://w3id.org/kastor/onto-quality#"^^xsd:anyURI ] .
 
 oqsh:Rdf12Conformance  a rdfs:Class ; rdfs:label "RDF 1.2 conformance" .
 
@@ -39,7 +41,7 @@ oqsh:NoLegacyReificationShape
     sh:targetNode   owl:Thing ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Resource {?stmt} uses the legacy rdf:Statement reification idiom; consider rdf:reifies with a triple term." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-rdf12> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/rdf12> ;
                       sh:select """
                         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
                         SELECT ?stmt WHERE {
@@ -56,21 +58,23 @@ oqsh:DirectionalLanguageStringShape
     oqsh:evaluatedOn oqsh:AssertedGraph ;
     oqsh:category   oqsh:Rdf12Conformance ;
     oqsh:pitfall    "N29" ;
-    rdfs:label      "RTL-language labels should use rdf:dirLangString with explicit direction" ;
-    rdfs:comment    "RDF 1.2 introduced rdf:dirLangString and the Direction enum (LTR/RTL) to handle bidirectional text correctly. Labels tagged @ar, @he, @fa, @ur etc. without direction may render incorrectly in mixed-direction contexts. This shape flags labels (rdfs:label, skos:prefLabel, skos:altLabel) in known RTL languages that use only @lang and not @lang--rtl. The primary language subtag decides, in any case: @ar, @AR and @ar-EG are all Arabic." ;
+    rdfs:label      "RTL-language literals should use rdf:dirLangString with explicit --rtl direction" ;
+    rdfs:comment    "RDF 1.2 introduced rdf:dirLangString and explicit base direction (--ltr / --rtl) to handle bidirectional text correctly. Textual annotations (labels, comments, definitions, notes, titles, descriptions) tagged @ar, @he, @fa, @ur etc. without --rtl direction — or explicitly tagged --ltr — may render incorrectly in mixed-direction contexts. The primary language subtag decides, in any case: @ar, @AR and @ar-EG are all Arabic." ;
     sh:targetNode   owl:Thing ;
     sh:sparql       [ a sh:SPARQLConstraint ;
-                      sh:message "Label '{?label}' on {?subj} uses an RTL language tag ({?l}) but no direction. Consider migrating to rdf:dirLangString with explicit --rtl direction." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-rdf12> ;
+                      sh:message "Text '{?label}' on {?subj} uses an RTL language tag ({?l}) without --rtl base direction. Consider migrating to rdf:dirLangString with explicit --rtl direction." ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/rdf12> ;
                       sh:select """
                         PREFIX rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
                         PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+                        PREFIX dct: <http://purl.org/dc/terms/>
                         SELECT ?subj ?label ?l WHERE {
-                          ?subj rdfs:label|skos:prefLabel|skos:altLabel ?label .
+                          ?subj rdfs:label|rdfs:comment|skos:prefLabel|skos:altLabel|skos:hiddenLabel|skos:definition|skos:scopeNote|skos:note|dct:title|dct:description ?label .
+                          FILTER ( isLiteral(?label) )
                           BIND ( lang(?label) AS ?l )
                           FILTER ( lcase(REPLACE(?l, '-.*$', '')) IN ( 'ar', 'he', 'iw', 'fa', 'ur', 'ps', 'yi', 'syr', 'dv', 'ckb', 'sd', 'ug' ) )
-                          FILTER ( datatype(?label) != <http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString> )
+                          FILTER ( datatype(?label) != <http://www.w3.org/1999/02/22-rdf-syntax-ns#dirLangString> || lcase(LANGDIR(?label)) != 'rtl' )
                         }
                       """ ] ;
     sh:severity     sh:Info .
@@ -91,7 +95,7 @@ oqsh:NoTripleTermInSubjectShape
     sh:targetNode   owl:Thing ;
     sh:sparql       [ a sh:SPARQLConstraint ;
                       sh:message "Triple term found in subject position — RDF 1.2 forbids this." ;
-                      sh:prefixes <http://example.org/owl-quality-shacl-rdf12> ;
+                      sh:prefixes <https://w3id.org/kastor/onto-quality/rdf12> ;
                       sh:select """
                         SELECT ?viol WHERE {
                           ?s ?p ?o .

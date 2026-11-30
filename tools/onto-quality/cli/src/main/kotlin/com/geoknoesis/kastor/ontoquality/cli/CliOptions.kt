@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.llm.LlmExplanationConfig
@@ -11,6 +12,7 @@ import com.github.ajalt.clikt.parameters.options.check
 import com.github.ajalt.clikt.parameters.options.convert
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
+import com.github.ajalt.clikt.parameters.options.multiple
 import com.github.ajalt.clikt.parameters.options.option
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.double
@@ -36,6 +38,8 @@ internal class EmbeddingOptionGroup : com.github.ajalt.clikt.parameters.groups.O
     val cacheDir by option("--cache-dir", help = "Model cache root (MiniLM only; default: ~/.kastor/onto-quality/models)").path()
     val onnx by option("--onnx", help = "Path to .onnx (${OnnxEmbeddingModel.MODEL_ID_CUSTOM} only)").path(mustExist = true)
     val tokenizer by option("--tokenizer", help = "Path to tokenizer.json (${OnnxEmbeddingModel.MODEL_ID_CUSTOM} only)").path(mustExist = true)
+    val onnxSha256 by option("--onnx-sha256", help = "Expected SHA-256 hex digest of --onnx (${OnnxEmbeddingModel.MODEL_ID_CUSTOM} only; verified before loading)")
+    val tokenizerSha256 by option("--tokenizer-sha256", help = "Expected SHA-256 hex digest of --tokenizer (${OnnxEmbeddingModel.MODEL_ID_CUSTOM} only; verified before loading)")
     val embeddingDim by
         option("--embedding-dim", help = "Hidden size from the ONNX graph (${OnnxEmbeddingModel.MODEL_ID_CUSTOM} only)").int().restrictTo(min = 1)
     val maxTokens by option("--max-tokens", help = "Max sequence length / truncation (default: 512)").int().restrictTo(1..8192).default(512)
@@ -75,7 +79,7 @@ internal class EmbeddingOptionGroup : com.github.ajalt.clikt.parameters.groups.O
 
     fun toOptions(): EmbeddingCliOptions {
         try {
-            OnnxEmbeddingModel.validateCliOptions(model, onnx, tokenizer, embeddingDim, maxTokens)
+            OnnxEmbeddingModel.validateCliOptions(model, onnx, tokenizer, embeddingDim, maxTokens, onnxSha256, tokenizerSha256)
         } catch (e: IllegalArgumentException) {
             throw usageError(e.message ?: "Invalid embedding options")
         }
@@ -95,6 +99,8 @@ internal class EmbeddingOptionGroup : com.github.ajalt.clikt.parameters.groups.O
             labelLanguage = labelLanguage,
             similarityMode =
                 if (similarityMode.equals("approximate", ignoreCase = true)) SimilaritySearchMode.ApproximateLsh() else SimilaritySearchMode.Exact,
+            onnxSha256 = onnxSha256?.trim()?.takeIf { it.isNotEmpty() },
+            tokenizerSha256 = tokenizerSha256?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 }
@@ -113,7 +119,11 @@ internal const val UNTAGGED_LABELS = "none"
 /** Report / LLM options shared by `check` and `pipeline`. */
 internal class ReportOptionGroup : com.github.ajalt.clikt.parameters.groups.OptionGroup() {
     val catalog by option("--catalog", help = CATALOG_HELP).choice(*CATALOG_NAMES.toTypedArray(), ignoreCase = true).default("all")
-    val format by option("--format", help = "text | markdown | json | turtle").choice(*FORMAT_CHOICES, ignoreCase = true).default("text")
+    val shapes by
+        option("--shapes", help = "Path to an additional SHACL shapes file (repeatable; use with --catalog none to run only custom shapes)")
+            .path(mustExist = true, canBeDir = false)
+            .multiple()
+    val format by option("--format", help = "text | markdown | json | turtle | sarif").choice(*REPORT_FORMAT_CHOICES, ignoreCase = true).default("text")
     val severity by
         option("--severity", help = "violation | warning | info — exit $EXIT_FINDINGS when any finding is at or above this level")
             .choice(*SEVERITY_CHOICES, ignoreCase = true)
@@ -156,7 +166,17 @@ internal class ReportOptionGroup : com.github.ajalt.clikt.parameters.groups.Opti
             "--llm-model-preset",
             help = "When --llm-model is omitted: auto | gpt4o-mini | gpt4o | sonnet-4-5 | haiku-4-5 | llama3.2",
         ).choice(*PRESET_CHOICES, ignoreCase = true).default("auto")
-    val ollamaBase by option("--ollama-base", help = "Ollama base URL (default: http://localhost:11434)")
+    val ollamaBase by option("--ollama-base", help = "Ollama base URL (default: http://localhost:11434; https required for non-loopback hosts)")
+    val llmBaseUrl by option("--llm-base-url", help = "Custom LLM endpoint base URL for any provider (https, or http for loopback)")
+    val llmAllowInsecureBaseUrl by
+        option(
+            "--llm-allow-insecure-base-url",
+            help = "Allow plaintext http:// for non-loopback --llm-base-url or --ollama-base endpoints",
+        ).flag(default = false)
+    val llmMaxTotalTokens by
+        option("--llm-max-total-tokens", help = "Cumulative token cap across all LLM explanation requests")
+            .int()
+            .restrictTo(min = 1)
     val explainMax by
         option("--explain-max", help = "Max findings to explain (1–$MAX_EXPLAIN_FINDINGS)").int().restrictTo(1..MAX_EXPLAIN_FINDINGS).default(50)
     val explainBatch by option("--explain-batch", help = "Findings per LLM request (1–100)").int().restrictTo(1..100).default(12)
@@ -217,7 +237,7 @@ internal class ReportOptionGroup : com.github.ajalt.clikt.parameters.groups.Opti
         if (explain && format.equals("turtle", ignoreCase = true)) {
             throw usageError(
                 "--explain cannot be combined with --format turtle: the Turtle output is a SHACL validation report, which has no " +
-                    "place for LLM explanations. Use --format text, markdown or json, or drop --explain.",
+                    "place for LLM explanations. Use --format text, markdown, json or sarif, or drop --explain.",
             )
         } else if (!explain) {
             if (explainDryRun) throw usageError("--explain-dry-run requires --explain")
@@ -226,12 +246,17 @@ internal class ReportOptionGroup : com.github.ajalt.clikt.parameters.groups.Opti
             // Checked for a dry run too: it exists to catch a bad configuration before a paid run.
             val provider = parseLlmProvider(llmProvider)
             if (llmModel != null && llmModel!!.isBlank()) throw usageError("--llm-model must not be blank")
+            if (llmBaseUrl != null && ollamaBase != null) {
+                throw usageError("Specify either --llm-base-url or --ollama-base, not both")
+            }
+            val validatedBase = validatedLlmBaseUrl(llmBaseUrl, "--llm-base-url", llmAllowInsecureBaseUrl)
+            val validatedOllama = validatedOllamaBase(ollamaBase, llmAllowInsecureBaseUrl)
             LlmExplainCli(
                 dryRun = explainDryRun,
                 provider = provider,
                 modelId = llmModel?.trim()?.takeIf { it.isNotEmpty() },
                 modelPreset = parseExplanationModelPreset(llmModelPreset),
-                ollamaBase = validatedOllamaBase(ollamaBase),
+                ollamaBase = validatedOllama,
                 maxFindings = explainMax,
                 batchSize = explainBatch,
                 minSeverity = explainMinViolationSeverity(explainMinSeverity),
@@ -240,6 +265,9 @@ internal class ReportOptionGroup : com.github.ajalt.clikt.parameters.groups.Opti
                 maxTotalDuration = Duration.ofSeconds(llmMaxDurationSeconds.toLong()),
                 failOnError = failOnExplainError,
                 maxOutputTokens = llmMaxOutputTokens,
+                baseUrl = validatedBase,
+                allowInsecureBaseUrl = llmAllowInsecureBaseUrl,
+                maxTotalTokens = llmMaxTotalTokens,
             )
         }
 }
@@ -324,7 +352,7 @@ internal const val MAX_EXPLAIN_FINDINGS = 500
 internal val CATALOG_NAMES =
     listOf(
         "owl-quality", "skos-validation", "data-quality", "embedding-quality", "modern-engineering",
-        "rdf12-quality", "skos-vocabulary", "skos-vocabulary-embed", "all",
+        "rdf12-quality", "skos-vocabulary", "skos-vocabulary-embed", "all", "none",
     )
 
 /** Catalog values for [buildChecker]; documented on `--catalog` in check/pipeline. */
@@ -338,6 +366,7 @@ internal val CATALOGS_USING_EMBEDDING_SHAPES =
 internal const val LLM_EXPLAIN_ENV = "KASTOR_ONTO_QUALITY_LLM"
 
 internal val FORMAT_CHOICES = arrayOf("text", "markdown", "json", "turtle")
+internal val REPORT_FORMAT_CHOICES = arrayOf("text", "markdown", "json", "turtle", "sarif")
 internal val SEVERITY_CHOICES = arrayOf("violation", "warning", "info")
 internal val REASONER_CHOICES = arrayOf("none", "off", "rdfs", "owl-rl", "owl_rl", "owl-micro", "owl_micro", "hermit")
 internal val PROVIDER_CHOICES = arrayOf("openai", "anthropic", "ollama")

@@ -62,9 +62,19 @@ def main():
                             "-Dorg.gradle.jvmargs=-Xmx1024m -XX:MaxMetaspaceSize=768m -XX:ActiveProcessorCount=2 -Dfile.encoding=UTF-8",
                             "-Pkotlin.compiler.execution.strategy=in-process"], cwd=root, env=env, stdout=log, stderr=subprocess.STDOUT, check=True)
         repository = root / "build/release-repository"
-        artifacts = sorted(p for p in repository.rglob("*") if p.suffix in (".pom", ".jar", ".module"))
+        artifacts = sorted(
+            p for p in repository.rglob("*")
+            if p.is_file() and (
+                p.suffix in (".pom", ".jar", ".module")
+                or p.name.endswith(("-cyclonedx.json", "-cyclonedx.xml"))
+            )
+        )
         if not artifacts:
             raise SystemExit("No staged artifacts")
+        has_jars = any(p.suffix == ".jar" for p in artifacts)
+        sboms = [p for p in artifacts if p.name.endswith(("-cyclonedx.json", "-cyclonedx.xml"))]
+        if has_jars and not sboms:
+            raise SystemExit("No staged CycloneDX SBOM artifacts found to verify signatures")
         for artifact in artifacts:
             signature = Path(str(artifact) + ".asc")
             if not signature.is_file():

@@ -1,15 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.explanation
 
 /**
  * Advisory natural-language explanation for one [com.geoknoesis.kastor.ontoquality.QualityFinding]; not entailment.
  */
-data class FindingExplanation(
-    val findingRef: FindingRef,
-    val summary: String,
-    val whyItMatters: String?,
-    val suggestedActions: List<String>,
-    val confidenceNote: String?,
-    val modelId: String,
-    val providerKind: String,
-    val promptRunId: String,
+public data class FindingExplanation(
+    public val findingRef: FindingRef,
+    public val summary: String,
+    public val whyItMatters: String?,
+    public val suggestedActions: List<String>,
+    public val confidenceNote: String?,
+    public val modelId: String,
+    public val providerKind: String,
+    public val promptRunId: String,
 )

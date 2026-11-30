@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.github.ajalt.clikt.parameters.groups.provideDelegate
@@ -29,10 +30,10 @@ import com.github.ajalt.clikt.core.UsageError
 import com.github.ajalt.clikt.core.parse
 import com.github.ajalt.clikt.core.subcommands
 import com.github.ajalt.clikt.parameters.arguments.argument
-import com.github.ajalt.clikt.parameters.options.check
 import com.github.ajalt.clikt.parameters.options.default
 import com.github.ajalt.clikt.parameters.options.flag
 import com.github.ajalt.clikt.parameters.options.option
+import com.github.ajalt.clikt.parameters.options.versionOption
 import com.github.ajalt.clikt.parameters.types.choice
 import com.github.ajalt.clikt.parameters.types.int
 import com.github.ajalt.clikt.parameters.types.path
@@ -44,13 +45,20 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
-fun main(args: Array<String>) {
+public fun main(args: Array<String>) {
     installStandardStreams()
     val status = exitStatusAfterFlush(runOntoQa(args.toList()), System.out, System.err)
     exitProcess(status)
 }
 
 internal val logger = LoggerFactory.getLogger("onto-qa")
+
+internal const val DEFAULT_CLI_VERSION = "0.3.0-SNAPSHOT"
+
+/** Version string reported by `onto-qa --version` and SARIF tool driver metadata. */
+internal fun resolvedCliVersion(): String =
+    OntoQualityApp::class.java.`package`?.implementationVersion?.takeIf { it.isNotBlank() }
+        ?: DEFAULT_CLI_VERSION
 
 /** Injectable collaborators so commands can be exercised in tests without models, LLMs or process exits. */
 internal class CliEnvironment(
@@ -89,23 +97,24 @@ internal fun runOntoQa(
         app.parse(argv)
         EXIT_OK
     } catch (e: CliktError) {
-        val secrets = secretsOf(environment, llmProviderOf(argv), baseUrl = ollamaBaseOf(argv))
+        val secrets = secretsOf(environment, llmProviderOf(argv), baseUrls = llmBaseUrlsOf(argv))
         app.getFormattedHelp(e)?.let { if (e.printError) err(redact(it, secrets)) else println(it) }
         if (debug) e.cause?.let { printStackTrace(it, secrets, err) }
         exitStatusFor(e)
     } catch (e: Throwable) {
-        val secrets = secretsOf(environment, llmProviderOf(argv), baseUrl = ollamaBaseOf(argv))
+        val secrets = secretsOf(environment, llmProviderOf(argv), baseUrls = llmBaseUrlsOf(argv))
         err(safeLine("onto-qa: internal error: ${e.javaClass.simpleName}: ${e.message ?: "(no message)"}", secrets))
         if (debug) printStackTrace(e, secrets, err)
         EXIT_RUNTIME_ERROR
     }
 }
 
-/** The value of `--ollama-base` in [argv], for redaction where the parsed options are not at hand. */
-private fun ollamaBaseOf(argv: List<String>): String? {
-    val index = argv.indexOf("--ollama-base")
-    return if (index >= 0) argv.getOrNull(index + 1) else argv.firstOrNull { it.startsWith("--ollama-base=") }?.substringAfter('=')
-}
+/** Values of `--llm-base-url` / `--ollama-base` in [argv], for redaction where parsed options are not at hand. */
+private fun llmBaseUrlsOf(argv: List<String>): List<String> =
+    listOf("--llm-base-url", "--ollama-base").mapNotNull { flag ->
+        val index = argv.indexOf(flag)
+        if (index >= 0) argv.getOrNull(index + 1) else argv.firstOrNull { it.startsWith("$flag=") }?.substringAfter('=')
+    }
 
 /** The value of `--llm-provider` in [argv] (default `openai`), for redaction where the parsed options are not at hand. */
 private fun llmProviderOf(argv: List<String>): LlmProvider? {
@@ -126,11 +135,18 @@ private fun llmProviderOf(argv: List<String>): LlmProvider? {
  * where it stands as a credential (a header, a `key=` value), so a key such as `1` cannot turn "HTTP 401" into
  * "HTTP 40***". Longest first, so a secret that contains another is replaced as a whole.
  */
-internal fun secretsOf(environment: CliEnvironment, provider: LlmProvider?, extra: String? = null, baseUrl: String? = null): List<String> =
+internal fun secretsOf(
+    environment: CliEnvironment,
+    provider: LlmProvider?,
+    extra: String? = null,
+    baseUrl: String? = null,
+    baseUrls: List<String> = emptyList(),
+): List<String> =
     (
         listOfNotNull(extra, provider?.apiKeyVariable?.let { environment.env(it) })
             // Also trimmed: that is the key sent (a CRLF .env leaves a carriage return the echoed key no longer has).
-            .flatMap { listOf(it, it.trim()) } + SecretRedaction.urlCredentials(baseUrl)
+            .flatMap { listOf(it, it.trim()) } +
+            (listOfNotNull(baseUrl) + baseUrls).flatMap { SecretRedaction.urlCredentials(it) }
     )
         .filter { it.isNotBlank() }
         .distinct()
@@ -196,6 +212,10 @@ internal fun describeFailure(e: Throwable): String = "${e.javaClass.simpleName}:
 internal fun sanitize(text: String?): String = OutputSanitizer.terminal(text ?: "")
 
 private class OntoQualityApp : CliktCommand(name = "onto-qa") {
+    init {
+        versionOption(resolvedCliVersion(), names = setOf("--version", "-V")) { "onto-qa $it" }
+    }
+
     val debug by option("--debug", help = "Print stack traces for runtime errors and LLM explanation failures").flag(default = false)
 
     override fun help(context: Context): String = "Ontology quality checks, OQuaRE metrics and semantic enrichment."
@@ -220,7 +240,7 @@ private abstract class OntoQaCommand(name: String, private val outputFileSystem:
         get() = debugOpt || (currentContext.parent?.command as? OntoQualityApp)?.debug == true
 
     /** `--base-iri`; resolve with [validateBaseIri] before loading anything. */
-    protected val baseIriOpt by option("--base-iri", help = BASE_IRI_HELP)
+    protected val baseIriOpt: String? by option("--base-iri", help = BASE_IRI_HELP)
 
     private val overwriteInputOpt by option("--overwrite-input", help = OVERWRITE_INPUT_HELP).flag(default = false)
 
@@ -344,16 +364,41 @@ private class EnrichCommand(private val environment: CliEnvironment) : OntoQaCom
     }
 }
 
-/** `--ollama-base` as an `http(s)` URL with a host; the value is not echoed (it may carry credentials). */
-internal fun validatedOllamaBase(value: String?): String? {
+/** `--ollama-base` validated via [validatedLlmBaseUrl]; the value is never echoed (it may carry credentials). */
+internal fun validatedOllamaBase(value: String?, allowInsecure: Boolean = false): String? =
+    validatedLlmBaseUrl(value, "--ollama-base", allowInsecure)
+
+/**
+ * Validates `--llm-base-url` / `--ollama-base` without echoing it:
+ * - requires `http` or `https` with a host
+ * - rejects embedded credentials (`userInfo`)
+ * - requires `https` for non-loopback hosts unless [allowInsecure] is true.
+ */
+internal fun validatedLlmBaseUrl(value: String?, optionName: String, allowInsecure: Boolean = false): String? {
     if (value == null) return null
     val base = value.trim()
-    val uri = try { java.net.URI(base) } catch (_: java.net.URISyntaxException) { null }
+    val uri = try { URI(base) } catch (_: URISyntaxException) { null }
+    val hasUserInfo = uri?.rawUserInfo != null || uri?.rawAuthority?.contains('@') == true
+    if (hasUserInfo) {
+        throw usageError("$optionName must not contain embedded credentials (userInfo); configure credentials via environment variables instead")
+    }
+    val scheme = uri?.scheme?.lowercase()
     val host = uri?.host?.takeIf { it.isNotEmpty() } ?: uri?.rawAuthority?.let(::registryBasedHost)
-    if (uri == null || uri.scheme?.lowercase() !in setOf("http", "https") || host.isNullOrEmpty()) {
-        throw usageError("--ollama-base must be an http or https URL with a host, for example http://localhost:11434")
+    if (uri == null || scheme !in setOf("http", "https") || host.isNullOrEmpty()) {
+        throw usageError("$optionName must be an http or https URL with a host, for example http://localhost:11434")
+    }
+    if (scheme == "http" && !isLoopbackHost(host) && !allowInsecure) {
+        throw usageError("$optionName must use https for non-loopback hosts (pass --llm-allow-insecure-base-url to allow plaintext http)")
     }
     return base
+}
+
+private fun isLoopbackHost(host: String): Boolean {
+    if (host.equals("localhost", ignoreCase = true) || host == "::1" || host == "[::1]") return true
+    val parts = host.split('.')
+    if (parts.size != 4) return false
+    val octets = parts.map { it.toIntOrNull() ?: return false }
+    return octets[0] == 127 && octets.all { it in 0..255 }
 }
 
 /** The host name of an authority that [java.net.URI] does not parse as a server (`user@ollama_box:11434`), or null. */
@@ -374,10 +419,19 @@ private class PipelineCommand(private val environment: CliEnvironment) : OntoQaC
     private val keepIntermediate by
         option("--keep-intermediate", help = "Write the enriched graph to a temporary Turtle file and keep it")
             .flag(default = false)
+    private val withMetricsOpt by
+        option(
+            "--with-metrics",
+            help = "Include OQuaRE metrics and prioritize findings (Markdown adds Top findings + Metrics summary).",
+        ).flag(default = false)
+    private val noMetricsOpt by
+        option("--no-metrics", help = "Disable metrics integration even if --with-metrics was passed.")
+            .flag(default = false)
 
     override fun execute() {
         // Resolve and validate every input before loading a model.
         val format = resolveInputFormat(ontologyArg, inputFormatOpt)
+        validateCatalogOptions(reportOptions.catalog, reportOptions.shapes)
         val reasoningProfile = parseReasonerProfile(reportOptions.reasoner)
         requireReasonerAvailable(environment, reasoningProfile, reportOptions.reasoner)
         val baseIri = validateBaseIri(baseIriOpt)
@@ -387,7 +441,14 @@ private class PipelineCommand(private val environment: CliEnvironment) : OntoQaC
         val llm = preflightLlm(reportOptions.explainCli(), environment) { echo(it, err = true) }
         // Held only until it is enriched: the enriched graph is a copy, and the check runs on it alone.
         var ontology: RdfGraph? = parseOntology(ontologyArg, format, baseIri)
-        val checker = buildChecker(reportOptions.catalog, ShaclValidation.validator(reportOptions.validationConfig()), withMetricsProvider = false)
+        val useMetrics = withMetricsOpt && !noMetricsOpt
+        val checker =
+            buildChecker(
+                reportOptions.catalog,
+                ShaclValidation.validator(reportOptions.validationConfig()),
+                withMetricsProvider = useMetrics,
+                extraShapeFiles = reportOptions.shapes,
+            )
 
         val exitCode =
             openEnricher(environment, embeddingOptions).use { enricher ->
@@ -397,8 +458,13 @@ private class PipelineCommand(private val environment: CliEnvironment) : OntoQaC
 
                 if (keepIntermediate) {
                     val tmp = Files.createTempFile("onto-qa-", ".enriched.ttl")
-                    Files.writeString(tmp, enriched.serialize(RdfFormat.TURTLE))
-                    echo("Kept intermediate enriched graph at $tmp", err = true)
+                    try {
+                        writeFileAtomically(tmp, enriched.serialize(RdfFormat.TURTLE))
+                    } catch (e: Throwable) {
+                        Files.deleteIfExists(tmp)
+                        throw e
+                    }
+                    echo("Kept intermediate enriched graph at ${sanitize(tmp.toString())}", err = true)
                 }
 
                 if (reportOptions.catalog.lowercase() in CATALOGS_USING_EMBEDDING_SHAPES) {
@@ -449,13 +515,20 @@ private class CheckCommand(private val environment: CliEnvironment) : OntoQaComm
 
     override fun execute() {
         val format = resolveInputFormat(ontologyArg, inputFormatOpt)
+        validateCatalogOptions(reportOptions.catalog, reportOptions.shapes)
         val reasoningProfile = parseReasonerProfile(reportOptions.reasoner)
         requireReasonerAvailable(environment, reasoningProfile, reportOptions.reasoner)
         val baseIri = validateBaseIri(baseIriOpt)
         requireUsableOutput(ontologyArg, reportOptions.output)
         val llm = preflightLlm(reportOptions.explainCli(), environment) { echo(it, err = true) }
         val useMetrics = withMetricsOpt && !noMetricsOpt
-        val checker = buildChecker(reportOptions.catalog, ShaclValidation.validator(reportOptions.validationConfig()), useMetrics)
+        val checker =
+            buildChecker(
+                reportOptions.catalog,
+                ShaclValidation.validator(reportOptions.validationConfig()),
+                withMetricsProvider = useMetrics,
+                extraShapeFiles = reportOptions.shapes,
+            )
 
         val graph = parseOntology(ontologyArg, format, baseIri)
 

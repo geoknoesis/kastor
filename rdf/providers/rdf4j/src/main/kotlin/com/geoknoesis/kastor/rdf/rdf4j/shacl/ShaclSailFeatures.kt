@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j.shacl
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -66,13 +67,31 @@ internal object ShaclSailFeatures {
 
   fun scan(shapes: List<RdfTriple>): Findings {
     val bySubject = shapes.groupBy { it.subject }
-    fun values(node: RdfTerm, predicate: String): List<RdfTerm> =
-        (node as? RdfResource)?.let { bySubject[it] }.orEmpty().filter { it.predicate.value == predicate }.map { it.obj }
+    val shapeNodes = collectShapeNodes(shapes, bySubject)
+    val componentParameters = collectComponentParameters(shapes, bySubject)
+    val descriptions = LinkedHashSet<String>()
+    val features = LinkedHashSet<UnsupportedShaclFeature>()
+    val rejected = LinkedHashSet<RdfTriple>()
 
-    // List nodes may be IRIs as well as blank nodes.
-    fun list(head: RdfTerm): List<RdfTerm> = ShaclLists.members(head, ::values)
+    for (node in shapeNodes) {
+      for (triple in bySubject[node].orEmpty()) {
+        inspectShapeTriple(node, triple, bySubject, componentParameters, descriptions, features, rejected)
+      }
+    }
+    return Findings(descriptions.toList(), features, rejected)
+  }
 
-    // The shapes: declared ones, the ones with a target, and every shape those refer to.
+  private fun valuesOf(bySubject: Map<RdfResource, List<RdfTriple>>, node: RdfTerm, predicate: String): List<RdfTerm> =
+      (node as? RdfResource)?.let { bySubject[it] }.orEmpty().filter { it.predicate.value == predicate }.map { it.obj }
+
+  // List nodes may be IRIs as well as blank nodes.
+  private fun listMembers(bySubject: Map<RdfResource, List<RdfTriple>>, head: RdfTerm): List<RdfTerm> =
+      ShaclLists.members(head) { n, p -> valuesOf(bySubject, n, p) }
+
+  private fun collectShapeNodes(
+      shapes: List<RdfTriple>,
+      bySubject: Map<RdfResource, List<RdfTriple>>,
+  ): LinkedHashSet<RdfResource> {
     val shapeNodes = LinkedHashSet<RdfResource>()
     val pending = ArrayDeque<RdfResource>()
     fun shape(node: RdfTerm) {
@@ -88,78 +107,103 @@ internal object ShaclSailFeatures {
       for (triple in bySubject[node].orEmpty()) {
         when (triple.predicate.value) {
           in SHAPE_VALUED -> shape(triple.obj)
-          in SHAPE_LIST_VALUED -> list(triple.obj).forEach(::shape)
+          in SHAPE_LIST_VALUED -> listMembers(bySubject, triple.obj).forEach(::shape)
         }
       }
     }
+    return shapeNodes
+  }
 
-    val descriptions = LinkedHashSet<String>()
-    val features = LinkedHashSet<UnsupportedShaclFeature>()
-    val rejected = LinkedHashSet<RdfTriple>()
-
-    fun unsupportedPath(path: RdfTerm, seen: MutableSet<RdfTerm> = HashSet()): String? {
-      // A sequence or alternative path is a list whose cells may be IRIs as well as blank nodes.
-      if (path !is RdfResource || !seen.add(path)) return null
-      for (triple in bySubject[path].orEmpty()) {
-        val predicate = triple.predicate.value
-        when {
-          predicate in UNSUPPORTED_PATHS -> return "sh:" + predicate.removePrefix(SH)
-          predicate == SH + "inversePath" -> unsupportedPath(triple.obj, seen)?.let { return it }
-          predicate == SH + "alternativePath" -> list(triple.obj).forEach { member -> unsupportedPath(member, seen)?.let { return it } }
-          predicate == RDF + "first" -> list(path).forEach { member -> unsupportedPath(member, seen)?.let { return it } }
-        }
+  private fun findUnsupportedPath(
+      path: RdfTerm,
+      bySubject: Map<RdfResource, List<RdfTriple>>,
+      seen: MutableSet<RdfTerm> = HashSet(),
+  ): String? {
+    // A sequence or alternative path is a list whose cells may be IRIs as well as blank nodes.
+    if (path !is RdfResource || !seen.add(path)) return null
+    for (triple in bySubject[path].orEmpty()) {
+      val predicate = triple.predicate.value
+      when {
+        predicate in UNSUPPORTED_PATHS -> return "sh:" + predicate.removePrefix(SH)
+        predicate == SH + "inversePath" -> findUnsupportedPath(triple.obj, bySubject, seen)?.let { return it }
+        predicate == SH + "alternativePath" ->
+            listMembers(bySubject, triple.obj).forEach { member -> findUnsupportedPath(member, bySubject, seen)?.let { return it } }
+        predicate == RDF + "first" ->
+            listMembers(bySubject, path).forEach { member -> findUnsupportedPath(member, bySubject, seen)?.let { return it } }
       }
-      return null
     }
+    return null
+  }
 
-    // Parameters of SPARQL-based constraint components, by the property that activates the component on a shape.
+  // Parameters of SPARQL-based constraint components, by the property that activates the component on a shape.
+  private fun collectComponentParameters(
+      shapes: List<RdfTriple>,
+      bySubject: Map<RdfResource, List<RdfTriple>>,
+  ): Map<String, RdfResource> {
     val componentParameters = HashMap<String, RdfResource>()
     for (triple in shapes) {
       val obj = triple.obj
       val declares = (triple.predicate.value == RDF + "type" && obj is Iri && obj.value == SH + "ConstraintComponent") ||
           triple.predicate.value in VALIDATORS
       if (!declares) continue
-      for (parameter in values(triple.subject, SH + "parameter")) {
-        values(parameter, SH + "path").filterIsInstance<Iri>().forEach { componentParameters.putIfAbsent(it.value, triple.subject) }
-      }
-    }
-
-    for (node in shapeNodes) {
-      for (triple in bySubject[node].orEmpty()) {
-        val predicate = triple.predicate.value
-        val local = "sh:" + predicate.removePrefix(SH)
-        when {
-          predicate == SH + "xone" -> descriptions.add("sh:xone on $node")
-          predicate == SH + "qualifiedValueShapesDisjoint" ->
-              if ((triple.obj as? Literal)?.lexical in setOf("true", "1")) descriptions.add("sh:qualifiedValueShapesDisjoint true on $node")
-          predicate == SH + "path" ->
-              unsupportedPath(triple.obj)?.let { descriptions.add("the path of $node uses $it") }
-          predicate == SH + "sparql" ->
-              if (values(triple.obj, SH + "select").isEmpty()) {
-                descriptions.add("sh:sparql on $node without sh:select (sh:ask constraints are not supported)")
-                rejected.add(triple)
-              }
-          predicate == SH + "target" -> {
-            val target = triple.obj
-            val sparqlTarget = values(target, RDF + "type").any { it is Iri && it.value == SH + "SPARQLTarget" } &&
-                values(target, SH + "select").isNotEmpty()
-            if (!sparqlTarget) {
-              descriptions.add("sh:target on $node that is not a sh:SPARQLTarget with sh:select")
-              features.add(UnsupportedShaclFeature.CUSTOM_TARGET)
-              rejected.add(triple)
-            }
-          }
-          predicate in componentParameters -> {
-            descriptions.add("the SPARQL-based constraint component ${componentParameters.getValue(predicate)} (<$predicate> on $node)")
-            features.add(UnsupportedShaclFeature.SPARQL_CONSTRAINT_COMPONENT)
-          }
-          predicate.startsWith(SH) && predicate !in READ_BY_SHACL_SAIL && predicate != SH + "xone" -> {
-            descriptions.add("$local on $node")
-            if (predicate == SH + "values" || predicate == SH + "expression") features.add(UnsupportedShaclFeature.NODE_EXPRESSION)
-          }
+      for (parameter in valuesOf(bySubject, triple.subject, SH + "parameter")) {
+        valuesOf(bySubject, parameter, SH + "path").filterIsInstance<Iri>().forEach {
+          componentParameters.putIfAbsent(it.value, triple.subject)
         }
       }
     }
-    return Findings(descriptions.toList(), features, rejected)
+    return componentParameters
+  }
+
+  private fun inspectShapeTriple(
+      node: RdfResource,
+      triple: RdfTriple,
+      bySubject: Map<RdfResource, List<RdfTriple>>,
+      componentParameters: Map<String, RdfResource>,
+      descriptions: MutableSet<String>,
+      features: MutableSet<UnsupportedShaclFeature>,
+      rejected: MutableSet<RdfTriple>,
+  ) {
+    val predicate = triple.predicate.value
+    val local = "sh:" + predicate.removePrefix(SH)
+    when {
+      predicate == SH + "xone" -> descriptions.add("sh:xone on $node")
+      predicate == SH + "qualifiedValueShapesDisjoint" ->
+          if ((triple.obj as? Literal)?.lexical in setOf("true", "1")) descriptions.add("sh:qualifiedValueShapesDisjoint true on $node")
+      predicate == SH + "path" ->
+          findUnsupportedPath(triple.obj, bySubject)?.let { descriptions.add("the path of $node uses $it") }
+      predicate == SH + "sparql" ->
+          if (valuesOf(bySubject, triple.obj, SH + "select").isEmpty()) {
+            descriptions.add("sh:sparql on $node without sh:select (sh:ask constraints are not supported)")
+            rejected.add(triple)
+          }
+      predicate == SH + "target" -> inspectTarget(node, triple, bySubject, descriptions, features, rejected)
+      predicate in componentParameters -> {
+        descriptions.add("the SPARQL-based constraint component ${componentParameters.getValue(predicate)} (<$predicate> on $node)")
+        features.add(UnsupportedShaclFeature.SPARQL_CONSTRAINT_COMPONENT)
+      }
+      predicate.startsWith(SH) && predicate !in READ_BY_SHACL_SAIL && predicate != SH + "xone" -> {
+        descriptions.add("$local on $node")
+        if (predicate == SH + "values" || predicate == SH + "expression") features.add(UnsupportedShaclFeature.NODE_EXPRESSION)
+      }
+    }
+  }
+
+  private fun inspectTarget(
+      node: RdfResource,
+      triple: RdfTriple,
+      bySubject: Map<RdfResource, List<RdfTriple>>,
+      descriptions: MutableSet<String>,
+      features: MutableSet<UnsupportedShaclFeature>,
+      rejected: MutableSet<RdfTriple>,
+  ) {
+    val target = triple.obj
+    val sparqlTarget = valuesOf(bySubject, target, RDF + "type").any { it is Iri && it.value == SH + "SPARQLTarget" } &&
+        valuesOf(bySubject, target, SH + "select").isNotEmpty()
+    if (!sparqlTarget) {
+      descriptions.add("sh:target on $node that is not a sh:SPARQLTarget with sh:select")
+      features.add(UnsupportedShaclFeature.CUSTOM_TARGET)
+      rejected.add(triple)
+    }
   }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -85,6 +86,7 @@ class MemoryValidatorConformanceDisallowsTest {
         RdfFormat.TURTLE,
     )
 
+    @Suppress("DEPRECATION")
     private fun validate(config: ValidationConfig) =
         com.geoknoesis.kastor.rdf.shacl.providers.MemoryShaclValidator(config).validate(data, shapes)
 

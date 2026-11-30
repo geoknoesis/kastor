@@ -1,293 +1,54 @@
-# Why Kastor Gen? Benefits & Value
-
-Kastor Gen eliminates the manual work of writing domain interfaces and ensures your code always matches your ontology. This page explains the concrete benefits you'll see.
-
-## 🎯 Core Value Proposition
-
-**Kastor Gen generates type-safe domain interfaces from your SHACL/JSON-LD ontologies, eliminating manual interface writing and ensuring your code always matches your data model.**
-
-### The Problem It Solves
-
-**Without Kastor Gen:**
-- ❌ Manually write domain interfaces (error-prone, time-consuming)
-- ❌ Manually maintain sync between ontology and code
-- ❌ Risk of inconsistencies when ontology changes
-- ❌ No compile-time validation of property types
-- ❌ RDF types leak into business code
-
-**With Kastor Gen:**
-- ✅ Automatic code generation from ontology files
-- ✅ Single source of truth (ontology files)
-- ✅ Automatic sync when ontology changes
-- ✅ Compile-time type safety from SHACL constraints
-- ✅ Pure domain interfaces (zero RDF dependencies)
-
-## 🚀 Developer Productivity
-
-### 90% Less Manual Code Writing
-
-**Before (Manual Interface Definition):**
-```kotlin
-// You write this manually - error-prone and time-consuming
-@Rdf(iri = "http://www.w3.org/ns/dcat#Catalog")
-interface Catalog {
-    @Rdf(iri = "http://purl.org/dc/terms/title")
-    val title: String
-    
-    @Rdf(iri = "http://purl.org/dc/terms/description")
-    val description: String?
-    
-    @Rdf(iri = "http://www.w3.org/ns/dcat#dataset")
-    val dataset: List<Dataset>
-    
-    // ... 20+ more properties to define manually
-}
-// Time: 30-60 minutes for a complex class
-// Risk: Typos, wrong IRIs, missing properties
-```
-
-**After (automatic generation):**
-```kotlin
-// Kastor Gen generates this automatically from SHACL
-import com.geoknoesis.kastor.gen.annotations.Rdf
-
-@Rdf(
-    shacl = "ontologies/dcat.shacl.ttl",
-    context = "ontologies/dcat.context.jsonld",
-)
-class OntologyGenerator
-// Time: 2 minutes to configure
-// Risk: Zero - generated from authoritative source
-```
-
-**Result**: 90% reduction in manual interface writing time
-
-### 100% Consistency Guarantee
-
-**The Problem:**
-- Ontology changes → Code must be manually updated
-- Easy to miss properties or use wrong types
-- Inconsistencies cause runtime errors
-
-**The Solution:**
-- Ontology changes → Run build → Code automatically updated
-- Generated code always matches ontology
-- Compile-time errors if types don't match
-
-**Result**: Zero manual synchronization errors
-
-### 80% Faster Ontology Updates
-
-**Before:**
-1. Update SHACL shape (5 min)
-2. Manually update interface (15-30 min)
-3. Update wrapper code (10-20 min)
-4. Test changes (10 min)
-**Total**: 40-65 minutes
-
-**After:**
-1. Update SHACL shape (5 min)
-2. Run `./gradlew build` (2 min)
-3. Test changes (10 min)
-**Total**: 17 minutes
-
-**Result**: 60-75% time savings on ontology updates
-
-## 🛡️ Type Safety & Validation
-
-### Compile-Time Type Safety
-
-**SHACL Constraints → Kotlin Types:**
-```turtle
-# SHACL defines: title is xsd:string, minCount 1, maxCount 1
-sh:property [
-    sh:path dcterms:title ;
-    sh:datatype xsd:string ;
-    sh:minCount 1 ;
-    sh:maxCount 1 ;
-] .
-```
-
-**Generated Kotlin:**
-```kotlin
-interface Catalog {
-    val title: String  // ✅ Not nullable (minCount 1)
-    // Not List<String> (maxCount 1)
-}
-```
-
-**Result**: 100% type safety from ontology constraints
-
-### Automatic Validation
-
-**Generated wrappers include validation:**
-```kotlin
-val catalog: Catalog = catalogRef.asType()
-
-// Validate against SHACL constraints
-catalog.asRdf().validateOrThrow()
-// ✅ Catches constraint violations at runtime
-// ✅ Uses the same SHACL shapes used for generation
-```
-
-**Result**: Consistent validation across all generated types
-
-## 💼 Business Value
-
-### Time Savings
-
-| Task | Manual | Kastor Gen | Improvement |
-|------|--------|------------|-------------|
-| Define interface (simple) | 15-30 min | 2 min | **90-95%** |
-| Define interface (complex) | 1-2 hours | 2 min | **95-98%** |
-| Update after ontology change | 40-65 min | 17 min | **60-75%** |
-| Fix inconsistencies | 30-60 min | 0 min | **100%** |
-
-### Cost Savings
-
-For a project with 20 domain classes:
-- **Manual approach**: 20-40 hours of interface writing
-- **Kastor Gen**: 40 minutes of configuration
-- **Time saved**: 19-39 hours
-- **Value**: $1,900-$3,900 (at $100/hour)
-
-### Risk Reduction
-
-- ✅ **Zero manual errors** - Code generated from authoritative source
-- ✅ **Automatic consistency** - Code always matches ontology
-- ✅ **Type safety** - Compile-time validation prevents runtime errors
-- ✅ **Easy updates** - Ontology changes propagate automatically
-
-## 🎨 Developer Experience
-
-### Pure Domain Interfaces
-
-**Business code has zero RDF dependencies:**
-```kotlin
-// Pure Kotlin - no RDF imports needed
-fun processCatalog(catalog: Catalog) {
-    println("Title: ${catalog.title}")
-    println("Datasets: ${catalog.dataset.size}")
-    // Business logic here - no RDF concepts
-}
-```
-
-**RDF access when needed (side-channel):**
-```kotlin
-// Access RDF power when needed
-val rdfHandle = catalog.asRdf()
-val extras = rdfHandle.extras
-val allProperties = extras.predicates()
-```
-
-**Result**: Clean separation of concerns
-
-### Single Source of Truth
-
-**Ontology files drive everything:**
-- ✅ Code generation
-- ✅ Validation rules
-- ✅ Documentation
-- ✅ Type mappings
-
-**Change once, update everywhere:**
-1. Update SHACL shape
-2. Run build
-3. Code, validation, and types all update automatically
-
-**Result**: No duplicate definitions to maintain
-
-### IDE Support
-
-- ✅ **Autocomplete** for all generated properties
-- ✅ **Type checking** in real-time
-- ✅ **Jump to definition** for generated code
-- ✅ **Refactoring** works across generated interfaces
-
-## 📊 Real-World Impact
-
-### Code Quality
-
-| Metric | Manual | Kastor Gen | Improvement |
-|--------|--------|------------|-------------|
-| Interface consistency | 70-80% | 100% | **20-30%** |
-| Type safety | Runtime | Compile-time | **100%** |
-| Maintenance time | Baseline | -60-75% | **Faster updates** |
-| Error rate | Baseline | -90% | **Fewer bugs** |
-
-### Team Productivity
-
-- **Faster onboarding** - New developers see generated code matches ontology
-- **Less training** - Generated code is self-documenting
-- **Fewer bugs** - Type safety prevents common errors
-- **Easier maintenance** - Update ontology, regenerate code
-
-## 🔄 Comparison: Manual vs Generated
-
-### Manual Interface Writing
-
-```kotlin
-// You write this manually
-@Rdf(iri = "http://www.w3.org/ns/dcat#Catalog")
-interface Catalog {
-    @Rdf(iri = "http://purl.org/dc/terms/title")
-    val title: String  // Did you check minCount/maxCount?
-    
-    @Rdf(iri = "http://purl.org/dc/terms/description")
-    val description: String?  // Is this really optional?
-    
-    // ... 20 more properties
-    // Risk: Typos, wrong IRIs, missing properties, wrong types
-}
-```
-
-**Problems:**
-- ❌ Time-consuming (1-2 hours for complex class)
-- ❌ Error-prone (typos, wrong IRIs)
-- ❌ Must manually sync with ontology
-- ❌ Easy to miss properties
-- ❌ Type mismatches only found at runtime
-
-### Kastor Gen Generation
-
-```kotlin
-// You configure this once
-import com.geoknoesis.kastor.gen.annotations.Rdf
-
-@Rdf(
-    shacl = "ontologies/dcat.shacl.ttl",
-    context = "ontologies/dcat.context.jsonld",
-)
-class OntologyGenerator
-
-// Kastor Gen generates the interface automatically
-// Time: 2 minutes
-// Risk: Zero
-```
-
-**Benefits:**
-- ✅ Fast (2 minutes to configure)
-- ✅ Error-free (generated from source)
-- ✅ Always in sync with ontology
-- ✅ All properties included automatically
-- ✅ Types match SHACL constraints exactly
-
-## 💡 Summary
-
-Kastor Gen provides measurable benefits for ontology-driven development:
-
-| Category | Key Benefit | Impact |
-|----------|-------------|--------|
-| **Productivity** | 90% less manual code | Faster development |
-| **Consistency** | 100% sync with ontology | Zero manual errors |
-| **Type Safety** | Compile-time validation | Fewer runtime bugs |
-| **Maintenance** | 60-75% faster updates | Easier to evolve |
-| **Quality** | Single source of truth | Better architecture |
-
-**Next Steps:**
-- [View code generation examples →](../tutorials/ontology-generation.md)
-- [Get started →](../tutorials/getting-started.md)
-- [See best practices →](../best-practices.md)
-- [View comparisons →](comparisons.md)
-
-
+# Benefits and limits of ontology-driven generation
+
+Kastor Gen derives domain interfaces and RDF-backed implementations from the
+supported SHACL and JSON-LD context profile. It reduces duplicated declarations;
+it does not eliminate ontology review, validation or application testing.
+
+## What generation helps with
+
+| Concern | Generated behavior | Application responsibility |
+|---|---|---|
+| Repeated property declarations | Derive names, Kotlin types and cardinality from supported input constraints. | Review mappings, generated API changes and ambiguous names. |
+| Ontology changes | Regenerate the configured outputs when tracked inputs change. | Rebuild consumers, migrate stored data and test behavioral changes. |
+| RDF access | Materialize wrappers or eager records through the runtime. | Choose ownership, graph scope, transactions and write semantics. |
+| Domain code | Use interfaces without referring to RDF in each business method. | Keep RDF mapping/validation at the application boundary. |
+
+No productivity, error-rate or latency percentage is established by a repository
+benchmark. The benefit depends on model size, constraint coverage and integration
+work; earlier percentage and cost estimates should not be treated as measurements.
+
+## Kotlin types are not graph validation
+
+A generated non-null `String` communicates requiredness to Kotlin callers. It
+does not establish that an arbitrary RDF graph contains a valid string. Accessing
+missing or incompatible data can still fail during materialization or property
+access. Validate external graph data with an explicit validation context and
+handle materialization failures; see [runtime behavior](../reference/runtime.md)
+and [validation](../reference/validation.md).
+
+Only supported shape forms contribute to generated types. A shape can have
+constraints that need runtime SHACL evaluation, and external ontology changes do
+not update an application until generation and compilation run again.
+
+## Choosing a workflow
+
+- Use the [Gradle plugin](../reference/gradle-plugin.md) for files configured in a
+  build and generated source sets.
+- Use [annotations and KSP](../tutorials/getting-started.md) when entry points
+  belong in Kotlin source.
+- Use [incremental-build guidance](../guides/incremental-builds.md) to track
+  external ontology/context inputs; an unchanged symbol graph is insufficient.
+- Keep generated files as build outputs. Change the ontology or configuration
+  rather than editing files that regeneration replaces.
+
+## Verify the benefit in your project
+
+Record generation inputs and versions, compile generated sources, run graph
+validation fixtures and test consuming application code. Compare equivalent
+manual and generated workflows before making time/cost claims.
+
+## Related
+
+- [Manual and generated modeling](comparisons.md)
+- [Ontology generation](../tutorials/ontology-generation.md)
+- [Best practices](../best-practices.md)

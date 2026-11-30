@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import org.junit.jupiter.api.Assertions.assertTrue

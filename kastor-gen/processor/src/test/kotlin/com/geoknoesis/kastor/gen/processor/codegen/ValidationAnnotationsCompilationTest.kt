@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -29,25 +30,48 @@ class ValidationAnnotationsCompilationTest {
     private fun model() = OntologyModel(
         listOf(
             ShaclShape(
+                EX + "AddressShape", EX + "Address",
+                listOf(prop("city", minCount = 1, maxCount = 1)),
+            ),
+            ShaclShape(
                 EX + "PersonShape", EX + "Person",
                 listOf(
-                    prop("name", minCount = 1),
+                    prop("name", minCount = 1).copy(minLength = 2, maxLength = 80, pattern = "^[A-Z].*", patternFlags = "i"),
+                    prop("code", maxCount = 1).copy(
+                        pattern = "^[A-Z0-9-]+$",
+                        additionalPatterns = listOf(com.geoknoesis.kastor.gen.processor.api.model.ShaclPattern("^DOC-", "m")),
+                    ),
                     prop("nickname", maxCount = 1),
+                    prop("age", datatype = "http://www.w3.org/2001/XMLSchema#int", maxCount = 1)
+                        .copy(minInclusive = java.math.BigDecimal("0"), maxExclusive = java.math.BigDecimal("150")),
                     prop("tags", minCount = 1, maxCount = 3),
                     prop("aliases", maxCount = null),
+                    prop("home", targetClass = EX + "Address", maxCount = 1),
+                    prop("otherAddresses", targetClass = EX + "Address", maxCount = null),
                 ),
-            )
+            ),
         ),
         emptyContext,
     )
 
     private fun stubs(pkg: String): Map<String, String> = mapOf(
+        "${pkg.replace('.', '/')}/Valid.kt" to """
+            package $pkg
+
+            annotation class Valid
+        """.trimIndent(),
         "${pkg.replace('.', '/')}/constraints/Stubs.kt" to """
             package $pkg.constraints
 
             annotation class NotNull
             annotation class NotEmpty
             annotation class Size(val min: Int = 0, val max: Int = Int.MAX_VALUE)
+            annotation class Pattern(val regexp: String, val flags: Array<Flag> = []) {
+                enum class Flag { CASE_INSENSITIVE, MULTILINE, DOTALL }
+                annotation class List(vararg val value: Pattern)
+            }
+            annotation class DecimalMin(val value: String, val inclusive: Boolean = true)
+            annotation class DecimalMax(val value: String, val inclusive: Boolean = true)
         """.trimIndent(),
     )
 
@@ -61,16 +85,35 @@ class ValidationAnnotationsCompilationTest {
         val pkg = if (flavour == ValidationAnnotations.JAKARTA) "jakarta.validation" else "javax.validation"
         val logger = RecordingLogger()
         val interfaces = InterfaceGenerator(logger, flavour).generateInterfaces(model(), "gen.va")
-        val records = DataClassGenerator(logger, "Record", NestedMode.IRI_ONLY, false, flavour)
+        val standalone = DataClassGenerator(logger, "Record", NestedMode.DATA_CLASS, false, flavour)
+            .generateDataClasses(model(), "gen.va")
+        val implementing = DataClassGenerator(logger, "ImplRecord", NestedMode.INTERFACE, true, flavour)
             .generateDataClasses(model(), "gen.va")
 
         val stubs = if (flavour == ValidationAnnotations.JAKARTA) emptyMap() else stubs(pkg)
-        val result = KotlinSourceCompiler.compile(interfaces.values + records.values, stubs)
+        val result = KotlinSourceCompiler.compile(interfaces.values + standalone.values + implementing.values, stubs)
         result.assertOk()
 
-        val record = records.values.single().toString()
+        val iface = interfaces.getValue("Person").toString()
+        assertTrue("@get:NotNull" in iface && "@get:Size(" in iface && "min = 2" in iface && "max = 80" in iface, iface)
+        assertTrue("@get:Pattern(" in iface && "CASE_INSENSITIVE" in iface, iface)
+        assertTrue("@get:Pattern.List(" in iface && "MULTILINE" in iface, iface)
+        assertTrue(
+            "@get:DecimalMin(" in iface && "value = \"0\"" in iface &&
+                "@get:DecimalMax(" in iface && "value = \"150\"" in iface && "inclusive = false" in iface,
+            iface,
+        )
+        assertTrue("@get:Valid" in iface && "import $pkg.Valid" in iface, iface)
+
+        val record = standalone.getValue("PersonRecord").toString()
         assertTrue("import $pkg.constraints.NotNull" in record, record)
         assertTrue("@field:NotNull" in record && "@field:NotEmpty" in record && "@field:Size(" in record, record)
+        assertTrue("@field:Pattern(" in record && "@field:DecimalMin(" in record && "@field:DecimalMax(" in record, record)
+        assertTrue("@field:Valid" in record, record)
         assertFalse("import $pkg.constraints\n" in record, record)
+
+        // Implementing data classes must not duplicate @field: constraints already on @get: of the interface.
+        val implRecord = implementing.getValue("PersonImplRecord").toString()
+        assertFalse("@field:NotNull" in implRecord || "@field:Valid" in implRecord || "@field:Pattern" in implRecord, implRecord)
     }
 }

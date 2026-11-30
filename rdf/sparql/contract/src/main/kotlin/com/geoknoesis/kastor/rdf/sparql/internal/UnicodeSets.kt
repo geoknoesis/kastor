@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 import java.util.concurrent.ConcurrentHashMap

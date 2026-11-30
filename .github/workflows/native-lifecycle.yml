@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -23,10 +23,13 @@ jobs:
       KASTOR_SKIP_EMBEDDING_TESTS: "0"
       KASTOR_OOPS_BENCHMARK: "1"
       KASTOR_SKIP_OPENAI_LLM_TESTS: "1"
+      PYTHON: ${{ runner.os == 'Windows' && 'python' || 'python3' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Test the report gate
-        run: python scripts/test_check_test_results.py
+        shell: bash
+        run: |
+          "$PYTHON" scripts/test_check_test_results.py
       - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
@@ -40,15 +43,19 @@ jobs:
           :tools:onto-quality-embed:jacocoTestReport :tools:onto-quality:jacocoTestReport
           --no-daemon --max-workers=1 -Pkastor.test.timeout=20m
       - name: Require native line and branch coverage
-        run: python scripts/check-quality-gates.py coverage build/modules scripts/coverage-native.json
+        shell: bash
+        run: |
+          "$PYTHON" scripts/check-quality-gates.py coverage build/modules scripts/coverage-native.json
       - name: Reject missing or skipped native tests
+        shell: bash
         run: >-
-          python scripts/check-test-results.py build/modules/tools/onto-quality-embed/test-results/test --minimum 37
+          "$PYTHON" scripts/check-test-results.py build/modules/tools/onto-quality-embed/test-results/test --minimum 37
           --require-suite com.geoknoesis.kastor.ontoquality.embed.OnnxEmbeddingModelManualTest
           --require-suite com.geoknoesis.kastor.ontoquality.embed.NativeResourceSoakTest
       - name: Reject missing or skipped semantic integration tests
+        shell: bash
         run: >-
-          python scripts/check-test-results.py build/modules/tools/onto-quality/test-results/test --minimum 125
+          "$PYTHON" scripts/check-test-results.py build/modules/tools/onto-quality/test-results/test --minimum 125
           --require-suite com.geoknoesis.kastor.ontoquality.OopsBenchmarkTest
           --require-suite 'com.geoknoesis.kastor.ontoquality.OopsCalibrationTest$SemanticTierAfterEnrichment'
       - name: Retain native lifecycle evidence

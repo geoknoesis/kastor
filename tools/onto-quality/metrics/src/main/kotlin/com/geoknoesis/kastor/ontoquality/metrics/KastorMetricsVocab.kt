@@ -1,64 +1,65 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
-object KastorMetricsVocab {
-    const val NS = "https://w3id.org/kastor/metrics#"
-    const val OQUARE_NS = "https://w3id.org/kastor/metrics/oquare#"
+public object KastorMetricsVocab {
+    public const val NS: String = "https://w3id.org/kastor/metrics#"
+    public const val OQUARE_NS: String = "https://w3id.org/kastor/metrics/oquare#"
 
-    const val depthOfInheritanceTree = "${NS}depthOfInheritanceTree"
-    const val numberOfAncestorClasses = "${NS}numberOfAncestorClasses"
+    public const val depthOfInheritanceTree: String = "${NS}depthOfInheritanceTree"
+    public const val numberOfAncestorClasses: String = "${NS}numberOfAncestorClasses"
 
     /** NOCOnto, published OQuaRE formula (Σ|Sub_C| / (|C| − |Root|)). */
-    const val numberOfChildrenOquare = "${NS}numberOfChildrenOquare"
+    public const val numberOfChildrenOquare: String = "${NS}numberOfChildrenOquare"
 
     /** CBOOnto, published OQuaRE formula (Σ|Sup_C| / (|C| − |Root|)). */
-    const val couplingBetweenObjectsOquare = "${NS}couplingBetweenObjectsOquare"
+    public const val couplingBetweenObjectsOquare: String = "${NS}couplingBetweenObjectsOquare"
 
     /**
      * Retired: in 0.2.x this IRI carried a different formula (Σ|Sub_C| / (|C| − 1)). The published OQuaRE metric is [numberOfChildrenOquare];
      * a metric IRI never changes meaning, so this one is no longer emitted.
      */
     @Deprecated("Retired 0.2.x metric (Σ|Sub_C| / (|C| − 1)); use numberOfChildrenOquare", ReplaceWith("KastorMetricsVocab.numberOfChildrenOquare"))
-    const val numberOfChildren = "${NS}numberOfChildren"
+    public const val numberOfChildren: String = "${NS}numberOfChildren"
 
     /**
      * Retired: in 0.2.x this IRI carried a different formula (Σ|Sup_C| / (|C| − 1)). The published OQuaRE metric is [couplingBetweenObjectsOquare];
      * a metric IRI never changes meaning, so this one is no longer emitted.
      */
     @Deprecated("Retired 0.2.x metric (Σ|Sup_C| / (|C| − 1)); use couplingBetweenObjectsOquare", ReplaceWith("KastorMetricsVocab.couplingBetweenObjectsOquare"))
-    const val couplingBetweenObjects = "${NS}couplingBetweenObjects"
+    public const val couplingBetweenObjects: String = "${NS}couplingBetweenObjects"
 
-    const val weightedMethodCount = "${NS}weightedMethodCount"
-    const val responseForClass = "${NS}responseForClass"
-    const val numberOfProperties = "${NS}numberOfProperties"
-    const val lackOfCohesionInMethods = "${NS}lackOfCohesionInMethods"
-    const val relationshipRichness = "${NS}relationshipRichness"
-    const val inheritanceRichness = "${NS}inheritanceRichness"
-    const val attributeRichness = "${NS}attributeRichness"
-    const val classRichness = "${NS}classRichness"
-    const val annotationRichness = "${NS}annotationRichness"
-    const val propertiesRichness = "${NS}propertiesRichness"
+    public const val weightedMethodCount: String = "${NS}weightedMethodCount"
+    public const val responseForClass: String = "${NS}responseForClass"
+    public const val numberOfProperties: String = "${NS}numberOfProperties"
+    public const val lackOfCohesionInMethods: String = "${NS}lackOfCohesionInMethods"
+    public const val relationshipRichness: String = "${NS}relationshipRichness"
+    public const val inheritanceRichness: String = "${NS}inheritanceRichness"
+    public const val attributeRichness: String = "${NS}attributeRichness"
+    public const val classRichness: String = "${NS}classRichness"
+    public const val annotationRichness: String = "${NS}annotationRichness"
+    public const val propertiesRichness: String = "${NS}propertiesRichness"
 
     /** TMOnto, published OQuaRE formula (|C_DP| / |C|). */
-    const val tanglednessOquare = "${NS}tanglednessOquare"
+    public const val tanglednessOquare: String = "${NS}tanglednessOquare"
 
     /**
      * Retired: in 0.2.x this IRI carried a different formula (owl:Thing-to-leaf paths / |leaves|). The published OQuaRE metric is [tanglednessOquare];
      * a metric IRI never changes meaning, so this one is no longer emitted.
      */
     @Deprecated("Retired 0.2.x metric (paths / leaves); use tanglednessOquare", ReplaceWith("KastorMetricsVocab.tanglednessOquare"))
-    const val tangledness = "${NS}tangledness"
+    public const val tangledness: String = "${NS}tangledness"
 
     /** Kastor-adapted variants (not OQuaRE); see [KastorAdaptedMetrics]. */
-    const val numberOfChildrenKastor = "${NS}numberOfChildrenKastor"
-    const val couplingBetweenObjectsKastor = "${NS}couplingBetweenObjectsKastor"
-    const val tanglednessKastor = "${NS}tanglednessKastor"
+    public const val numberOfChildrenKastor: String = "${NS}numberOfChildrenKastor"
+    public const val couplingBetweenObjectsKastor: String = "${NS}couplingBetweenObjectsKastor"
+    public const val tanglednessKastor: String = "${NS}tanglednessKastor"
 
-    const val conceptCount = "${NS}conceptCount"
-    const val prefLabelCoverage = "${NS}prefLabelCoverage"
-    const val definitionCoverage = "${NS}definitionCoverage"
-    const val orphanConceptCount = "${NS}orphanConceptCount"
-    const val siblingCohortCount = "${NS}siblingCohortCount"
-    const val maxSiblingCohortSize = "${NS}maxSiblingCohortSize"
+    public const val conceptCount: String = "${NS}conceptCount"
+    public const val prefLabelCoverage: String = "${NS}prefLabelCoverage"
+    public const val definitionCoverage: String = "${NS}definitionCoverage"
+    public const val orphanConceptCount: String = "${NS}orphanConceptCount"
+    public const val siblingCohortCount: String = "${NS}siblingCohortCount"
+    public const val maxSiblingCohortSize: String = "${NS}maxSiblingCohortSize"
 
     /**
      * Metrics whose property has `rdfs:range xsd:integer` in `kastor-metrics.ttl`; every other metric is an
@@ -67,24 +68,24 @@ object KastorMetricsVocab {
     internal val integerMetrics: Set<String> =
         setOf(depthOfInheritanceTree, conceptCount, orphanConceptCount, siblingCohortCount, maxSiblingCohortSize)
 
-    const val oquareDITOnto = "${OQUARE_NS}DITOnto"
-    const val oquareNACOnto = "${OQUARE_NS}NACOnto"
-    const val oquareNOCOnto = "${OQUARE_NS}NOCOnto"
-    const val oquareCBOOnto = "${OQUARE_NS}CBOOnto"
-    const val oquareWMCOnto = "${OQUARE_NS}WMCOnto"
-    const val oquareRFCOnto = "${OQUARE_NS}RFCOnto"
-    const val oquareNOMOnto = "${OQUARE_NS}NOMOnto"
-    const val oquareLCOMOnto = "${OQUARE_NS}LCOMOnto"
-    const val oquareRROnto = "${OQUARE_NS}RROnto"
-    const val oquareINROnto = "${OQUARE_NS}INROnto"
-    const val oquareAROnto = "${OQUARE_NS}AROnto"
-    const val oquareCROnto = "${OQUARE_NS}CROnto"
-    const val oquareANOnto = "${OQUARE_NS}ANOnto"
-    const val oquarePROnto = "${OQUARE_NS}PROnto"
-    const val oquareTMOnto = "${OQUARE_NS}TMOnto"
+    public const val oquareDITOnto: String = "${OQUARE_NS}DITOnto"
+    public const val oquareNACOnto: String = "${OQUARE_NS}NACOnto"
+    public const val oquareNOCOnto: String = "${OQUARE_NS}NOCOnto"
+    public const val oquareCBOOnto: String = "${OQUARE_NS}CBOOnto"
+    public const val oquareWMCOnto: String = "${OQUARE_NS}WMCOnto"
+    public const val oquareRFCOnto: String = "${OQUARE_NS}RFCOnto"
+    public const val oquareNOMOnto: String = "${OQUARE_NS}NOMOnto"
+    public const val oquareLCOMOnto: String = "${OQUARE_NS}LCOMOnto"
+    public const val oquareRROnto: String = "${OQUARE_NS}RROnto"
+    public const val oquareINROnto: String = "${OQUARE_NS}INROnto"
+    public const val oquareAROnto: String = "${OQUARE_NS}AROnto"
+    public const val oquareCROnto: String = "${OQUARE_NS}CROnto"
+    public const val oquareANOnto: String = "${OQUARE_NS}ANOnto"
+    public const val oquarePROnto: String = "${OQUARE_NS}PROnto"
+    public const val oquareTMOnto: String = "${OQUARE_NS}TMOnto"
 
-    const val oquareScoring = "${OQUARE_NS}DuqueRamos2014Scoring"
+    public const val oquareScoring: String = "${OQUARE_NS}DuqueRamos2014Scoring"
 
     /** Score bands of the Kastor-adapted variants (documented in the module README and `kastor-metrics.ttl`). */
-    const val kastorAdaptedScoring = "${NS}KastorAdaptedScoring"
+    public const val kastorAdaptedScoring: String = "${NS}KastorAdaptedScoring"
 }

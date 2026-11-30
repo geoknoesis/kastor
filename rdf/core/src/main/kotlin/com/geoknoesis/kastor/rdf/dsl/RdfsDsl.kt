@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.*
@@ -33,20 +34,21 @@ import com.geoknoesis.kastor.rdf.vocab.RDFS
  * }
  * ```
  */
-class RdfsDsl {
+@RdfDslMarker
+public class RdfsDsl {
     private val graphDsl = GraphDsl()
 
     /**
      * Configure prefix mappings for QName resolution.
      */
-    fun prefixes(configure: MutableMap<String, String>.() -> Unit) {
+    public fun prefixes(configure: MutableMap<String, String>.() -> Unit): Unit {
         graphDsl.prefixes(configure)
     }
     
     /**
      * Add a single prefix mapping.
      */
-    fun prefix(name: String, namespace: String) {
+    public fun prefix(name: String, namespace: String): Unit {
         graphDsl.prefix(name, namespace)
     }
     
@@ -57,7 +59,7 @@ class RdfsDsl {
     /**
      * Define an RDFS Class.
      */
-    fun `class`(classIri: String, configure: RdfsClassDsl.() -> Unit = {}) {
+    public fun `class`(classIri: String, configure: RdfsClassDsl.() -> Unit = {}): Unit {
         val classResource = resolveIri(classIri)
         graphDsl.triple(classResource, RDF.type, RDFS.Class)
         val dsl = RdfsClassDsl(classResource, graphDsl, ::resolveIri)
@@ -67,7 +69,7 @@ class RdfsDsl {
     /**
      * Define an RDFS Property.
      */
-    fun property(propertyIri: String, configure: RdfsPropertyDsl.() -> Unit = {}) {
+    public fun property(propertyIri: String, configure: RdfsPropertyDsl.() -> Unit = {}): Unit {
         val propertyResource = resolveIri(propertyIri)
         graphDsl.triple(propertyResource, RDF.type, RDF.Property)
         val dsl = RdfsPropertyDsl(propertyResource, graphDsl, ::resolveIri)
@@ -77,7 +79,7 @@ class RdfsDsl {
     /**
      * Define an RDFS Datatype.
      */
-    fun datatype(datatypeIri: String, configure: RdfsDatatypeDsl.() -> Unit = {}) {
+    public fun datatype(datatypeIri: String, configure: RdfsDatatypeDsl.() -> Unit = {}): Unit {
         val datatypeResource = resolveIri(datatypeIri)
         graphDsl.triple(datatypeResource, RDF.type, RDFS.Datatype)
         val dsl = RdfsDatatypeDsl(datatypeResource, graphDsl, ::resolveIri)
@@ -87,14 +89,14 @@ class RdfsDsl {
     /**
      * Add a direct triple to the graph (for advanced use cases).
      */
-    fun triple(subject: RdfResource, predicate: Iri, obj: RdfTerm) {
+    public fun triple(subject: RdfResource, predicate: Iri, obj: RdfTerm): Unit {
         graphDsl.triple(subject, predicate, obj)
     }
     
     /**
      * Build the final RdfGraph from the collected triples.
      */
-    fun build(): MutableRdfGraph {
+    public fun build(): MutableRdfGraph {
         return graphDsl.build()
     }
 }
@@ -102,7 +104,8 @@ class RdfsDsl {
 /**
  * DSL for configuring an RDFS Class.
  */
-class RdfsClassDsl(
+@RdfDslMarker
+public class RdfsClassDsl(
     private val classResource: RdfResource,
     private val graphDsl: GraphDsl,
     private val resolveIri: (String) -> Iri
@@ -110,7 +113,7 @@ class RdfsClassDsl(
     /**
      * Add an rdfs:label to the class.
      */
-    fun label(value: String, language: String? = null) {
+    public fun label(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -122,7 +125,7 @@ class RdfsClassDsl(
     /**
      * Add an rdfs:comment to the class.
      */
-    fun comment(value: String, language: String? = null) {
+    public fun comment(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -134,42 +137,42 @@ class RdfsClassDsl(
     /**
      * Declare that this class is a subclass of another class.
      */
-    fun subClassOf(superClass: RdfResource) {
+    public fun subClassOf(superClass: RdfResource): Unit {
         graphDsl.triple(classResource, RDFS.subClassOf, superClass)
     }
     
     /**
      * Declare that this class is a subclass of another class (by IRI string).
      */
-    fun subClassOf(superClassIri: String) {
+    public fun subClassOf(superClassIri: String): Unit {
         subClassOf(resolveIri(superClassIri))
     }
     
     /**
      * Add an rdfs:seeAlso link.
      */
-    fun seeAlso(iri: Iri) {
+    public fun seeAlso(iri: Iri): Unit {
         graphDsl.triple(classResource, RDFS.seeAlso, iri)
     }
     
     /**
      * Add an rdfs:seeAlso link (by IRI string).
      */
-    fun seeAlso(iriString: String) {
+    public fun seeAlso(iriString: String): Unit {
         seeAlso(resolveIri(iriString))
     }
     
     /**
      * Add an rdfs:isDefinedBy link.
      */
-    fun isDefinedBy(iri: Iri) {
+    public fun isDefinedBy(iri: Iri): Unit {
         graphDsl.triple(classResource, RDFS.isDefinedBy, iri)
     }
     
     /**
      * Add an rdfs:isDefinedBy link (by IRI string).
      */
-    fun isDefinedBy(iriString: String) {
+    public fun isDefinedBy(iriString: String): Unit {
         isDefinedBy(resolveIri(iriString))
     }
 }
@@ -177,7 +180,8 @@ class RdfsClassDsl(
 /**
  * DSL for configuring an RDFS Property.
  */
-class RdfsPropertyDsl(
+@RdfDslMarker
+public class RdfsPropertyDsl(
     private val propertyResource: RdfResource,
     private val graphDsl: GraphDsl,
     private val resolveIri: (String) -> Iri
@@ -185,7 +189,7 @@ class RdfsPropertyDsl(
     /**
      * Add an rdfs:label to the property.
      */
-    fun label(value: String, language: String? = null) {
+    public fun label(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -197,7 +201,7 @@ class RdfsPropertyDsl(
     /**
      * Add an rdfs:comment to the property.
      */
-    fun comment(value: String, language: String? = null) {
+    public fun comment(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -209,98 +213,98 @@ class RdfsPropertyDsl(
     /**
      * Declare the domain of this property.
      */
-    fun domain(domainClass: RdfResource) {
+    public fun domain(domainClass: RdfResource): Unit {
         graphDsl.triple(propertyResource, RDFS.domain, domainClass)
     }
     
     /**
      * Declare the domain of this property (by IRI string).
      */
-    fun domain(domainClassIri: String) {
+    public fun domain(domainClassIri: String): Unit {
         domain(resolveIri(domainClassIri))
     }
     
     /**
      * Declare multiple domains for this property.
      */
-    fun domains(vararg domainClasses: RdfResource) {
+    public fun domains(vararg domainClasses: RdfResource): Unit {
         domainClasses.forEach { domain(it) }
     }
     
     /**
      * Declare multiple domains for this property (by IRI strings).
      */
-    fun domains(vararg domainClassIris: String) {
+    public fun domains(vararg domainClassIris: String): Unit {
         domainClassIris.forEach { domain(it) }
     }
     
     /**
      * Declare the range of this property.
      */
-    fun range(rangeClass: RdfResource) {
+    public fun range(rangeClass: RdfResource): Unit {
         graphDsl.triple(propertyResource, RDFS.range, rangeClass)
     }
     
     /**
      * Declare the range of this property (by IRI string).
      */
-    fun range(rangeClassIri: String) {
+    public fun range(rangeClassIri: String): Unit {
         range(resolveIri(rangeClassIri))
     }
     
     /**
      * Declare multiple ranges for this property.
      */
-    fun ranges(vararg rangeClasses: RdfResource) {
+    public fun ranges(vararg rangeClasses: RdfResource): Unit {
         rangeClasses.forEach { range(it) }
     }
     
     /**
      * Declare multiple ranges for this property (by IRI strings).
      */
-    fun ranges(vararg rangeClassIris: String) {
+    public fun ranges(vararg rangeClassIris: String): Unit {
         rangeClassIris.forEach { range(it) }
     }
     
     /**
      * Declare that this property is a subproperty of another property.
      */
-    fun subPropertyOf(superProperty: RdfResource) {
+    public fun subPropertyOf(superProperty: RdfResource): Unit {
         graphDsl.triple(propertyResource, RDFS.subPropertyOf, superProperty)
     }
     
     /**
      * Declare that this property is a subproperty of another property (by IRI string).
      */
-    fun subPropertyOf(superPropertyIri: String) {
+    public fun subPropertyOf(superPropertyIri: String): Unit {
         subPropertyOf(resolveIri(superPropertyIri))
     }
     
     /**
      * Add an rdfs:seeAlso link.
      */
-    fun seeAlso(iri: Iri) {
+    public fun seeAlso(iri: Iri): Unit {
         graphDsl.triple(propertyResource, RDFS.seeAlso, iri)
     }
     
     /**
      * Add an rdfs:seeAlso link (by IRI string).
      */
-    fun seeAlso(iriString: String) {
+    public fun seeAlso(iriString: String): Unit {
         seeAlso(resolveIri(iriString))
     }
     
     /**
      * Add an rdfs:isDefinedBy link.
      */
-    fun isDefinedBy(iri: Iri) {
+    public fun isDefinedBy(iri: Iri): Unit {
         graphDsl.triple(propertyResource, RDFS.isDefinedBy, iri)
     }
     
     /**
      * Add an rdfs:isDefinedBy link (by IRI string).
      */
-    fun isDefinedBy(iriString: String) {
+    public fun isDefinedBy(iriString: String): Unit {
         isDefinedBy(resolveIri(iriString))
     }
 }
@@ -308,7 +312,8 @@ class RdfsPropertyDsl(
 /**
  * DSL for configuring an RDFS Datatype.
  */
-class RdfsDatatypeDsl(
+@RdfDslMarker
+public class RdfsDatatypeDsl(
     private val datatypeResource: RdfResource,
     private val graphDsl: GraphDsl,
     private val resolveIri: (String) -> Iri
@@ -316,7 +321,7 @@ class RdfsDatatypeDsl(
     /**
      * Add an rdfs:label to the datatype.
      */
-    fun label(value: String, language: String? = null) {
+    public fun label(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -328,7 +333,7 @@ class RdfsDatatypeDsl(
     /**
      * Add an rdfs:comment to the datatype.
      */
-    fun comment(value: String, language: String? = null) {
+    public fun comment(value: String, language: String? = null): Unit {
         val literal = if (language != null) {
             lang(value, language)
         } else {
@@ -340,28 +345,28 @@ class RdfsDatatypeDsl(
     /**
      * Add an rdfs:seeAlso link.
      */
-    fun seeAlso(iri: Iri) {
+    public fun seeAlso(iri: Iri): Unit {
         graphDsl.triple(datatypeResource, RDFS.seeAlso, iri)
     }
     
     /**
      * Add an rdfs:seeAlso link (by IRI string).
      */
-    fun seeAlso(iriString: String) {
+    public fun seeAlso(iriString: String): Unit {
         seeAlso(resolveIri(iriString))
     }
     
     /**
      * Add an rdfs:isDefinedBy link.
      */
-    fun isDefinedBy(iri: Iri) {
+    public fun isDefinedBy(iri: Iri): Unit {
         graphDsl.triple(datatypeResource, RDFS.isDefinedBy, iri)
     }
     
     /**
      * Add an rdfs:isDefinedBy link (by IRI string).
      */
-    fun isDefinedBy(iriString: String) {
+    public fun isDefinedBy(iriString: String): Unit {
         isDefinedBy(resolveIri(iriString))
     }
 }
@@ -369,7 +374,7 @@ class RdfsDatatypeDsl(
 /**
  * Top-level function to create an RDFS ontology using the DSL.
  */
-fun rdfs(block: RdfsDsl.() -> Unit): MutableRdfGraph {
+public fun rdfs(block: RdfsDsl.() -> Unit): MutableRdfGraph {
     val dsl = RdfsDsl()
     dsl.apply(block)
     return dsl.build()

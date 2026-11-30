@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
@@ -67,7 +68,8 @@ import org.apache.jena.sparql.util.MappedLoader
 internal object JenaQuerySandbox {
 
     /** Parses the text of a sandboxed query (see [parseSelect]) and [check]s it. */
-    fun parseChecked(sparql: String): Query = QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql)).also { check(it) }
+    fun parseChecked(sparql: String): Query =
+        QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql, sandboxed = true)).also { check(it) }
 
     fun check(query: Query) = check(Algebra.compile(query))
 
@@ -97,7 +99,7 @@ internal object JenaQuerySandbox {
     /** [now] plus [timeout] (at least 1 ns); [Long.MAX_VALUE] (no deadline) when that does not fit in a Long. */
     fun deadlineAfter(now: Long, timeout: java.time.Duration): Long = try {
         Math.addExact(now, timeout.toNanos().coerceAtLeast(1)).let { if (it == Long.MAX_VALUE) it - 1 else it }
-    } catch (e: ArithmeticException) {
+    } catch (_: ArithmeticException) {
         Long.MAX_VALUE
     }
 
@@ -147,6 +149,7 @@ internal object JenaQuerySandbox {
         private val clock: () -> Long,
         private val memory: SandboxMemoryBudget,
     ) : FunctionRegistry() {
+        @Suppress("OVERRIDE_DEPRECATION")
         override fun get(uri: String): FunctionFactory? = getFunctionFactory(uri)
         override fun getFunctionFactory(uri: String): FunctionFactory? {
             if (JenaCost.ofFunction(uri) != null && base.isRegistered(uri)) base.getFunctionFactory(uri)?.let { return it }

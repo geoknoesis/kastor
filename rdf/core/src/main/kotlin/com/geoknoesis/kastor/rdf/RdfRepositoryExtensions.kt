@@ -1,6 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
-
-import java.io.InputStream
 
 /**
  * Provider-agnostic extensions for RDF repository (dataset) operations.
@@ -40,7 +39,7 @@ import java.io.InputStream
  */
 @JvmOverloads
 @Throws(RdfException::class)
-fun RdfRepository.serializeDataset(format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+public fun RdfRepository.serializeDataset(format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
     val formatEnum = RdfFormat.fromStringOrThrow(format)
     if (!RdfFormat.isQuadFormat(formatEnum)) {
         throw IllegalArgumentException("Format '${formatEnum.formatName}' is not a quad format. Use serializeGraph() for graph formats, or use TRIG or N-QUADS for datasets.")
@@ -56,7 +55,7 @@ fun RdfRepository.serializeDataset(format: String, options: SerializationOptions
  * @return The serialized RDF dataset as a string
  */
 @Throws(RdfException::class)
-fun RdfRepository.serializeDataset(
+public fun RdfRepository.serializeDataset(
     format: String,
     configure: SerializationOptions.Builder.() -> Unit
 ): String {
@@ -76,7 +75,7 @@ fun RdfRepository.serializeDataset(
  */
 @JvmOverloads
 @Throws(RdfException::class)
-fun RdfRepository.serializeDataset(format: RdfFormat, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+public fun RdfRepository.serializeDataset(format: RdfFormat, options: SerializationOptions = SerializationOptions.DEFAULT): String {
     if (!RdfFormat.isQuadFormat(format)) {
         throw IllegalArgumentException("Format '${format.formatName}' is not a quad format. Use serializeGraph() for graph formats, or use TRIG or N-QUADS for datasets.")
     }
@@ -129,7 +128,7 @@ fun RdfRepository.serializeDataset(format: RdfFormat, options: SerializationOpti
  * @return The serialized RDF dataset as a string
  */
 @Throws(RdfException::class)
-fun RdfRepository.serializeDataset(
+public fun RdfRepository.serializeDataset(
     format: RdfFormat,
     configure: SerializationOptions.Builder.() -> Unit
 ): String {

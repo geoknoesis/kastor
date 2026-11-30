@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.gradle
 
 import com.geoknoesis.kastor.gen.gradle.tasks.OntologyGenerationTask
@@ -8,10 +9,12 @@ import org.gradle.api.Project
 import org.gradle.api.file.SourceDirectorySet
 import org.gradle.api.internal.project.ProjectInternal
 import org.gradle.testfixtures.ProjectBuilder
+import org.junit.jupiter.api.Assumptions
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -147,5 +150,126 @@ class PluginRobustnessTest {
         assertFalse(expected in sourceSets.getValue("desktop/test").kotlin.srcDirs)
         assertFalse(expected in sourceSets.getValue("metadata/main").kotlin.srcDirs)
         assertFalse(expected in sourceSets.getValue("android/main").kotlin.srcDirs)
+    }
+
+    @Test
+    fun `VocabularyGenerator deduplicates punned IRIs used as both class and property`() {
+        val ns = "https://example.org/vocab#"
+        val punnedIri = "${ns}Thing"
+        val logger = object : com.google.devtools.ksp.processing.KSPLogger {
+            override fun logging(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun info(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun warn(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun error(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun exception(e: Throwable) = Unit
+        }
+        val shape = com.geoknoesis.kastor.gen.processor.api.model.ShaclShape(
+            shapeIri = "${ns}ThingShape",
+            targetClass = punnedIri,
+            properties = listOf(
+                com.geoknoesis.kastor.gen.processor.api.model.ShaclProperty(
+                    path = punnedIri,
+                    name = "Thing",
+                    description = "Punned term",
+                    datatype = null,
+                    targetClass = null,
+                    minCount = null,
+                    maxCount = null,
+                ),
+            ),
+        )
+        val context = com.geoknoesis.kastor.gen.processor.api.model.JsonLdContext(
+            prefixes = mapOf("ex" to ns),
+            baseIri = com.geoknoesis.kastor.rdf.Iri(ns),
+            typeMappings = mapOf("Thing" to com.geoknoesis.kastor.rdf.Iri(punnedIri)),
+            propertyMappings = mapOf(
+                "Thing" to com.geoknoesis.kastor.gen.processor.api.model.JsonLdProperty(
+                    id = com.geoknoesis.kastor.rdf.Iri(punnedIri),
+                    type = null,
+                ),
+            ),
+        )
+        val source = VocabularyGenerator(logger)
+            .generateVocabularyFile(listOf(shape), context, "EX", ns, "ex", "example.vocab")
+            .toString()
+        val declarations = Regex("""val\s+Thing\s*:""").findAll(source).count()
+        assertEquals(1, declarations, "Expected exactly one Thing property for punned IRI, got:\n$source")
+        assertTrue(source.contains("Punned term"), "Expected non-blank description to be preserved:\n$source")
+    }
+
+    @Test
+    fun `VocabularyGenerator disambiguates JVM getter clashes such as dcat Dataset and dataset`() {
+        val ns = "http://www.w3.org/ns/dcat#"
+        val logger = object : com.google.devtools.ksp.processing.KSPLogger {
+            override fun logging(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun info(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun warn(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun error(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) = Unit
+            override fun exception(e: Throwable) = Unit
+        }
+        val catalogShape = com.geoknoesis.kastor.gen.processor.api.model.ShaclShape(
+            shapeIri = "${ns}CatalogShape",
+            targetClass = "${ns}Catalog",
+            properties = listOf(
+                com.geoknoesis.kastor.gen.processor.api.model.ShaclProperty(
+                    path = "${ns}dataset", name = "dataset", description = "Catalog dataset property",
+                    datatype = null, targetClass = "${ns}Dataset", minCount = null, maxCount = null,
+                ),
+                com.geoknoesis.kastor.gen.processor.api.model.ShaclProperty(
+                    path = "${ns}Namespace", name = "Namespace", description = "Clashes with Vocabulary.namespace getter",
+                    datatype = null, targetClass = null, minCount = null, maxCount = null,
+                ),
+            ),
+        )
+        val datasetShape = com.geoknoesis.kastor.gen.processor.api.model.ShaclShape(
+            shapeIri = "${ns}DatasetShape",
+            targetClass = "${ns}Dataset",
+            properties = emptyList(),
+        )
+        val context = com.geoknoesis.kastor.gen.processor.api.model.JsonLdContext(
+            prefixes = mapOf("dcat" to ns),
+            baseIri = com.geoknoesis.kastor.rdf.Iri(ns),
+            typeMappings = emptyMap(),
+            propertyMappings = emptyMap(),
+        )
+        val source = VocabularyGenerator(logger)
+            .generateVocabularyFile(listOf(catalogShape, datasetShape), context, "DCAT", ns, "dcat", "example.vocab")
+            .toString()
+        val propNames = Regex("""val\s+`?([A-Za-z0-9_]+)`?\s*:""").findAll(source).map { it.groupValues[1] }.toList()
+        val getters = propNames.map { id ->
+            if (id.length > 2 && id.startsWith("is") && id[2] !in 'a'..'z') id
+            else "get" + id.replaceFirstChar(Char::uppercaseChar)
+        }
+        assertEquals(getters.size, getters.toSet().size, "JVM getter clash in generated vocabulary:\n$source")
+        assertTrue("dcat_Dataset" in propNames && "dcat_dataset" in propNames, "Expected disambiguated Dataset/dataset in $propNames")
+        assertTrue("NamespaceTerm" in propNames, "Expected Namespace to be suffixed away from getNamespace in $propNames")
+    }
+
+    @Test
+    fun `a symlink entry in the manifest fails before deleting its target`() {
+        val first = task()
+        first.generateOntology()
+        val out = first.outputDirectory.get().asFile
+        val outside = File(dir, "victim.kt").apply { writeText("keep me") }
+        val link = File(out, "demo/domain/link.kt")
+        val created = runCatching { Files.createSymbolicLink(link.toPath(), outside.toPath()) }.isSuccess
+        Assumptions.assumeTrue(created, "OS does not permit unprivileged symlink creation")
+
+        val manifest = File(out, ".kastor-generated-files")
+        manifest.writeText(manifest.readText() + "\ndemo/domain/link.kt")
+
+        val e = assertFailsWith<GradleException> { task().generateOntology() }
+        assertTrue(e.message!!.contains("symbolic link") || e.message!!.contains("escapes"), e.message)
+        assertTrue(outside.isFile && outside.readText() == "keep me", "symlink target must not be deleted")
+    }
+
+    @Test
+    fun `case-insensitive duplicate ontology names are rejected`() {
+        val project = project()
+        val ontologies = project.extensions.getByType(OntoMapperExtension::class.java).ontologies
+        ontologies.create("dcat")
+        val e = assertFailsWith<Exception> { ontologies.create("DCAT") }
+        val messages = generateSequence<Throwable>(e) { it.cause }.mapNotNull { it.message }.joinToString(" | ")
+        assertTrue("differ only in case" in messages, messages)
     }
 }

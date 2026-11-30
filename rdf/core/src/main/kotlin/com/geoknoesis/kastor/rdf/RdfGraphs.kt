@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 // The graph interfaces of the term model: read-only graphs, the modification-stamp contract, mutable
@@ -9,9 +10,9 @@ package com.geoknoesis.kastor.rdf
  * A graph is a set of RDF triples. This interface provides operations for
  * managing triples within a graph.
  */
-interface RdfGraph {
+public interface RdfGraph {
     /** Match a pattern. Indexed providers override this to avoid scanning the graph. */
-    fun find(subject: RdfResource? = null, predicate: Iri? = null, obj: RdfTerm? = null): List<RdfTriple> =
+    public fun find(subject: RdfResource? = null, predicate: Iri? = null, obj: RdfTerm? = null): List<RdfTriple> =
         getTriplesSequence().filter {
             (subject == null || it.subject == subject) && (predicate == null || it.predicate == predicate) &&
                 (obj == null || it.obj == obj)
@@ -25,7 +26,7 @@ interface RdfGraph {
      * @param triple The triple to check
      * @return true if the triple exists, false otherwise
      */
-    fun hasTriple(triple: RdfTriple): Boolean
+    public fun hasTriple(triple: RdfTriple): Boolean
     
     /**
      * Gets all triples in the graph.
@@ -36,7 +37,7 @@ interface RdfGraph {
      * 
      * @return List of all triples (defensive copy)
      */
-    fun getTriples(): List<RdfTriple>
+    public fun getTriples(): List<RdfTriple>
     
     /**
      * Gets all triples in the graph as a lazy sequence.
@@ -56,12 +57,12 @@ interface RdfGraph {
      * 
      * @return Sequence of all triples (lazy evaluation)
      */
-    fun getTriplesSequence(): Sequence<RdfTriple> = getTriples().asSequence()
+    public fun getTriplesSequence(): Sequence<RdfTriple> = getTriples().asSequence()
     
     /**
      * Get the number of triples in this graph.
      */
-    fun size(): Int
+    public fun size(): Int
 }
 
 /**
@@ -121,13 +122,13 @@ interface RdfGraph {
  * stale cache hit. To read both atomically, read them inside [RdfRepository.readTransaction] of the owning repository
  * where the provider holds a lock for it (the memory provider does).
  */
-interface VersionedRdfGraph : RdfGraph {
+public interface VersionedRdfGraph : RdfGraph {
     /**
      * The stamp of the content the calling thread would read from this graph right now (see [VersionedRdfGraph]):
      * the committed stamp, or inside the caller's own write transaction the private stamp of its latest write to
      * the graph. Read it **before** the content it is meant to describe. Only equality is meaningful to consumers.
      */
-    val modificationStamp: Long
+    public val modificationStamp: Long
 }
 
 /**
@@ -138,7 +139,7 @@ interface VersionedRdfGraph : RdfGraph {
 /** Batch size of the default streaming `addTriples`/`removeTriples` overloads of [MutableRdfGraph]. */
 internal const val STREAMING_WRITE_BATCH_SIZE: Int = 10_000
 
-interface MutableRdfGraph : RdfGraph {
+public interface MutableRdfGraph : RdfGraph {
     /**
      * Adds a single triple to the graph.
      * 
@@ -147,7 +148,7 @@ interface MutableRdfGraph : RdfGraph {
      * 
      * @param triple The triple to add
      */
-    fun addTriple(triple: RdfTriple)
+    public fun addTriple(triple: RdfTriple): Unit
 
     /**
      * Adds multiple triples to the graph.
@@ -157,19 +158,19 @@ interface MutableRdfGraph : RdfGraph {
      * 
      * @param triples The triples to add
      */
-    fun addTriples(triples: Collection<RdfTriple>)
+    public fun addTriples(triples: Collection<RdfTriple>): Unit
 
     /**
      * Remove a triple from this graph.
      * @return true if the triple was removed, false if it wasn't present
      */
-    fun removeTriple(triple: RdfTriple): Boolean
+    public fun removeTriple(triple: RdfTriple): Boolean
 
     /**
      * Remove multiple triples from this graph.
      * @return true if any triples were removed
      */
-    fun removeTriples(triples: Collection<RdfTriple>): Boolean
+    public fun removeTriples(triples: Collection<RdfTriple>): Boolean
 
     /**
      * Adds triples from an [Iterable] that need not be a [Collection].
@@ -177,7 +178,7 @@ interface MutableRdfGraph : RdfGraph {
      * Collections are delegated to the `Collection` overload; other iterables are streamed like a
      * [Sequence]. Transactional providers override this to write in a single transaction.
      */
-    fun addTriples(triples: Iterable<RdfTriple>) {
+    public fun addTriples(triples: Iterable<RdfTriple>): Unit {
         if (triples is Collection<RdfTriple>) addTriples(triples) else addTriples(triples.asSequence())
     }
 
@@ -186,7 +187,7 @@ interface MutableRdfGraph : RdfGraph {
      * materialised. The default writes bounded batches through the `Collection` overload; transactional
      * providers (Jena, RDF4J) override it to stream into a single transaction.
      */
-    fun addTriples(triples: Sequence<RdfTriple>) {
+    public fun addTriples(triples: Sequence<RdfTriple>): Unit {
         triples.chunked(STREAMING_WRITE_BATCH_SIZE).forEach { batch -> addTriples(batch) }
     }
 
@@ -194,14 +195,14 @@ interface MutableRdfGraph : RdfGraph {
      * Removes triples from an [Iterable]; delegation as for the `Iterable` [addTriples] overload.
      * @return true if any triples were removed
      */
-    fun removeTriples(triples: Iterable<RdfTriple>): Boolean =
+    public fun removeTriples(triples: Iterable<RdfTriple>): Boolean =
         if (triples is Collection<RdfTriple>) removeTriples(triples) else removeTriples(triples.asSequence())
 
     /**
      * Removes triples from a [Sequence] while streaming (bounded batches by default).
      * @return true if any triples were removed
      */
-    fun removeTriples(triples: Sequence<RdfTriple>): Boolean {
+    public fun removeTriples(triples: Sequence<RdfTriple>): Boolean {
         var changed = false
         triples.chunked(STREAMING_WRITE_BATCH_SIZE).forEach { batch -> if (removeTriples(batch)) changed = true }
         return changed
@@ -211,7 +212,7 @@ interface MutableRdfGraph : RdfGraph {
      * Clear all triples from this graph.
      * @return true if any triples were removed
      */
-    fun clear(): Boolean
+    public fun clear(): Boolean
 }
 
 /**
@@ -225,13 +226,13 @@ interface MutableRdfGraph : RdfGraph {
  * Graph implementations (like SparqlGraph) should implement this interface
  * to enable dataset optimization.
  */
-interface SourceTrackedGraph : RdfGraph {
+public interface SourceTrackedGraph : RdfGraph {
     /**
      * The repository this graph comes from, if known.
      * 
      * @return The source repository, or null if not tracked
      */
-    val sourceRepository: RdfRepository?
+    public val sourceRepository: RdfRepository?
     
     /**
      * The name of this graph in the source repository, if known.
@@ -240,7 +241,7 @@ interface SourceTrackedGraph : RdfGraph {
      * 
      * @return The graph name in the source repository, or null for default graph
      */
-    val sourceGraphName: Iri?
+    public val sourceGraphName: Iri?
 }
 
 

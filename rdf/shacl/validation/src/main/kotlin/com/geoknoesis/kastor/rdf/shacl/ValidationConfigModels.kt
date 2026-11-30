@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.Dataset
@@ -5,7 +6,7 @@ import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.RdfGraph
 
 /** Compile-cache digest algorithm (architecture §9.3). */
-enum class ShapesDigestMode {
+public enum class ShapesDigestMode {
     /** Deterministic structural digest of the shapes triples: the only implemented mode. */
     SHAPES_STRUCTURAL_DIGEST_V1,
 
@@ -19,7 +20,7 @@ enum class ShapesDigestMode {
 }
 
 /** Handling of recognised SHACL features that the native engine cannot evaluate (see [ValidationConfig.unsupportedFeatures]). */
-enum class UnsupportedFeatureHandling {
+public enum class UnsupportedFeatureHandling {
     /** Fail with [ShaclValidationException] ("Unsupported SHACL feature ..."). */
     FAIL,
     /** Ignore the construct and add a [ValidationWarning] to the report. */
@@ -27,7 +28,7 @@ enum class UnsupportedFeatureHandling {
 }
 
 /** Policy when per-focus buffers overflow in streaming mode (architecture §9.4). */
-enum class StreamingBufferPolicy {
+public enum class StreamingBufferPolicy {
     BATCH_FALLBACK,
     SKIP_WITH_WARNING,
 }
@@ -38,10 +39,23 @@ enum class StreamingBufferPolicy {
  * When [shapesGraphVersion] is set, the native engine verifies the structural digest
  * against the last compiled entry; mismatch raises [StaleShapesGraphTagException].
  */
-data class CacheConfig(
-    val shapesGraphVersion: String? = null,
-    val shapesDigestMode: ShapesDigestMode = ShapesDigestMode.SHAPES_STRUCTURAL_DIGEST_V1,
-)
+public class CacheConfig(
+    public val shapesGraphVersion: String? = null,
+    public val shapesDigestMode: ShapesDigestMode = ShapesDigestMode.SHAPES_STRUCTURAL_DIGEST_V1,
+) {
+    public fun copy(
+        shapesGraphVersion: String? = this.shapesGraphVersion,
+        shapesDigestMode: ShapesDigestMode = this.shapesDigestMode,
+    ): CacheConfig = CacheConfig(shapesGraphVersion = shapesGraphVersion, shapesDigestMode = shapesDigestMode)
+
+    public override fun equals(other: Any?): Boolean =
+        this === other || (other is CacheConfig && shapesGraphVersion == other.shapesGraphVersion && shapesDigestMode == other.shapesDigestMode)
+
+    public override fun hashCode(): Int = java.util.Objects.hash(shapesGraphVersion, shapesDigestMode)
+
+    public override fun toString(): String =
+        "CacheConfig(shapesGraphVersion=$shapesGraphVersion, shapesDigestMode=$shapesDigestMode)"
+}
 
 /**
  * `owl:imports` closure on the shapes graph (architecture §9.2).
@@ -52,26 +66,72 @@ data class CacheConfig(
  * [ValidationWarning] (`ksh:warning` in RDF; see [ValidationConfig.includeWarnings]): the shapes it would contribute
  * are not validated.
  */
-data class ImportConfig(
-    val resolveOwlImports: Boolean = false,
-    val maxImportDepth: Int = 32,
+public class ImportConfig(
+    public val resolveOwlImports: Boolean = false,
+    public val maxImportDepth: Int = 32,
     /**
      * Fetching imports over the network was planned and never implemented: nothing is ever fetched. The only effect
      * of `true` is that an import without a graph in [DatasetValidationConfig.auxiliaryGraphs] makes validation fail
      * with a [ShapesGraphAccessException] instead of being skipped with a warning.
      */
     @Deprecated("Network fetch is not implemented: true only turns an unresolved import into a ShapesGraphAccessException. It is kept for binary compatibility and will be removed.")
-    val allowImportFetch: Boolean = false,
-)
+    public val allowImportFetch: Boolean = false,
+) {
+    @Suppress("DEPRECATION")
+    public fun copy(
+        resolveOwlImports: Boolean = this.resolveOwlImports,
+        maxImportDepth: Int = this.maxImportDepth,
+        allowImportFetch: Boolean = this.allowImportFetch,
+    ): ImportConfig = ImportConfig(
+        resolveOwlImports = resolveOwlImports,
+        maxImportDepth = maxImportDepth,
+        allowImportFetch = allowImportFetch,
+    )
+
+    @Suppress("DEPRECATION")
+    public override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is ImportConfig &&
+                resolveOwlImports == other.resolveOwlImports &&
+                maxImportDepth == other.maxImportDepth &&
+                allowImportFetch == other.allowImportFetch
+            )
+
+    @Suppress("DEPRECATION")
+    public override fun hashCode(): Int = java.util.Objects.hash(resolveOwlImports, maxImportDepth, allowImportFetch)
+
+    @Suppress("DEPRECATION")
+    public override fun toString(): String =
+        "ImportConfig(resolveOwlImports=$resolveOwlImports, maxImportDepth=$maxImportDepth, allowImportFetch=$allowImportFetch)"
+}
 
 /**
- * Streaming / buffering controls (architecture §9.4). No engine implements streaming validation, so these values are
- * never read ([ValidationConfig.streaming] is deprecated).
+ * Streaming / buffering controls (architecture §9.4). No engine implements streaming validation.
  */
-data class StreamingConfigExtension(
-    val maxPerFocusBuffer: Int = 10_000,
-    val streamingBufferPolicy: StreamingBufferPolicy = StreamingBufferPolicy.BATCH_FALLBACK,
-)
+public class StreamingConfigExtension(
+    public val maxPerFocusBuffer: Int = 10_000,
+    public val streamingBufferPolicy: StreamingBufferPolicy = StreamingBufferPolicy.BATCH_FALLBACK,
+) {
+    public fun copy(
+        maxPerFocusBuffer: Int = this.maxPerFocusBuffer,
+        streamingBufferPolicy: StreamingBufferPolicy = this.streamingBufferPolicy,
+    ): StreamingConfigExtension = StreamingConfigExtension(
+        maxPerFocusBuffer = maxPerFocusBuffer,
+        streamingBufferPolicy = streamingBufferPolicy,
+    )
+
+    public override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is StreamingConfigExtension &&
+                maxPerFocusBuffer == other.maxPerFocusBuffer &&
+                streamingBufferPolicy == other.streamingBufferPolicy
+            )
+
+    public override fun hashCode(): Int = java.util.Objects.hash(maxPerFocusBuffer, streamingBufferPolicy)
+
+    public override fun toString(): String =
+        "StreamingConfigExtension(maxPerFocusBuffer=$maxPerFocusBuffer, streamingBufferPolicy=$streamingBufferPolicy)"
+}
 
 /**
  * Dataset-oriented validation wiring (architecture §9.2).
@@ -79,13 +139,41 @@ data class StreamingConfigExtension(
  * [auxiliaryGraphs] supplies IRIs not present on the given [com.geoknoesis.kastor.rdf.Dataset]
  * (offline closure). [shapesGraphNamedGraph] selects shapes from the dataset when non-null.
  */
-data class DatasetValidationConfig(
-    val shapesGraphNamedGraph: Iri? = null,
-    val auxiliaryGraphs: Map<Iri, RdfGraph> = emptyMap(),
-    val discoverShapesGraphFromData: Boolean = true,
+public class DatasetValidationConfig(
+    public val shapesGraphNamedGraph: Iri? = null,
+    public val auxiliaryGraphs: Map<Iri, RdfGraph> = emptyMap(),
+    public val discoverShapesGraphFromData: Boolean = true,
     /**
      * Optional dataset used to resolve [shapesGraphNamedGraph] and `sh:shapesGraph` targets
      * when calling [ShaclValidator.validate]; [ShaclValidator.validateDataset] passes its argument here implicitly.
      */
-    val validationDataset: Dataset? = null,
-)
+    public val validationDataset: Dataset? = null,
+) {
+    public fun copy(
+        shapesGraphNamedGraph: Iri? = this.shapesGraphNamedGraph,
+        auxiliaryGraphs: Map<Iri, RdfGraph> = this.auxiliaryGraphs,
+        discoverShapesGraphFromData: Boolean = this.discoverShapesGraphFromData,
+        validationDataset: Dataset? = this.validationDataset,
+    ): DatasetValidationConfig = DatasetValidationConfig(
+        shapesGraphNamedGraph = shapesGraphNamedGraph,
+        auxiliaryGraphs = auxiliaryGraphs,
+        discoverShapesGraphFromData = discoverShapesGraphFromData,
+        validationDataset = validationDataset,
+    )
+
+    public override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is DatasetValidationConfig &&
+                shapesGraphNamedGraph == other.shapesGraphNamedGraph &&
+                auxiliaryGraphs == other.auxiliaryGraphs &&
+                discoverShapesGraphFromData == other.discoverShapesGraphFromData &&
+                validationDataset == other.validationDataset
+            )
+
+    public override fun hashCode(): Int =
+        java.util.Objects.hash(shapesGraphNamedGraph, auxiliaryGraphs, discoverShapesGraphFromData, validationDataset)
+
+    public override fun toString(): String =
+        "DatasetValidationConfig(shapesGraphNamedGraph=$shapesGraphNamedGraph, auxiliaryGraphs=$auxiliaryGraphs, " +
+            "discoverShapesGraphFromData=$discoverShapesGraphFromData, validationDataset=$validationDataset)"
+}

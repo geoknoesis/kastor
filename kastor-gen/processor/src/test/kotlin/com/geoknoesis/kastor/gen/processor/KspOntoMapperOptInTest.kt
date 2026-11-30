@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor
 
 import com.geoknoesis.kastor.gen.processor.internal.core.OntoMapperProcessor

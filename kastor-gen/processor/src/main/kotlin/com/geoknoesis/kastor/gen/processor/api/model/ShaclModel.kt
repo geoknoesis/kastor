@@ -1,6 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.api.model
 
 import com.geoknoesis.kastor.rdf.Iri as RdfIri
+import com.geoknoesis.kastor.rdf.RdfTerm
 
 /**
  * Model representing a SHACL NodeShape.
@@ -21,6 +23,24 @@ public data class ShaclShape(
     val parentClasses: List<String> = emptyList(),
     /** `sh:deactivated true`: the shape's constraints are not validated (types are still generated). */
     val deactivated: Boolean = false,
+    /** `sh:closed true`: reject predicates not declared directly on this shape or in [ignoredProperties]. */
+    val closed: Boolean = false,
+    /** Predicates permitted alongside direct properties when [closed] is true (`sh:ignoredProperties`). */
+    val ignoredProperties: List<String> = emptyList(),
+    /** All direct IRI property paths declared via `sh:property` on this shape (used by `sh:closed`). */
+    val directPropertyPaths: List<String> = emptyList(),
+    /** Non-inherited `sh:node` constraints on this node shape (inline shapes or helper shapes without a targetClass). */
+    val nodeShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Node-level `sh:and` shape constraints. */
+    val andShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Node-level `sh:or` shape constraints. */
+    val orShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Node-level `sh:not` shape constraints. */
+    val notShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Node-level `sh:xone` shape constraints. */
+    val xoneShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Diagnostic notes for SHACL constructs on this shape that embedded validation cannot check inline. */
+    val unsupportedConstraints: List<String> = emptyList(),
 )
 
 /**
@@ -100,18 +120,75 @@ public data class ShaclProperty(
     val nodeKindUnsatisfiable: Boolean = false,
     /** Typed bounds, including inherited constraints. Override the decimal-only fields for each supplied kind. */
     val numericBoundsTyped: List<ShaclNumericBound> = emptyList(),
+    /** Exact RDF terms for `sh:hasValue`. Text-only values from programmatic models remain supported. */
+    val hasValueTerms: List<RdfTerm> = emptyList(),
+    /** Parsed inline or referenced `sh:qualifiedValueShape` constraint. */
+    val qualifiedValueShapeConstraint: ShaclShapeConstraint? = null,
+    /** `sh:qualifiedValueShapesDisjoint true`: values matching sibling qualified shapes do not count toward this one. */
+    val qualifiedValueShapesDisjoint: Boolean = false,
+    /** Sibling `sh:qualifiedValueShape` constraints from other property shapes of the same node shape. */
+    val siblingQualifiedValueShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Additional qualified value shape constraints merged onto this path (e.g. multiple QVS property shapes). */
+    val additionalQualifiedConstraints: List<ShaclQualifiedConstraint> = emptyList(),
+    /** `sh:uniqueLang true`: no two values may share the same language tag (case-insensitive). */
+    val uniqueLang: Boolean = false,
+    /** `sh:languageIn ( ... )`: allowed BCP 47 language tag ranges. */
+    val languageIn: List<String>? = null,
+    /** Property-pair `sh:equals` target predicate IRIs. */
+    val equalsPaths: List<String> = emptyList(),
+    /** Property-pair `sh:disjoint` target predicate IRIs. */
+    val disjointPaths: List<String> = emptyList(),
+    /** Property-pair `sh:lessThan` target predicate IRIs. */
+    val lessThanPaths: List<String> = emptyList(),
+    /** Property-pair `sh:lessThanOrEquals` target predicate IRIs. */
+    val lessThanOrEqualsPaths: List<String> = emptyList(),
+    /** Property-level `sh:node` shape constraints. */
+    val nodeShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Property-level `sh:and` shape constraints. */
+    val andShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Property-level `sh:or` shape constraints. */
+    val orShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Property-level `sh:not` shape constraints. */
+    val notShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** Property-level `sh:xone` shape constraints. */
+    val xoneShapes: List<ShaclShapeConstraint> = emptyList(),
+    /** True when [targetClass] was inferred purely from `sh:node` for Kotlin typing (not an explicit `sh:class`). */
+    val targetClassInferredFromNode: Boolean = false,
+    /** True when [datatype]/[targetClass]/[nodeKind] was inferred from logical/qualified/lang constraints for Kotlin typing. */
+    val typeInferredFromLogical: Boolean = false,
+    /** Diagnostic notes for SHACL constructs on this property that embedded validation cannot check inline. */
+    val unsupportedConstraints: List<String> = emptyList(),
 ) {
     /** All applicable bounds, preserving each bound's numeric promotion semantics. */
-    val numericBounds: List<ShaclNumericBound>
+    public val numericBounds: List<ShaclNumericBound>
         get() = numericBounds(numericBoundsTyped, minInclusive, maxInclusive, minExclusive, maxExclusive)
 
     /** Every `sh:pattern` that applies to the path: [pattern] (with [patternFlags]) and [additionalPatterns]. */
-    val patterns: List<ShaclPattern>
+    public val patterns: List<ShaclPattern>
         get() = listOfNotNull(pattern?.let { ShaclPattern(it, patternFlags) }) + additionalPatterns
 
     /** Every `sh:hasValue` that applies to the path: [hasValue] and [additionalHasValues]. */
-    val hasValues: List<String>
+    public val hasValues: List<String>
         get() = listOfNotNull(hasValue) + additionalHasValues
+
+    /** Every qualified value shape constraint that applies to this property path. */
+    public val qualifiedConstraints: List<ShaclQualifiedConstraint>
+        get() {
+            val primaryShape = qualifiedValueShapeConstraint
+                ?: qualifiedValueShape?.let { ShaclShapeConstraint(shapeIri = it) }
+            val primary = primaryShape?.let {
+                ShaclQualifiedConstraint(
+                    shape = it,
+                    minCount = qualifiedMinCount,
+                    maxCount = qualifiedMaxCount,
+                    disjoint = qualifiedValueShapesDisjoint,
+                    siblingShapes = siblingQualifiedValueShapes,
+                    severity = severity,
+                    message = message,
+                )
+            }
+            return listOfNotNull(primary) + additionalQualifiedConstraints
+        }
 }
 
 /** One `sh:pattern` with its `sh:flags`. */
@@ -199,6 +276,7 @@ public data class OntologyModel(
     val shapes: List<ShaclShape>,
     val context: JsonLdContext,
     val enums: List<EnumModel> = emptyList(),
+    val ontologyClasses: List<OntologyClass> = emptyList(),
 )
 
 

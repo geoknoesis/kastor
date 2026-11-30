@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /*
  * Compiled mirror of the Kotlin samples in the repository README.md.
  *

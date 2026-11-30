@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.hermit
 
 import com.geoknoesis.kastor.rdf.*
@@ -47,7 +48,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * headers or declaration triples as "inferred". [ReasonerConfig.materializationThreshold] is enforced
  * for every added triple.
  */
-class HermitRdfReasoner internal constructor(
+public class HermitRdfReasoner internal constructor(
     private val config: ReasonerConfig,
     /** Creates the engine; replaceable in tests. */
     private val engineFactory: (OWLOntology, org.semanticweb.HermiT.Configuration) -> OWLReasoner,
@@ -70,7 +71,7 @@ class HermitRdfReasoner internal constructor(
         engineFactory: (OWLOntology, org.semanticweb.HermiT.Configuration) -> OWLReasoner,
     ) : this(config, engineFactory, Loads.PERMITS)
 
-    constructor(config: ReasonerConfig) : this(config, { ontology, options -> ReasonerFactory().createReasoner(ontology, options) }, Loads.PERMITS)
+    public constructor(config: ReasonerConfig) : this(config, { ontology, options -> ReasonerFactory().createReasoner(ontology, options) }, Loads.PERMITS)
 
     /** Shared limit on background loads (OWL API loading plus engine creation). */
     private object Loads {
@@ -102,10 +103,10 @@ class HermitRdfReasoner internal constructor(
         require(config.materializationThreshold > 0 && config.maxMemoryUsage > 0 && !config.timeout.isNegative && !config.timeout.isZero)
         require(config.customRules.isEmpty()) { "HermiT custom rules are unsupported" }
     }
-    override fun reason(graph: RdfGraph): ReasoningResult = compute(graph, true, config.includeAxioms)
-    override fun isConsistent(graph: RdfGraph): Boolean = compute(graph, false, false).consistencyCheck.isConsistent
-    override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> = reason(graph).inferredTriples
-    override fun classify(graph: RdfGraph): ClassificationResult = compute(graph, false, true).classification
+    public override fun reason(graph: RdfGraph): ReasoningResult = compute(graph, true, config.includeAxioms)
+    public override fun isConsistent(graph: RdfGraph): Boolean = compute(graph, false, false).consistencyCheck.isConsistent
+    public override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> = reason(graph).inferredTriples
+    public override fun classify(graph: RdfGraph): ClassificationResult = compute(graph, false, true).classification
         ?: throw IllegalStateException("Cannot classify an inconsistent ontology")
 
     private fun compute(graph: RdfGraph, materialize: Boolean, classify: Boolean): ReasoningResult {
@@ -237,8 +238,14 @@ class HermitRdfReasoner internal constructor(
             checkBudget()
             for (axiom in axioms) {
                 checkBudget()
-                if (ontology.containsAxiomIgnoreAnnotations(axiom, true)) continue
+                if (ontology.containsAxiom(
+                        axiom,
+                        org.semanticweb.owlapi.model.parameters.Imports.INCLUDED,
+                        org.semanticweb.owlapi.model.parameters.AxiomAnnotations.IGNORE_AXIOM_ANNOTATIONS,
+                    )
+                ) continue
                 for (triple in triplesOf(axiom)) {
+                    checkBudget()
                     if (triple in asserted || !result.add(triple)) continue
                     require(result.size.toLong() <= config.materializationThreshold) { "Inferred triples exceed materializationThreshold" }
                 }
@@ -349,7 +356,11 @@ class HermitRdfReasoner internal constructor(
             Thread.currentThread().interrupt()
             abandonOrFail(state, load, e)
         } catch (e: java.util.concurrent.ExecutionException) {
-            throw e.cause ?: e
+            val cause = e.cause ?: e
+            if (cause is OWLOntologyCreationException) {
+                throw ReasoningException("Failed to load ontology for HermiT reasoning: ${cause.message}", RdfErrorCode.INFERENCE_ERROR, cause)
+            }
+            throw cause
         }
     }
 
@@ -395,7 +406,7 @@ class HermitRdfReasoner internal constructor(
     )
 
     /** RDF triples for an inferred axiom over named entities; axioms involving anonymous expressions are skipped. */
-    private fun triplesOf(axiom: OWLAxiom): List<RdfTriple> {
+    private fun triplesOf(axiom: OWLAxiom): Sequence<RdfTriple> {
         fun iri(entity: OWLNamedObject) = Iri(entity.iri.toString())
         fun namedClass(ce: OWLClassExpression): OWLClass? = if (ce.isOWLClass) ce.asOWLClass() else null
         fun namedObjectProperty(pe: OWLPropertyExpression): OWLObjectProperty? =
@@ -403,31 +414,31 @@ class HermitRdfReasoner internal constructor(
         fun namedDataProperty(pe: OWLPropertyExpression): OWLDataProperty? =
             if (pe is OWLDataProperty && !pe.isOWLTopDataProperty) pe else null
         fun individual(i: OWLIndividual): Iri? = if (i.isNamed) Iri(i.asOWLNamedIndividual().iri.toString()) else null
-        fun typed(subject: OWLNamedObject, type: String) = listOf(RdfTriple(iri(subject), RDF_TYPE, Iri(type)))
+        fun typed(subject: OWLNamedObject, type: String) = sequenceOf(RdfTriple(iri(subject), RDF_TYPE, Iri(type)))
 
         return when (axiom) {
             is OWLClassAssertionAxiom -> {
-                val cls = namedClass(axiom.classExpression)?.takeUnless { it.isOWLThing } ?: return emptyList()
-                val ind = individual(axiom.individual) ?: return emptyList()
-                listOf(RdfTriple(ind, RDF_TYPE, iri(cls)))
+                val cls = namedClass(axiom.classExpression)?.takeUnless { it.isOWLThing } ?: return emptySequence()
+                val ind = individual(axiom.individual) ?: return emptySequence()
+                sequenceOf(RdfTriple(ind, RDF_TYPE, iri(cls)))
             }
             is OWLSubClassOfAxiom -> {
-                val sub = namedClass(axiom.subClass)?.takeUnless { it.isOWLNothing } ?: return emptyList()
-                val sup = namedClass(axiom.superClass)?.takeUnless { it.isOWLThing } ?: return emptyList()
-                if (sub == sup) emptyList() else listOf(RdfTriple(iri(sub), SUB_CLASS_OF, iri(sup)))
+                val sub = namedClass(axiom.subClass)?.takeUnless { it.isOWLNothing } ?: return emptySequence()
+                val sup = namedClass(axiom.superClass)?.takeUnless { it.isOWLThing } ?: return emptySequence()
+                if (sub == sup) emptySequence() else sequenceOf(RdfTriple(iri(sub), SUB_CLASS_OF, iri(sup)))
             }
             is OWLEquivalentClassesAxiom -> pairs(axiom.namedClasses().toList().filterNot { it.isOWLThing || it.isOWLNothing }) { a, b ->
                 RdfTriple(iri(a), EQUIVALENT_CLASS, iri(b))
             }
             is OWLSubObjectPropertyOfAxiom -> {
-                val sub = namedObjectProperty(axiom.subProperty) ?: return emptyList()
-                val sup = namedObjectProperty(axiom.superProperty) ?: return emptyList()
-                if (sub == sup) emptyList() else listOf(RdfTriple(iri(sub), SUB_PROPERTY_OF, iri(sup)))
+                val sub = namedObjectProperty(axiom.subProperty) ?: return emptySequence()
+                val sup = namedObjectProperty(axiom.superProperty) ?: return emptySequence()
+                if (sub == sup) emptySequence() else sequenceOf(RdfTriple(iri(sub), SUB_PROPERTY_OF, iri(sup)))
             }
             is OWLSubDataPropertyOfAxiom -> {
-                val sub = namedDataProperty(axiom.subProperty) ?: return emptyList()
-                val sup = namedDataProperty(axiom.superProperty) ?: return emptyList()
-                if (sub == sup) emptyList() else listOf(RdfTriple(iri(sub), SUB_PROPERTY_OF, iri(sup)))
+                val sub = namedDataProperty(axiom.subProperty) ?: return emptySequence()
+                val sup = namedDataProperty(axiom.superProperty) ?: return emptySequence()
+                if (sub == sup) emptySequence() else sequenceOf(RdfTriple(iri(sub), SUB_PROPERTY_OF, iri(sup)))
             }
             is OWLEquivalentObjectPropertiesAxiom -> pairs(axiom.properties().toList().mapNotNull(::namedObjectProperty)) { a, b ->
                 RdfTriple(iri(a), EQUIVALENT_PROPERTY, iri(b))
@@ -436,27 +447,27 @@ class HermitRdfReasoner internal constructor(
                 RdfTriple(iri(a), EQUIVALENT_PROPERTY, iri(b))
             }
             is OWLInverseObjectPropertiesAxiom -> {
-                val first = namedObjectProperty(axiom.firstProperty) ?: return emptyList()
-                val second = namedObjectProperty(axiom.secondProperty) ?: return emptyList()
-                listOf(RdfTriple(iri(first), INVERSE_OF, iri(second)))
+                val first = namedObjectProperty(axiom.firstProperty) ?: return emptySequence()
+                val second = namedObjectProperty(axiom.secondProperty) ?: return emptySequence()
+                sequenceOf(RdfTriple(iri(first), INVERSE_OF, iri(second)))
             }
-            is OWLFunctionalObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "FunctionalProperty") } ?: emptyList()
-            is OWLInverseFunctionalObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "InverseFunctionalProperty") } ?: emptyList()
-            is OWLSymmetricObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "SymmetricProperty") } ?: emptyList()
-            is OWLAsymmetricObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "AsymmetricProperty") } ?: emptyList()
-            is OWLTransitiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "TransitiveProperty") } ?: emptyList()
-            is OWLReflexiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "ReflexiveProperty") } ?: emptyList()
-            is OWLIrreflexiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "IrreflexiveProperty") } ?: emptyList()
-            is OWLFunctionalDataPropertyAxiom -> namedDataProperty(axiom.property)?.let { typed(it, OWL + "FunctionalProperty") } ?: emptyList()
+            is OWLFunctionalObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "FunctionalProperty") } ?: emptySequence()
+            is OWLInverseFunctionalObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "InverseFunctionalProperty") } ?: emptySequence()
+            is OWLSymmetricObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "SymmetricProperty") } ?: emptySequence()
+            is OWLAsymmetricObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "AsymmetricProperty") } ?: emptySequence()
+            is OWLTransitiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "TransitiveProperty") } ?: emptySequence()
+            is OWLReflexiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "ReflexiveProperty") } ?: emptySequence()
+            is OWLIrreflexiveObjectPropertyAxiom -> namedObjectProperty(axiom.property)?.let { typed(it, OWL + "IrreflexiveProperty") } ?: emptySequence()
+            is OWLFunctionalDataPropertyAxiom -> namedDataProperty(axiom.property)?.let { typed(it, OWL + "FunctionalProperty") } ?: emptySequence()
             is OWLObjectPropertyAssertionAxiom -> {
-                val s = individual(axiom.subject) ?: return emptyList()
-                val p = namedObjectProperty(axiom.property) ?: return emptyList()
-                val o = individual(axiom.`object`) ?: return emptyList()
-                listOf(RdfTriple(s, iri(p), o))
+                val s = individual(axiom.subject) ?: return emptySequence()
+                val p = namedObjectProperty(axiom.property) ?: return emptySequence()
+                val o = individual(axiom.`object`) ?: return emptySequence()
+                sequenceOf(RdfTriple(s, iri(p), o))
             }
             is OWLDataPropertyAssertionAxiom -> {
-                val s = individual(axiom.subject) ?: return emptyList()
-                val p = namedDataProperty(axiom.property) ?: return emptyList()
+                val s = individual(axiom.subject) ?: return emptySequence()
+                val p = namedDataProperty(axiom.property) ?: return emptySequence()
                 val literal = axiom.`object`
                 val term: Literal = try {
                     if (literal.hasLang()) LangString(literal.literal, literal.lang)
@@ -464,16 +475,22 @@ class HermitRdfReasoner internal constructor(
                 } catch (e: IllegalArgumentException) {
                     // Foreign input (e.g. xml:lang="en_US") must not make the whole result unreadable.
                     LOG.warn("Skipping inferred data property value {} of {}: not a valid RDF literal ({})", literal, s, e.message)
-                    return emptyList()
+                    return emptySequence()
                 }
-                listOf(RdfTriple(s, iri(p), term))
+                sequenceOf(RdfTriple(s, iri(p), term))
             }
-            else -> emptyList()
+            else -> emptySequence()
         }
     }
 
-    private fun <T> pairs(items: List<T>, make: (T, T) -> RdfTriple): List<RdfTriple> =
-        items.flatMap { a -> items.filter { it != a }.map { b -> make(a, b) } }
+    /** Streams ordered distinct pairs lazily so callers check budget and materializationThreshold incrementally. */
+    private fun <T> pairs(items: List<T>, make: (T, T) -> RdfTriple): Sequence<RdfTriple> = sequence {
+        for (a in items) {
+            for (b in items) {
+                if (b != a) yield(make(a, b))
+            }
+        }
+    }
 
     private fun classification(engine: OWLReasoner, ontology: OWLOntology, checkBudget: () -> Unit): ClassificationResult {
         val classes = ontology.classesInSignature.associate { cls ->
@@ -495,7 +512,7 @@ class HermitRdfReasoner internal constructor(
         return ClassificationResult(classes, instances, properties)
     }
 
-    override fun validateOntology(graph: RdfGraph): ValidationReport {
+    public override fun validateOntology(graph: RdfGraph): ValidationReport {
         val r = compute(graph, false, false)
         val violations = mutableListOf<ValidationViolation>()
         if (!r.consistencyCheck.isConsistent) {
@@ -554,6 +571,6 @@ class HermitRdfReasoner internal constructor(
  */
 private fun java.time.Duration.budgetNanos(): Long = try {
     toNanos().coerceAtMost(Long.MAX_VALUE / 4)
-} catch (e: ArithmeticException) {
+} catch (_: ArithmeticException) {
     Long.MAX_VALUE / 4
 }

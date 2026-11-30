@@ -44,6 +44,7 @@ You can create shapes graphs using either the **SHACL DSL** (recommended) or man
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 

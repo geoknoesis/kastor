@@ -7,7 +7,7 @@ description: How Kastor relates to Apache Jena, Eclipse RDF4J, rdflib, and simil
 
 {% include version-banner.md %}
 
-This page is an **Explanation**: how Kastor fits next to popular RDF toolkits, without assuming you already use Kotlin. For **side-by-side Kotlin code** against Jena and RDF4J, see [Kastor vs alternatives (code comparisons)](comparisons.md). For **why adopt Kastor** in a project, see [Benefits](benefits.md).
+This page is an **Explanation**: how Kastor fits next to popular RDF toolkits, without assuming you already use Kotlin. For **explicit `RdfTriple` calls vs Kastor's graph DSL**, see [RDF operations through the Kastor API](comparisons.md). For **why adopt Kastor** in a project, see [Benefits](benefits.md).
 
 ## What Kastor is (in one paragraph)
 
@@ -59,7 +59,7 @@ This page is an **Explanation**: how Kastor fits next to popular RDF toolkits, w
 
 ## Related pages
 
-- [Code comparisons: Kastor vs Jena / RDF4J](comparisons.md)
+- [RDF operations: explicit `RdfTriple` vs Kastor DSL](comparisons.md)
 - [Benefits & value](benefits.md)
 - [Design philosophy](../philosophy.md)
 - [Providers overview](../providers/README.md) — Jena vs RDF4J vs SPARQL capabilities

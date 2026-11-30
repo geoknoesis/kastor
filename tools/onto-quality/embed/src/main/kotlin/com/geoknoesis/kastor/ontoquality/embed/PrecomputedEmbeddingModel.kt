@@ -1,9 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 /**
  * Deterministic [EmbeddingModel] computing vectors with [vectorFor] (normalised to unit length), for tests and offline
- * fixtures that must not load an ONNX model. [EmbeddingModel] is sealed, so this in-module implementation is the only
- * way to exercise [SemanticEnricher] without native resources.
+ * fixtures that must not load an ONNX model.
  */
 internal class PrecomputedEmbeddingModel(
     override val name: String,

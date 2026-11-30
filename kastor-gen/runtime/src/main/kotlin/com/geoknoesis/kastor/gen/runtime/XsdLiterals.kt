@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -35,7 +36,7 @@ import java.time.LocalDate
  * for lexical forms of at most [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] characters, since the JDK builds them
  * in quadratic time.
  */
-object XsdLiterals {
+public object XsdLiterals {
 
   /**
    * The lexical form of any literal: the decoder of String members without a declared datatype (or with
@@ -43,14 +44,14 @@ object XsdLiterals {
    * whose tag or datatype is not part of the value; the generated `replaceInGraph` (through [mergeRecord]) keeps
    * the original term while the value is unchanged, so the read is lossy but a write-back is not.
    */
-  fun string(literal: Literal): String = literal.lexical
+  public fun string(literal: Literal): String = literal.lexical
 
   /**
    * The lexical form of [literal] when it is a [well-formed][isWellFormed] literal of exactly [datatype]; `null`
    * otherwise. The decoder of String members that declare a datatype other than `xsd:string` (`xsd:dateTime`,
    * `xsd:duration`, custom datatypes), so `"2020"^^xsd:gYear` is not read as an `xsd:dateTime` value.
    */
-  fun lexical(literal: Literal, datatype: Iri): String? =
+  public fun lexical(literal: Literal, datatype: Iri): String? =
     literal.lexical.takeIf { literal.datatype == datatype && isWellFormed(literal) }
 
   private val INTEGER_DATATYPES: Set<String> = XsdNumbers.INTEGER_DATATYPES
@@ -69,28 +70,28 @@ object XsdLiterals {
     takeIf { it.datatype.value in datatypes && isWellFormed(it) }?.collapsed
 
   /** xsd:int and smaller types, read as [Int]: a well-formed XSD integer literal whose value fits in an `Int`. */
-  fun int(literal: Literal): Int? = literal.exactIn(INTEGER_DATATYPES)?.toIntOrNull()
+  public fun int(literal: Literal): Int? = literal.exactIn(INTEGER_DATATYPES)?.toIntOrNull()
 
   /**
    * [int] limited to the value range of [declared], the member's integer datatype: `"300"^^xsd:integer` is not an
    * `xsd:unsignedByte` value, so it is ill-typed for such a member instead of failing on the next write.
    */
-  fun int(literal: Literal, declared: Iri): Int? = int(literal)?.takeIf { inRange(literal, declared) }
+  public fun int(literal: Literal, declared: Iri): Int? = int(literal)?.takeIf { inRange(literal, declared) }
 
-  fun long(literal: Literal): Long? = literal.exactIn(INTEGER_DATATYPES)?.toLongOrNull()
+  public fun long(literal: Literal): Long? = literal.exactIn(INTEGER_DATATYPES)?.toLongOrNull()
 
   /** [long] limited to the value range of [declared] (e.g. `xsd:unsignedInt`), as for [int]. */
-  fun long(literal: Literal, declared: Iri): Long? = long(literal)?.takeIf { inRange(literal, declared) }
+  public fun long(literal: Literal, declared: Iri): Long? = long(literal)?.takeIf { inRange(literal, declared) }
 
   /**
    * The value of a well-formed integer literal, or `null` when its value needs more than
    * [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] digits (the generated readers then apply `MaterializationPolicy`,
    * which throws by default).
    */
-  fun bigInteger(literal: Literal): BigInteger? = literal.exactIn(INTEGER_DATATYPES)?.toBigIntegerOrNull()
+  public fun bigInteger(literal: Literal): BigInteger? = literal.exactIn(INTEGER_DATATYPES)?.toBigIntegerOrNull()
 
   /** [bigInteger] limited to the value range of [declared] (e.g. `xsd:nonNegativeInteger`), as for [int]. */
-  fun bigInteger(literal: Literal, declared: Iri): BigInteger? =
+  public fun bigInteger(literal: Literal, declared: Iri): BigInteger? =
     bigInteger(literal)?.takeIf { inRange(literal, declared) }
 
   /** Whether the integer value of [literal] is in the value space of the integer datatype [declared]. */
@@ -103,20 +104,20 @@ object XsdLiterals {
    * xsd:decimal: `[+-]?(digits[.digits] | .digits)`; exponents are not decimal syntax. The scale is the lexical
    * form's (`"1.50"` is `1.50`); `null` beyond [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] characters.
    */
-  fun bigDecimal(literal: Literal): BigDecimal? =
+  public fun bigDecimal(literal: Literal): BigDecimal? =
     literal.wellFormedIn(DECIMAL_DATATYPES)?.takeIf { it.length <= LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH }?.let(::BigDecimal)
 
-  fun float(literal: Literal): Float? =
+  public fun float(literal: Literal): Float? =
     literal.wellFormedIn(FLOATING_DATATYPES)?.let { XsdNumbers.parseFloating(it)?.toFloat() }
 
-  fun double(literal: Literal): Double? =
+  public fun double(literal: Literal): Double? =
     literal.wellFormedIn(FLOATING_DATATYPES)?.let { XsdNumbers.parseFloating(it)?.toDouble() }
 
   /** xsd:boolean: `true`/`1` and `false`/`0`. Literals of other datatypes are ill-typed. */
-  fun boolean(literal: Literal): Boolean? =
+  public fun boolean(literal: Literal): Boolean? =
     literal.takeIf { it.datatype.value == "${XSD}boolean" }?.let { booleanLexical(it.lexical) }
 
-  fun booleanLexical(lexical: String): Boolean? = when (lexical.trim()) {
+  public fun booleanLexical(lexical: String): Boolean? = when (lexical.trim()) {
     "true", "1" -> true
     "false", "0" -> false
     else -> null
@@ -127,7 +128,7 @@ object XsdLiterals {
    * original literal of an unchanged value). Years have at least four digits and may have more (`12345-06-07`,
    * without the `+` that ISO-8601 requires) or be negative (`-0044-03-15`, proleptic).
    */
-  fun localDate(literal: Literal): LocalDate? {
+  public fun localDate(literal: Literal): LocalDate? {
     if (literal.datatype.value != "${XSD}date") return null
     val date = XsdTemporals.parse(XsdTemporalKind.DATE, literal.collapsed) ?: return null
     val year = date.year.toIntOrNull() ?: return null // A year outside LocalDate's range.
@@ -147,7 +148,7 @@ object XsdLiterals {
   }
 
   /** rdf:langString values are exposed as the core [LangString] term. */
-  fun langString(literal: Literal): LangString? = literal as? LangString
+  public fun langString(literal: Literal): LangString? = literal as? LangString
 
   private const val XSD = "http://www.w3.org/2001/XMLSchema#"
 
@@ -159,11 +160,11 @@ object XsdLiterals {
    * types (`xsd:NCName`, `xsd:NMTOKEN`, `xsd:QName`, ...) and `xsd:anyURI` (as written), with the parser the Kastor
    * SHACL validator uses; other datatypes are accepted. Every decoder of this object, and [encode], apply this check.
    */
-  fun isWellFormed(literal: Literal): Boolean =
+  public fun isWellFormed(literal: Literal): Boolean =
     XsdLexical.isValid(literal.datatype.value, literal.collapsed) ?: XsdStrings.isValid(literal.datatype.value, literal.lexical) ?: true
 
   /** SHACL `sh:datatype`: [term] is a literal of exactly [datatype] whose lexical form is well formed. */
-  fun hasDatatype(term: RdfTerm, datatype: Iri): Boolean =
+  public fun hasDatatype(term: RdfTerm, datatype: Iri): Boolean =
     term is Literal && term.datatype == datatype && isWellFormed(term)
 
   /**
@@ -171,7 +172,7 @@ object XsdLiterals {
    * friends. Returns the sign of `value - bound`, or `null` when the comparison is undefined: [term] is not a
    * well-formed XSD numeric literal, or is `NaN`, or [bound] is not a number. Linear in the lexical forms' lengths.
    */
-  fun compareNumeric(term: RdfTerm, bound: String): Int? {
+  public fun compareNumeric(term: RdfTerm, bound: String): Int? {
     val limit = XsdNumbers.parseFloating(XsdNumbers.trimXmlWhitespace(bound)) as? com.geoknoesis.kastor.rdf.xsd.XsdFloating.Finite
       ?: return null
     val exact = XsdNumeric.Exact(if (limit.negative) limit.magnitude.negate() else limit.magnitude)
@@ -182,7 +183,7 @@ object XsdLiterals {
    * Compare using both operands' datatypes, with XPath numeric promotion: double > float > decimal/integer. `null`
    * when either is not a well-formed XSD numeric literal or the comparison involves NaN.
    */
-  fun compareNumeric(term: RdfTerm, bound: String, boundDatatype: Iri): Int? {
+  public fun compareNumeric(term: RdfTerm, bound: String, boundDatatype: Iri): Int? {
     val value = numeric(term) ?: return null
     val limit = XsdNumeric.parse(boundDatatype.value, XsdNumbers.trimXmlWhitespace(bound)) ?: return null
     return XsdNumeric.compare(value, limit)
@@ -203,7 +204,7 @@ object XsdLiterals {
    *   `300` as `xsd:unsignedByte`, `BigInteger.ZERO` as `xsd:positiveInteger`, `"yesterday"` as `xsd:dateTime`;
    *   or a `BigDecimal` whose decimal form is longer than [LiteralValidation.MAX_NUMERIC_LEXICAL_LENGTH] characters
    */
-  fun encode(value: Any, datatype: Iri): Literal {
+  public fun encode(value: Any, datatype: Iri): Literal {
     if (value is Literal) return value
     val lexical = when (value) {
       is Float -> when {
@@ -236,4 +237,4 @@ object XsdLiterals {
  * Thrown when materializing a domain object from RDF fails: a nested value could not be converted,
  * a factory threw, or an immutable snapshot graph is cyclic.
  */
-class MaterializationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
+public class MaterializationException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)

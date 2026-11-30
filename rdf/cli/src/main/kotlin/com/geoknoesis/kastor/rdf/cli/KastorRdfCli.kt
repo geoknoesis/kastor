@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:JvmName("KastorRdfCli")
 
 package com.geoknoesis.kastor.rdf.cli
@@ -19,7 +20,7 @@ import java.time.Duration
 import kotlin.io.path.inputStream
 import kotlin.system.exitProcess
 
-fun main(args: Array<String>) {
+public fun main(args: Array<String>) {
     // Redirected output (a file, a pipe) is UTF-8 whatever the platform charset: a Windows code page would turn
     // unmappable characters into '?'. An interactive console is written in its own charset, or it would show UTF-8
     // bytes as garbage unless the user had switched it to UTF-8 (chcp 65001). Each stream is decided on its own:

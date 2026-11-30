@@ -10,8 +10,19 @@ dependencies {
   testRuntimeOnly(project(":rdf:jena"))
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 tasks.withType<Jar>().configureEach {
-  from("NOTICE") { into("META-INF") }
+  from("NOTICE") {
+    into("META-INF")
+    rename { "W3C-SHACL-NOTICE" }
+  }
 }
 
 // External RDF-H suite adapter. Kept on the test classpath, outside the published library.

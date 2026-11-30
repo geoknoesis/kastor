@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.reasoning
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -57,5 +58,45 @@ class MemoryReasonerLimitsTest {
         val direct = assertThrows(IllegalArgumentException::class.java) { MemoryReasoner(config) }
         assertTrue(direct.message!!.contains("custom rules"), direct.message)
         assertThrows(IllegalArgumentException::class.java) { MemoryReasonerProvider().createReasoner(config) }
+    }
+
+    @Test
+    fun `ReasonerConfig rejects non-positive timeout and materializationThreshold`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            ReasonerConfig.rdfs().copy(timeout = Duration.ZERO)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ReasonerConfig.rdfs().copy(timeout = Duration.ofMillis(-1))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ReasonerConfig.rdfs().copy(materializationThreshold = 0L)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            ReasonerConfig.rdfs().copy(materializationThreshold = -10L)
+        }
+    }
+
+    @Test
+    fun `checkConsistency and validateOntology honour timeout and thread interruption`() {
+        val triples = (0 until 2_500).map { i ->
+            RdfTriple(Iri("http://example.org/s$i"), Iri("http://example.org/p"), com.geoknoesis.kastor.rdf.TypedLiteral("not-an-int", com.geoknoesis.kastor.rdf.vocab.XSD.integer))
+        }
+        var now = 0L
+        val ticking = { now += Duration.ofMillis(10).toNanos(); now }
+        val reasoner = MemoryReasoner(ReasonerConfig.rdfs().copy(timeout = Duration.ofMillis(5)))
+        val timedOut = assertThrows(IllegalStateException::class.java) {
+            reasoner.checkConsistency(triples, ticking)
+        }
+        assertTrue(timedOut.message!!.contains("timed out"), timedOut.message)
+
+        Thread.currentThread().interrupt()
+        try {
+            val interrupted = assertThrows(IllegalStateException::class.java) {
+                MemoryReasoner(ReasonerConfig.rdfs()).validateOntology(MemoryGraph(triples.take(10)))
+            }
+            assertTrue(interrupted.message!!.contains("cancelled"), interrupted.message)
+        } finally {
+            Thread.interrupted()
+        }
     }
 }

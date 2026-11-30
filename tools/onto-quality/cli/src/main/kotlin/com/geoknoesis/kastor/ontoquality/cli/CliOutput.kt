@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.PitfallReference
@@ -15,10 +16,6 @@ import com.geoknoesis.kastor.rdf.TrueLiteral
 import com.geoknoesis.kastor.rdf.bnode
 import com.geoknoesis.kastor.rdf.jena.JenaBridge
 import com.geoknoesis.kastor.rdf.shacl.toShaclValidationReportRdf
-import com.github.ajalt.clikt.core.parse
-import com.github.ajalt.clikt.parameters.options.check
-import com.github.ajalt.clikt.parameters.options.default
-import com.github.ajalt.clikt.parameters.types.path
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -26,6 +23,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import java.io.IOException
 import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
@@ -97,14 +95,18 @@ internal fun emitReport(
             "markdown" -> explained?.describeMarkdown(markdownOptions) ?: report.describeMarkdown(markdownOptions)
             "json" -> findingsToJson(report, explained)
             "turtle" -> turtleReport(report)
-            else -> throw usageError("Unknown --format $formatOpt (expected text|markdown|json|turtle)")
+            "sarif" -> findingsToSarif(report, explained)
+            else -> throw usageError("Unknown --format $formatOpt (expected text|markdown|json|turtle|sarif)")
         }
     writeOutput(text, outputOpt, stdout)
 }
 
 
 /** Namespace of the onto-qa report annotations on the SHACL validation report node (the bundled `oqsh:` namespace). */
-internal const val ONTO_QA_REPORT_NAMESPACE = "http://example.org/owl-quality-shacl#"
+internal const val ONTO_QA_REPORT_NAMESPACE = "https://w3id.org/kastor/onto-quality#"
+
+/** Schema version emitted in `--format json` and `--format sarif` reports. */
+internal const val JSON_REPORT_SCHEMA_VERSION = 1
 
 /** `oqsh:reportTruncated true` on the report node: the engine returned fewer results than it produced (`--max-findings`). */
 internal val REPORT_TRUNCATED = Iri("${ONTO_QA_REPORT_NAMESPACE}reportTruncated")
@@ -134,9 +136,13 @@ internal fun warnIfTruncated(report: QualityReport, maxFindings: Int?, err: (Str
     )
 }
 
-private val reportJson = Json { prettyPrint = true }
+internal val reportJson = Json { prettyPrint = true }
 
-private fun pitfallLabel(p: PitfallReference?): String? =
+/** Strips unstable anonymous blank-node identifiers (`_:...`) from reported shape URIs. */
+internal fun stableShapeUri(shapeUri: String?): String? =
+    shapeUri?.takeUnless { it.isBlank() || it.startsWith("_:") }
+
+internal fun pitfallLabel(p: PitfallReference?): String? =
     when (p) {
         null -> null
         PitfallReference.Convention -> "convention"
@@ -146,22 +152,29 @@ private fun pitfallLabel(p: PitfallReference?): String? =
         is PitfallReference.KastorExtension -> "Kastor:${p.code}"
     }
 
-/** JSON report built with kotlinx.serialization, so every string (including control characters) is escaped. */
+/**
+ * JSON report built with kotlinx.serialization, with C1 controls (`U+0080..U+009F`) and Unicode BiDi controls
+ * (`U+061C`, `U+200E..U+200F`, `U+202A..U+202E`, `U+2066..U+2069`) escaped as RFC 8259 `\uXXXX` sequences (lossless
+ * and terminal-safe).
+ */
 internal fun findingsToJson(
     report: QualityReport,
     explained: ExplainedQualityReport?,
 ): String {
     val root =
         buildJsonObject {
+            put("schemaVersion", JSON_REPORT_SCHEMA_VERSION)
+            put("conforms", report.conforms)
             // A truncated report lists a prefix of the findings (--max-findings); a consumer must not take it as complete.
             put("truncated", report.truncated)
+            put("metricsSummary", report.metricsContext?.summary)
             putJsonArray("findings") {
                 for (f in report.findings) {
                     addJsonObject {
                         put("findingRef", FindingRef.from(f).hexSha256)
                         put("severity", f.violation.severity.name)
                         put("message", f.stableMessage)
-                        put("shapeUri", f.violation.shapeUri)
+                        put("shapeUri", stableShapeUri(f.violation.shapeUri))
                         put("category", f.category.name)
                         put("pitfall", pitfallLabel(f.pitfall))
                         put("tier", f.tier.name)
@@ -194,19 +207,50 @@ internal fun findingsToJson(
                     }
                 }
             }
+            explained?.tokenUsage?.let { usage ->
+                putJsonObject("tokenUsage") {
+                    put("inputTokens", usage.inputTokens)
+                    put("outputTokens", usage.outputTokens)
+                    put("totalTokens", usage.totalTokens)
+                    put("requestCount", usage.requestCount)
+                }
+            }
         }
-    return reportJson.encodeToString(JsonObject.serializer(), root)
+    return escapeUnsafeJsonChars(reportJson.encodeToString(JsonObject.serializer(), root))
+}
+
+/** Escapes C1 controls and Unicode BiDi controls (including `U+061C`) as lossless RFC 8259 `\uXXXX` sequences for terminal safety. */
+internal fun escapeUnsafeJsonChars(json: String): String {
+    var out: StringBuilder? = null
+    for (i in json.indices) {
+        val ch = json[i]
+        val code = ch.code
+        val unsafe =
+            code in 0x0080..0x009F ||
+                code == 0x061C ||
+                code == 0x200E ||
+                code == 0x200F ||
+                code in 0x202A..0x202E ||
+                code in 0x2066..0x2069
+        if (unsafe) {
+            if (out == null) out = StringBuilder(json.length + 16).append(json, 0, i)
+            out.append(String.format(java.util.Locale.ROOT, "\\u%04x", code))
+        } else {
+            out?.append(ch)
+        }
+    }
+    return out?.toString() ?: json
 }
 
 /** The result path of [finding]: its steps joined by ` / `, or the key of a complex (blank-node) path; null when it has none. */
-private fun resultPathToString(finding: QualityFinding): String? {
+internal fun resultPathToString(finding: QualityFinding): String? {
     val steps = finding.violation.path.orEmpty()
     if (steps.isNotEmpty()) return steps.joinToString(" / ") { focusNodeToString(it, finding.blankNodeKeys) }
     return finding.violation.resultPathNode?.let { focusNodeToString(it, finding.blankNodeKeys) }
 }
 
 /** Blank nodes use their known stable key (see [com.geoknoesis.kastor.ontoquality.QualityFinding.blankNodeKeys]). */
-private fun focusNodeToString(term: RdfTerm, blankNodeKeys: Map<BlankNode, String>): String =
+internal fun focusNodeToString(term: RdfTerm, blankNodeKeys: Map<BlankNode, String>): String =
     when (term) {
         is Iri -> term.value
         is BlankNode -> blankNodeKeys[term] ?: term.toString()

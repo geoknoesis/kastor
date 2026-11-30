@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.validation.jena
 
 import com.geoknoesis.kastor.gen.runtime.ValidationResult
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Literal
+import com.geoknoesis.kastor.rdf.TypedLiteral
+import com.geoknoesis.kastor.rdf.vocab.XSD
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfTriple
@@ -198,6 +201,37 @@ class JenaRepositoryGraphCacheTest {
                 repo.editDefaultGraph().addTriple(RdfTriple(ex("b"), ex("name"), Literal("b")))
                 assertEquals(ValidationResult.Ok, v.validate(repo.defaultGraph, ex("b")), "a change is detected")
                 assertEquals(2, v.loadCount)
+            }
+        } finally {
+            repo.close()
+        }
+    }
+
+    @Test
+    fun `a violation whose sh value has a malformed language tag returns Violations instead of crashing toTerm`() {
+        val datatypeShapes = """
+            @prefix sh: <http://www.w3.org/ns/shacl#> .
+            @prefix ex: <http://example.org/> .
+            @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+            ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+                sh:property [ sh:path ex:name ; sh:datatype xsd:string ] .
+        """.trimIndent()
+        val repo = JenaRepository.MemoryRepository()
+        try {
+            // A nine-letter language subtag fails Kastor's LangString BCP-47 check; reporting it as sh:value must not throw.
+            repo.update(
+                UpdateQuery(
+                    """
+                    PREFIX ex: <http://example.org/>
+                    INSERT DATA { ex:a a ex:Person ; ex:name "x"@abcdefghi . }
+                    """.trimIndent(),
+                ),
+            )
+            JenaValidation.fromTurtle(datatypeShapes).use { v ->
+                val result = v.validate(repo.defaultGraph, ex("a"))
+                assertTrue(result is ValidationResult.Violations, "expected Violations, got $result")
+                val violation = (result as ValidationResult.Violations).items.single()
+                assertEquals(TypedLiteral("x", XSD.string), violation.actualValue)
             }
         } finally {
             repo.close()

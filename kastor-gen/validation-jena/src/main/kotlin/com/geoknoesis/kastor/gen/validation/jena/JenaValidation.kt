@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.validation.jena
 
 import com.geoknoesis.kastor.gen.runtime.EmbeddedShapes
@@ -37,6 +38,7 @@ import org.apache.jena.sparql.graph.GraphFactory
 import org.apache.jena.sparql.path.P_Link
 import java.util.concurrent.atomic.AtomicIntegerArray
 import com.geoknoesis.kastor.rdf.vocab.SHACL as KSHACL
+import com.geoknoesis.kastor.rdf.vocab.XSD as KXSD
 
 /**
  * Jena-based SHACL validation adapter backed by `jena-shacl`.
@@ -114,21 +116,21 @@ import com.geoknoesis.kastor.rdf.vocab.SHACL as KSHACL
  * reported as violations or silently accepted.
  */
 @OptIn(KastorGenInternalApi::class)
-class JenaValidation private constructor(
+public class JenaValidation private constructor(
   private val fixedShapes: Shapes?,
   /** Maximum number of data graphs whose converted copy is kept. */
-  val maxCachedGraphs: Int,
+  public val maxCachedGraphs: Int,
   /** Whether graphs without a modification stamp are assumed not to change while this validator lives. */
-  val assumeImmutable: Boolean,
+  public val assumeImmutable: Boolean,
   /** Whether shapes embedded in the data graph run unchecked ([trustingEmbeddedShapes]). */
   private val trustEmbeddedShapes: Boolean = false,
 ) : ValidationContext {
 
   /** Validates against SHACL shapes found in the data graph passed to [validate]. */
-  constructor() : this(null as Shapes?, configuredMaxCachedGraphs(), false)
+  public constructor() : this(null as Shapes?, configuredMaxCachedGraphs(), false)
 
   /** Validates against the SHACL shapes in [shapes] (copied and parsed once). */
-  constructor(shapes: RdfGraph) : this(parseShapes(copyOf(JenaBridge.toJenaGraph(shapes))), configuredMaxCachedGraphs(), false)
+  public constructor(shapes: RdfGraph) : this(parseShapes(copyOf(JenaBridge.toJenaGraph(shapes))), configuredMaxCachedGraphs(), false)
 
   /**
    * Validates against the SHACL shapes in [shapes] (or, when null, those embedded in the data graph), keeping the
@@ -136,7 +138,7 @@ class JenaValidation private constructor(
    *
    * @throws IllegalArgumentException when [maxCachedGraphs] is less than 1
    */
-  constructor(shapes: RdfGraph?, maxCachedGraphs: Int) : this(shapes, maxCachedGraphs, false)
+  public constructor(shapes: RdfGraph?, maxCachedGraphs: Int) : this(shapes, maxCachedGraphs, false)
 
   /**
    * Validates against the SHACL shapes in [shapes] (or, when null, those embedded in the data graph).
@@ -150,7 +152,7 @@ class JenaValidation private constructor(
    *   a modification stamp are still checked on every call.
    * @throws IllegalArgumentException when [maxCachedGraphs] is less than 1
    */
-  constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean) :
+  public constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean) :
     this(shapes?.let { parseShapes(copyOf(JenaBridge.toJenaGraph(it))) }, maxCachedGraphs, assumeImmutable)
 
   /** The Jena copy of a data graph, with the shapes embedded in it (parsed on first use). */
@@ -255,7 +257,7 @@ class JenaValidation private constructor(
   /** Test hook: number of converted graphs currently cached. */
   internal fun cachedGraphCount(): Int = cache.size
 
-  companion object {
+  public companion object {
     private const val SH = "http://www.w3.org/ns/shacl#"
     private const val RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type"
     private const val MAX_SHAPE_ANCESTOR_DEPTH = 16
@@ -271,14 +273,14 @@ class JenaValidation private constructor(
     private val SH_MESSAGE: Node = NodeFactory.createURI("${SH}message")
 
     /** Default maximum number of data graphs whose converted copy is kept. */
-    const val DEFAULT_MAX_CACHED_GRAPHS: Int = 16
+    public const val DEFAULT_MAX_CACHED_GRAPHS: Int = 16
 
     /**
      * System property that overrides [DEFAULT_MAX_CACHED_GRAPHS] for validators created without an explicit size: a
      * positive integer. Any other value (`0`, `abc`) is reported once with a WARN log entry (`System.Logger`
      * `com.geoknoesis.kastor.gen.runtime.GraphStateCache`) and the default is used.
      */
-    const val MAX_CACHED_GRAPHS_PROPERTY: String = "kastor.validation.jena.maxCachedGraphs"
+    public const val MAX_CACHED_GRAPHS_PROPERTY: String = "kastor.validation.jena.maxCachedGraphs"
 
     private fun configuredMaxCachedGraphs(): Int =
       GraphStateCache.configuredMaxEntries(MAX_CACHED_GRAPHS_PROPERTY, DEFAULT_MAX_CACHED_GRAPHS)
@@ -288,7 +290,7 @@ class JenaValidation private constructor(
 
     /** Creates a validator from SHACL shapes written in Turtle. */
     @JvmStatic
-    fun fromTurtle(shapesTurtle: String): JenaValidation {
+    public fun fromTurtle(shapesTurtle: String): JenaValidation {
       val graph = RDFParser.create().fromString(shapesTurtle).lang(Lang.TURTLE).toGraph()
       return JenaValidation(parseShapes(graph), configuredMaxCachedGraphs(), false)
     }
@@ -315,7 +317,7 @@ class JenaValidation private constructor(
      */
     @JvmStatic
     @JvmOverloads
-    fun trustingEmbeddedShapes(maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean = false): JenaValidation =
+    public fun trustingEmbeddedShapes(maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean = false): JenaValidation =
       JenaValidation(null, maxCachedGraphs, assumeImmutable, trustEmbeddedShapes = true)
 
     private fun refusedTerms(graph: Graph): List<String> {
@@ -493,11 +495,16 @@ class JenaValidation private constructor(
     node.isLiteral -> {
       val lang = node.literalLanguage
       if (!lang.isNullOrEmpty()) {
-        LangString(node.literalLexicalForm, lang, Direction.fromToken(node.literalBaseDirection?.direction()))
+        val direction = Direction.fromToken(node.literalBaseDirection?.direction())
+        runCatching { LangString(node.literalLexicalForm, lang, direction) }
+          .getOrElse { TypedLiteral(node.literalLexicalForm, KXSD.string) }
       } else {
         val datatype = Iri(node.literalDatatypeURI)
         runCatching { Literal(node.literalLexicalForm, datatype) }
-          .getOrElse { TypedLiteral(node.literalLexicalForm, datatype) }
+          .getOrElse {
+            runCatching { TypedLiteral(node.literalLexicalForm, datatype) }
+              .getOrElse { TypedLiteral(node.literalLexicalForm, KXSD.string) }
+          }
       }
     }
     node.isTripleTerm -> {

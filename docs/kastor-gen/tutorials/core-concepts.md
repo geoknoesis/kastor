@@ -17,8 +17,8 @@ class Person : RdfResource {
     val age: Int by rdfProperty("foaf:age")
     
     // RDF-specific methods mixed with domain logic
-    fun getRdfGraph(): RdfGraph = ...
-    fun validateShacl(): ValidationResult = ...
+    fun getRdfGraph(): RdfGraph
+    fun validateShacl(): ValidationResult
 }
 ```
 

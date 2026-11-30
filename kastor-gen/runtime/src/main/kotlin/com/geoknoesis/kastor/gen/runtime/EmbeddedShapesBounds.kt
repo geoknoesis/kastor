@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 /**
@@ -31,21 +32,21 @@ package com.geoknoesis.kastor.gen.runtime
  * reaches) is not bounded here; `JenaValidation` charges it to a step budget while it validates.
  */
 @KastorGenInternalApi
-object EmbeddedShapesBounds {
+public object EmbeddedShapesBounds {
     /** Most statements in the SHACL namespace embedded shapes may have. */
-    const val MAX_SHAPE_TRIPLES: Int = 20_000
+    public const val MAX_SHAPE_TRIPLES: Int = 20_000
 
     /** Most unfolded cost (see the object documentation) of all the embedded shapes together. */
-    const val MAX_COST: Int = 5_000
+    public const val MAX_COST: Int = 5_000
 
     /** Most levels of nested shape references, and of nested paths. */
-    const val MAX_DEPTH: Int = 32
+    public const val MAX_DEPTH: Int = 32
 
     /** Most operands of one `sh:or`, `sh:and` or `sh:xone`. */
-    const val MAX_OPERANDS: Int = 64
+    public const val MAX_OPERANDS: Int = 64
 
     /** Most members of one list. */
-    const val MAX_LIST_LENGTH: Int = 1_000
+    public const val MAX_LIST_LENGTH: Int = 1_000
 
     private const val SH = "http://www.w3.org/ns/shacl#"
     private const val RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
@@ -73,7 +74,7 @@ object EmbeddedShapesBounds {
      * a character no IRI starts with. Statements outside the SHACL namespace other than `rdf:type`, `rdf:first` and
      * `rdf:rest` are ignored, so the whole data graph may be passed. [adapter] names the validator in the message.
      */
-    fun requireWithin(statements: Sequence<Triple<String, String, String>>, adapter: String) {
+    public fun requireWithin(statements: Sequence<Triple<String, String, String>>, adapter: String) {
         val graph = ShapeStatements(adapter)
         statements.forEach(graph::add)
         Unfolding(graph).measure()

@@ -1,6 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
-
-import java.io.InputStream
 
 /** Matches [format] (name or alias, case-insensitive) against a provider's declared format list. */
 private fun formatListContains(formats: List<String>, format: String): Boolean {
@@ -16,29 +15,29 @@ private fun formatListContains(formats: List<String>, format: String): Boolean {
 /**
  * Interface for RDF providers with optional enhanced capabilities.
  */
-interface RdfProvider {
+public interface RdfProvider {
     
     /**
      * Provider id (stable identifier).
      */
-    val id: String
+    public val id: String
     
     /**
      * Get the provider name.
      */
-    val name: String get() = id
+    public val name: String get() = id
     
     /**
      * Get the provider version.
      */
-    val version: String get() = "unspecified"
+    public val version: String get() = "unspecified"
 
     /**
      * Selection priority. Registries order providers by descending priority, then by
      * registration order; parsing and serialization use the first provider that supports the
      * format. Bundled SPARQL-capable providers use 0; the graph-only memory provider uses -100.
      */
-    val priority: Int get() = 0
+    public val priority: Int get() = 0
     
     /**
      * Create a repository with the given configuration.
@@ -47,27 +46,27 @@ interface RdfProvider {
      *   location that cannot be opened)
      */
     @Throws(RdfException::class)
-    fun createRepository(variantId: String, config: RdfConfig): RdfRepository
+    public fun createRepository(variantId: String, config: RdfConfig): RdfRepository
     
     /**
      * Get provider capabilities.
      */
-    fun getCapabilities(variantId: String? = null): ProviderCapabilities = ProviderCapabilities()
+    public fun getCapabilities(variantId: String? = null): ProviderCapabilities = ProviderCapabilities()
     
     /**
      * Get supported variants for this provider.
      */
-    fun variants(): List<RdfVariant> = listOf(RdfVariant("default"))
+    public fun variants(): List<RdfVariant> = listOf(RdfVariant("default"))
     
     /**
      * Get the default variant id.
      */
-    fun defaultVariantId(): String = variants().firstOrNull()?.id ?: "default"
+    public fun defaultVariantId(): String = variants().firstOrNull()?.id ?: "default"
     
     /**
      * Check if a variant is supported.
      */
-    fun supportsVariant(variantId: String): Boolean = variants().any { it.id == variantId }
+    public fun supportsVariant(variantId: String): Boolean = variants().any { it.id == variantId }
     
     // === ENHANCED CAPABILITIES (Optional) ===
     
@@ -75,19 +74,19 @@ interface RdfProvider {
      * Get the provider category.
      * Default implementation returns RDF_STORE for backward compatibility.
      */
-    fun getProviderCategory(): ProviderCategory = ProviderCategory.RDF_STORE
+    public fun getProviderCategory(): ProviderCategory = ProviderCategory.RDF_STORE
     
     /**
      * Generate SPARQL service description for this provider.
      * Default implementation returns null for providers that don't support service descriptions.
      */
-    fun generateServiceDescription(serviceUri: String, variantId: String? = null): RdfGraph? = null
+    public fun generateServiceDescription(serviceUri: String, variantId: String? = null): RdfGraph? = null
     
     /**
      * Get detailed capability information.
      * Default implementation creates DetailedProviderCapabilities from basic capabilities.
      */
-    fun getDetailedCapabilities(variantId: String? = null): DetailedProviderCapabilities {
+    public fun getDetailedCapabilities(variantId: String? = null): DetailedProviderCapabilities {
         return DetailedProviderCapabilities(
             basic = getCapabilities(variantId),
             providerCategory = getProviderCategory(),
@@ -112,7 +111,7 @@ interface RdfProvider {
      * but cannot parse should declare `supportedInputFormats` explicitly or override this method; otherwise
      * it is offered the input first and must decline with [UnsupportedOperationException] before reading.
      */
-    fun supportsInputFormat(format: String): Boolean {
+    public fun supportsInputFormat(format: String): Boolean {
         val capabilities = getCapabilities()
         return formatListContains(capabilities.supportedInputFormats.ifEmpty { capabilities.supportedOutputFormats }, format)
     }
@@ -124,7 +123,7 @@ interface RdfProvider {
      * declares no output formats at all, its input formats are assumed to be writable too.
      * Serialization entry points select providers with this method.
      */
-    fun supportsOutputFormat(format: String): Boolean {
+    public fun supportsOutputFormat(format: String): Boolean {
         val capabilities = getCapabilities()
         return formatListContains(capabilities.supportedOutputFormats.ifEmpty { capabilities.supportedInputFormats }, format)
     }
@@ -138,7 +137,7 @@ interface RdfProvider {
      * @param format The RDF format (can be a string or RdfFormat enum value)
      * @return true if the format is supported in either direction, false otherwise
      */
-    fun supportsFormat(format: String): Boolean = supportsInputFormat(format) || supportsOutputFormat(format)
+    public fun supportsFormat(format: String): Boolean = supportsInputFormat(format) || supportsOutputFormat(format)
     
     /**
      * Serialize a graph to the specified format.
@@ -154,7 +153,7 @@ interface RdfProvider {
      * @throws UnsupportedOperationException if the provider doesn't support serialization
      */
     @Throws(RdfException::class)
-    fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+    public fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
         throw UnsupportedOperationException("Provider '${id}' does not support graph serialization")
     }
     
@@ -175,7 +174,7 @@ interface RdfProvider {
      * @throws UnsupportedOperationException if the provider doesn't support dataset serialization
      */
     @Throws(RdfException::class)
-    fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
+    public fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
         throw UnsupportedOperationException("Provider '${id}' does not support dataset serialization")
     }
     
@@ -192,7 +191,7 @@ interface RdfProvider {
      * @throws UnsupportedOperationException if the provider doesn't support parsing
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph {
+    public fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph {
         throw UnsupportedOperationException("Provider '${id}' does not support graph parsing")
     }
 
@@ -210,7 +209,7 @@ interface RdfProvider {
      *   input. Pass null to fall back to the format's default behaviour.
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseGraph(
+    public fun parseGraph(
         inputStream: java.io.InputStream,
         format: String,
         baseIri: String?,
@@ -221,7 +220,7 @@ interface RdfProvider {
     
     /** Explicit resource scope for parsers; the fallback materializes a graph before returning. */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream {
+    public fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream {
         val rows = inputStream.use { parseGraph(it, format).getTriplesSequence().constrainOnce() }
         return object : TripleStream {
             override fun iterator(): Iterator<RdfTriple> = rows.iterator()
@@ -238,7 +237,7 @@ interface RdfProvider {
      * Note that [Rdf.parseFromFile] and URL loading always pass a base IRI.
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream {
+    public fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream {
         if (baseIri == null) return openTripleStream(inputStream, format)
         EagerBaseIriFallback.DEFAULT.record(this)
         val rows = inputStream.use { parseGraph(it, format, baseIri).getTriplesSequence().constrainOnce() }
@@ -265,7 +264,7 @@ interface RdfProvider {
      * @throws UnsupportedOperationException if the provider doesn't support parsing
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> {
+    public fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> {
         // Default implementation: parse to graph, then return triples as sequence
         val graph = parseGraph(inputStream, format)
         return graph.getTriplesSequence()
@@ -279,7 +278,7 @@ interface RdfProvider {
      * streaming parser should override it.
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> {
+    public fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> {
         if (baseIri == null) return parseStreaming(inputStream, format)
         EagerBaseIriFallback.DEFAULT.record(this)
         return parseGraph(inputStream, format, baseIri).getTriplesSequence()
@@ -301,7 +300,7 @@ interface RdfProvider {
      * @throws UnsupportedOperationException if the provider doesn't support dataset parsing
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String) {
+    public fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String): Unit {
         throw UnsupportedOperationException("Provider '${id}' does not support dataset parsing")
     }
 
@@ -314,12 +313,12 @@ interface RdfProvider {
      * Providers that can honour an external base should override.
      */
     @Throws(RdfException::class, java.io.IOException::class)
-    fun parseDataset(
+    public fun parseDataset(
         repository: RdfRepository,
         inputStream: java.io.InputStream,
         format: String,
         baseIri: String?,
-    ) {
+    ): Unit {
         if (baseIri != null) EagerBaseIriFallback.DEFAULT.recordIgnoredDatasetBase(this)
         parseDataset(repository, inputStream, format)
     }

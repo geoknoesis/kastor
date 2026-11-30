@@ -4,7 +4,7 @@ Physical grouping for SHACL-related Gradle modules. **Project IDs and Maven coor
 
 | Directory | Gradle project | Published artifact (group `com.geoknoesis.kastor`) |
 |-----------|----------------|-----------------------------------------------------|
-| [`validation/`](validation/README.md) | `:rdf:shacl-validation` | `shacl-validation` |
+| [`validation/`](validation/README.md) | `:rdf:shacl-validation` | `rdf-shacl-validation` |
 | [`dsl/`](dsl/build.gradle.kts) | `:rdf:shacl-dsl` | `rdf-shacl-dsl` |
 
 `settings.gradle.kts` maps each included project to its directory via `project(...).projectDir = file("rdf/shacl/...")` so existing `project(":rdf:shacl-validation")` / `project(":rdf:shacl-dsl")` references stay valid.

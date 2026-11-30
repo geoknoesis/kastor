@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -11,14 +12,14 @@ import com.geoknoesis.kastor.rdf.RdfTerm
  * @property graph The RDF graph containing the triples
  * @property known Set of predicates that are mapped to domain properties (excluded from extras)
  */
-class DefaultRdfHandle(
+public class DefaultRdfHandle(
   override val node: RdfTerm,
   override val graph: RdfGraph,
   private val known: Set<Iri>,
   internal val validationContext: ValidationContext? = null,
 ) : RdfHandle {
   /** Preserve validation while applying a generated wrapper's mapped-predicate filter. */
-  fun withKnownPredicates(predicates: Set<Iri>): DefaultRdfHandle = DefaultRdfHandle(node, graph, predicates, validationContext)
+  public fun withKnownPredicates(predicates: Set<Iri>): DefaultRdfHandle = DefaultRdfHandle(node, graph, predicates, validationContext)
 
   override val isValidationConfigured: Boolean get() = validationContext != null
 
@@ -38,7 +39,7 @@ class DefaultRdfHandle(
    * @param validation The validation context to use
    * @return Validation result
    */
-  fun validate(validation: ValidationContext): ValidationResult {
+  public fun validate(validation: ValidationContext): ValidationResult {
     return validation.validate(graph, node)
   }
 }
@@ -50,7 +51,7 @@ class DefaultRdfHandle(
  * **without** a validation context; call sites that need validated handles should build a
  * [DefaultRdfHandle] directly with a non-null [ValidationContext].
  */
-fun RdfHandle.withKnownPredicates(known: Set<Iri>): RdfHandle =
+public fun RdfHandle.withKnownPredicates(known: Set<Iri>): RdfHandle =
   when (this) {
     is DefaultRdfHandle -> DefaultRdfHandle(node, graph, known, validationContext)
     else -> DefaultRdfHandle(node, graph, known, validationContext = null)

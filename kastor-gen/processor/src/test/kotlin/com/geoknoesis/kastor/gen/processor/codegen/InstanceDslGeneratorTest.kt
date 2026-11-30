@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.processor.api.model.*
@@ -93,7 +94,7 @@ class InstanceDslGeneratorTest {
         // Check main DSL class
         assertTrue(code.contains("class SkosDsl"))
         assertTrue(code.contains("private val graph: MemoryGraph"))
-        assertTrue(code.contains("private val instances: MutableList<RdfResource>"))
+        assertTrue(code.contains("private val instances: LinkedHashSet<RdfResource>"))
         
         // Check builder method
         assertTrue(code.contains("fun concept("))

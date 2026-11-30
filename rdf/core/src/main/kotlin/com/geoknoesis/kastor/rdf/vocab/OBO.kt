@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.vocab
 
 /**
@@ -8,7 +9,7 @@ package com.geoknoesis.kastor.rdf.vocab
  * @see <a href="http://purl.obolibrary.org/obo/bfo.owl">BFO</a>
  * @see <a href="http://purl.obolibrary.org/obo/ro.owl">Relation Ontology</a>
  */
-object OBO : Vocabulary {
-    override val namespace: String = "http://purl.obolibrary.org/obo/"
-    override val prefix: String = "obo"
+public object OBO : Vocabulary {
+    public override val namespace: String = "http://purl.obolibrary.org/obo/"
+    public override val prefix: String = "obo"
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.RdfGraph
@@ -12,27 +13,27 @@ import kotlin.reflect.KClass
  * Prefer **`graph.materialize<…>(node)`** or **`node.materializeIn(graph)`** at call sites;
  * use `RdfRef` when you want to pass the pair around or call [asType] explicitly.
  */
-data class RdfRef(val node: RdfTerm, val graph: RdfGraph)
+public data class RdfRef(public val node: RdfTerm, public val graph: RdfGraph)
 
 /**
  * Focus [node] in this graph — the usual starting point before [materialize] / [RdfRef.asType].
  *
  * Example: `repo.defaultGraph.ref(uri).asType<Person>()` or `graph.ref(uri).asType()`.
  */
-fun RdfGraph.ref(node: RdfTerm): RdfRef = RdfRef(node, this)
+public fun RdfGraph.ref(node: RdfTerm): RdfRef = RdfRef(node, this)
 
 /**
  * Materialize [node] in this graph as [T] using [OntoMapper] (reified; idiomatic at call sites).
  *
  * Example: `repo.defaultGraph.materialize<Person>(subjectIri)`
  */
-inline fun <reified T : Any> RdfGraph.materialize(node: RdfTerm): T =
+public inline fun <reified T : Any> RdfGraph.materialize(node: RdfTerm): T =
   ref(node).asType()
 
 /**
  * Non-reified materialization when the target class is only known at runtime.
  */
-fun <T : Any> RdfGraph.materialize(node: RdfTerm, type: KClass<T>): T =
+public fun <T : Any> RdfGraph.materialize(node: RdfTerm, type: KClass<T>): T =
   OntoMapper.materialize(RdfRef(node, this), type.java)
 
 /**
@@ -40,19 +41,19 @@ fun <T : Any> RdfGraph.materialize(node: RdfTerm, type: KClass<T>): T =
  *
  * Example: `subjectIri.materializeIn<Person>(repo.defaultGraph)`
  */
-inline fun <reified T : Any> RdfTerm.materializeIn(graph: RdfGraph): T =
+public inline fun <reified T : Any> RdfTerm.materializeIn(graph: RdfGraph): T =
   graph.materialize<T>(this)
 
-fun <T : Any> RdfTerm.materializeIn(graph: RdfGraph, type: KClass<T>): T =
+public fun <T : Any> RdfTerm.materializeIn(graph: RdfGraph, type: KClass<T>): T =
   graph.materialize(this, type)
 
 /**
  * Materialize each term in this collection against the same [graph], preserving order.
  */
-inline fun <reified T : Any> Iterable<RdfTerm>.materializeIn(graph: RdfGraph): List<T> =
+public inline fun <reified T : Any> Iterable<RdfTerm>.materializeIn(graph: RdfGraph): List<T> =
   map { graph.materialize<T>(it) }
 
-fun <T : Any> Iterable<RdfTerm>.materializeIn(graph: RdfGraph, type: KClass<T>): List<T> =
+public fun <T : Any> Iterable<RdfTerm>.materializeIn(graph: RdfGraph, type: KClass<T>): List<T> =
   map { graph.materialize(it, type) }
 
 /**
@@ -60,19 +61,19 @@ fun <T : Any> Iterable<RdfTerm>.materializeIn(graph: RdfGraph, type: KClass<T>):
  *
  * Example: `repo.materialize<Person>(uri)`
  */
-inline fun <reified T : Any> RdfRepository.materialize(node: RdfTerm, graph: RdfGraph = defaultGraph): T =
+public inline fun <reified T : Any> RdfRepository.materialize(node: RdfTerm, graph: RdfGraph = defaultGraph): T =
   graph.materialize<T>(node)
 
-fun <T : Any> RdfRepository.materialize(node: RdfTerm, type: KClass<T>, graph: RdfGraph = defaultGraph): T =
+public fun <T : Any> RdfRepository.materialize(node: RdfTerm, type: KClass<T>, graph: RdfGraph = defaultGraph): T =
   graph.materialize(node, type)
 
 /**
  * Like [materialize] but runs SHACL validation on the focus node before returning.
  */
-inline fun <reified T : Any> RdfGraph.materializeValidated(node: RdfTerm, validation: ValidationContext): T =
+public inline fun <reified T : Any> RdfGraph.materializeValidated(node: RdfTerm, validation: ValidationContext): T =
   ref(node).asValidatedType(validation)
 
-inline fun <reified T : Any> RdfRepository.materializeValidated(
+public inline fun <reified T : Any> RdfRepository.materializeValidated(
   node: RdfTerm,
   validation: ValidationContext,
   graph: RdfGraph = defaultGraph,
@@ -98,12 +99,12 @@ inline fun <reified T : Any> RdfRepository.materializeValidated(
  * [MAX_EAGER_DEPTH] objects being built at once, and one more nested object fails with a [MaterializationException]
  * instead of overflowing the stack on a long chain (`ex:n1 ex:next ex:n2 . ex:n2 ex:next ex:n3 ...`).
  */
-object OntoMapper {
+public object OntoMapper {
   /**
    * The most objects one eager materialization builds inside each other (a data class nested in a data class...):
    * deeper data fails with a [MaterializationException]. Lazily loaded wrappers have no such limit.
    */
-  const val MAX_EAGER_DEPTH: Int = 128
+  public const val MAX_EAGER_DEPTH: Int = 128
 
 
   /**
@@ -121,8 +122,8 @@ object OntoMapper {
 
   private fun factoryOf(type: Class<*>): ((RdfHandle) -> Any)? = factories.get(type).get()
 
-  const val ERROR_NO_FACTORY = "No wrapper factory registered for"
-  const val ERROR_NOT_RDF_BACKED = "Object is not RDF-backed:"
+  public const val ERROR_NO_FACTORY: String = "No wrapper factory registered for"
+  public const val ERROR_NOT_RDF_BACKED: String = "Object is not RDF-backed:"
 
   /**
    * Registers the factory used to materialize [type]. Called by generated code from the static initialiser of a
@@ -155,14 +156,14 @@ object OntoMapper {
    * @throws IllegalStateException when a factory of a different class is already registered for [type] (rule 3)
    */
   @JvmStatic
-  fun <T : Any> register(type: Class<T>, factory: (RdfHandle) -> T): Unit = register(type, replace = false, factory = factory)
+  public fun <T : Any> register(type: Class<T>, factory: (RdfHandle) -> T): Unit = register(type, replace = false, factory = factory)
 
   /**
    * Registers the factory for [type]; with [replace] a previously registered factory is replaced whatever its class,
    * otherwise behaves like the two-argument [register].
    */
   @JvmStatic
-  fun <T : Any> register(type: Class<T>, replace: Boolean, factory: (RdfHandle) -> T) {
+  public fun <T : Any> register(type: Class<T>, replace: Boolean, factory: (RdfHandle) -> T) {
     val slot = factories.get(type)
     var replacedReload: Class<*>? = null
     // The factory and the list of registered types change together (see unregister): the slot is the lock of its type.
@@ -217,7 +218,7 @@ object OntoMapper {
    * concurrent calls of both, [registeredTypes] lists [type] exactly when it has a factory.
    */
   @JvmStatic
-  fun unregister(type: Class<*>): Boolean {
+  public fun unregister(type: Class<*>): Boolean {
     val slot = factories.get(type)
     // Atomic with register: a registration that completes is never left out of registeredTypes().
     synchronized(slot) {
@@ -229,11 +230,11 @@ object OntoMapper {
 
   /** Whether a factory is currently registered for [type]. */
   @JvmStatic
-  fun isRegistered(type: Class<*>): Boolean = factoryOf(type) != null
+  public fun isRegistered(type: Class<*>): Boolean = factoryOf(type) != null
 
   /** Snapshot of the currently registered types (classes whose class loader was discarded are not listed). */
   @JvmStatic
-  fun registeredTypes(): Set<Class<*>> = synchronized(registered) { registered.toSet() }.filterTo(LinkedHashSet()) { isRegistered(it) }
+  public fun registeredTypes(): Set<Class<*>> = synchronized(registered) { registered.toSet() }.filterTo(LinkedHashSet()) { isRegistered(it) }
 
   private class ScopeKey(val type: Class<*>, val node: RdfTerm, val graph: RdfGraph) {
     override fun equals(other: Any?): Boolean =
@@ -248,6 +249,20 @@ object OntoMapper {
   }
 
   private val currentScope = ThreadLocal<Scope?>()
+  private val activeValidation = ThreadLocal<ValidationContext?>()
+
+  internal fun currentValidationContext(): ValidationContext? = activeValidation.get()
+
+  internal fun <T> withValidationContext(validation: ValidationContext?, block: () -> T): T {
+    if (validation == null) return block()
+    val previous = activeValidation.get()
+    activeValidation.set(validation)
+    return try {
+      block()
+    } finally {
+      if (previous == null) activeValidation.remove() else activeValidation.set(previous)
+    }
+  }
 
   private fun <T : Any> withinScope(ref: RdfRef, type: Class<T>, build: () -> T): T {
     val existing = currentScope.get()
@@ -304,10 +319,11 @@ object OntoMapper {
    * @throws MaterializationException if an eagerly-loaded snapshot graph is cyclic
    */
   @JvmStatic
-  fun <T: Any> materialize(ref: RdfRef, type: Class<T>): T {
+  public fun <T: Any> materialize(ref: RdfRef, type: Class<T>): T {
     val factory = factoryFor(type)
+    val inheritedValidation = activeValidation.get()
     return withinScope(ref, type) {
-      val handle = DefaultRdfHandle(ref.node, ref.graph, known = emptySet(), validationContext = null)
+      val handle = DefaultRdfHandle(ref.node, ref.graph, known = emptySet(), validationContext = inheritedValidation)
       @Suppress("UNCHECKED_CAST")
       factory(handle) as T
     }
@@ -327,13 +343,16 @@ object OntoMapper {
    * @throws ValidationException if SHACL validation fails
    */
   @JvmStatic
-  fun <T: Any> materializeValidated(ref: RdfRef, type: Class<T>, validation: ValidationContext): T {
+  public fun <T: Any> materializeValidated(ref: RdfRef, type: Class<T>, validation: ValidationContext): T {
     val factory = factoryFor(type)
-    val handle = DefaultRdfHandle(ref.node, ref.graph, known = emptySet(), validationContext = validation)
-    @Suppress("UNCHECKED_CAST")
-    val instance = factory(handle) as T
-    handle.validate().orThrow()
-    return instance
+    validation.validate(ref.graph, ref.node).orThrow()
+    return withValidationContext(validation) {
+      withinScope(ref, type) {
+        val handle = DefaultRdfHandle(ref.node, ref.graph, known = emptySet(), validationContext = validation)
+        @Suppress("UNCHECKED_CAST")
+        factory(handle) as T
+      }
+    }
   }
 
   /**
@@ -341,7 +360,7 @@ object OntoMapper {
    * class-loading races in server startup).
    */
   @JvmStatic
-  fun initialize(vararg types: Class<*>) {
+  public fun initialize(vararg types: Class<*>) {
     types.forEach { loadWrapperClass(it) }
   }
 
@@ -374,17 +393,17 @@ object OntoMapper {
 
 /** Kotlin convenience for materialization without validation. */
 @JvmName("asTypeExtension")
-inline fun <reified T: Any> RdfRef.asType(): T =
+public inline fun <reified T: Any> RdfRef.asType(): T =
   OntoMapper.materialize(this, T::class.java)
 
 /** Kotlin convenience for materialization with mandatory validation. */
 @JvmName("asValidatedTypeExtension")
-inline fun <reified T: Any> RdfRef.asValidatedType(validation: ValidationContext): T =
+public inline fun <reified T: Any> RdfRef.asValidatedType(validation: ValidationContext): T =
   OntoMapper.materializeValidated(this, T::class.java, validation)
 
 /** Ergonomic access to the RDF side-channel. */
 @JvmName("asRdfExtension")
-inline fun <reified T: Any> T.asRdf(): RdfHandle =
+public inline fun <reified T: Any> T.asRdf(): RdfHandle =
   (this as? RdfBacked)?.rdf ?: error("${OntoMapper.ERROR_NOT_RDF_BACKED} ${this::class}")
 
 /**
@@ -422,7 +441,7 @@ inline fun <reified T: Any> T.asRdf(): RdfHandle =
  *   that stands for a blank-node `rdf.node`
  * @throws IllegalArgumentException if subject is required but not available
  */
-fun <T : RdfBacked> T.writeToGraph(
+public fun <T : RdfBacked> T.writeToGraph(
     targetGraph: com.geoknoesis.kastor.rdf.MutableRdfGraph,
     subject: com.geoknoesis.kastor.rdf.Iri? = null
 ): com.geoknoesis.kastor.rdf.RdfResource {

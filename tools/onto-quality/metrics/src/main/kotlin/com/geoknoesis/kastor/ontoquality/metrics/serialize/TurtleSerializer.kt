@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.serialize
 
 import com.geoknoesis.kastor.ontoquality.metrics.KastorMetricsVocab
@@ -6,8 +7,14 @@ import com.geoknoesis.kastor.ontoquality.metrics.VocabularyMetricsReport
 import java.util.UUID
 
 internal object TurtleSerializer {
-    fun toTurtle(report: VocabularyMetricsReport): String {
-        val node = "urn:kastor:metrics:report:${UUID.randomUUID()}"
+    fun toTurtle(
+        report: VocabularyMetricsReport,
+        reportIri: String = "urn:kastor:metrics:report:${UUID.randomUUID()}",
+    ): String {
+        val node = reportIri.trim()
+        require(node.isNotEmpty() && !node.any { it.isWhitespace() || it == '<' || it == '>' }) {
+            "Invalid metrics report IRI: '$reportIri'"
+        }
         val props = LinkedHashMap<String, String>()
         props["kastor-m:moduleVersion"] = "\"${report.moduleVersion}\""
         props["dct:created"] = "\"${report.computedAt}\"^^xsd:dateTime"

@@ -15,6 +15,14 @@ dependencies {
   testImplementation(project(":rdf:rdf4j-reasoning"))
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 publishing {
   publications {
     create<MavenPublication>("maven") {

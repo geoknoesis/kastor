@@ -1,9 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
+import com.geoknoesis.kastor.rdf.InternalKastorApi
+import com.geoknoesis.kastor.rdf.RdfFormat
 import com.geoknoesis.kastor.rdf.RdfQueryException
 import com.geoknoesis.kastor.rdf.UrlAddressPolicy
+import com.geoknoesis.kastor.rdf.UrlLoadPinningSupport
 import java.io.IOException
 import java.io.InputStream
+import java.net.InetAddress
 import java.net.URI
 import java.net.http.HttpConnectTimeoutException
 import java.net.http.HttpRequest
@@ -19,6 +24,10 @@ private const val RESULTS_JSON = "application/sparql-results+json"
 
 /** What the adapter asks for: SPARQL JSON results, or plain JSON from servers that do not know that type. */
 private const val ACCEPT_RESULTS = "$RESULTS_JSON, application/json;q=0.8"
+
+/** What the adapter asks for on CONSTRUCT/DESCRIBE: standard RDF graph serializations. */
+private const val ACCEPT_GRAPH =
+    "application/n-triples, text/turtle;q=0.9, application/rdf+xml;q=0.8, application/ld+json;q=0.7"
 private const val FORM_ENCODED = "application/x-www-form-urlencoded"
 private const val MAX_ERROR_BODY_BYTES = 4096
 private val REDIRECT_STATUSES = setOf(301, 302, 303, 307, 308)
@@ -34,6 +43,8 @@ internal class EndpointHttp(
     private val watchdog: ReadWatchdog,
     /** The clock of the header budget ([HeaderBudget]); tests advance their own instead of sleeping. */
     private val nanoTime: () -> Long = System::nanoTime,
+    /** Transport used when a redirect hop was validated to a pinned [InetAddress]. */
+    private val pinnedTransport: PinnedHttpTransport? = null,
 ) {
     private val queryTarget = HttpTarget.parse(config.endpoint)
     private val updateTarget = config.updateEndpoint?.let(HttpTarget::parse) ?: queryTarget
@@ -58,6 +69,7 @@ internal class EndpointHttp(
     private class Hop(var request: Request, var authorization: String?) {
         var sendCustomHeaders = true
         var redirects = 0
+        var pinnedAddress: InetAddress? = null
     }
 
     /**
@@ -119,6 +131,51 @@ internal class EndpointHttp(
         timeouts: Timeouts,
         plainTextAllowed: Boolean = false,
         handle: (InputStream, checkDeadline: () -> Unit) -> T,
+    ): T = exchangeCore(
+        sparql = sparql,
+        update = update,
+        acceptHeader = if (update) null else ACCEPT_RESULTS,
+        byteLimit = byteLimit,
+        timeouts = timeouts,
+        validateContentType = { contentType ->
+            if (!update && config.strictContentType && !acceptableResultType(contentType, plainTextAllowed)) {
+                throw RdfQueryException(
+                    "SPARQL endpoint returned Content-Type '${errorDetail(contentType.orEmpty())}' instead of SPARQL JSON results ($RESULTS_JSON); " +
+                        "if the body is such JSON under another label, set strictContentType = false",
+                    query = sparql,
+                )
+            }
+            Unit
+        },
+    ) { input, _, _, checkDeadline -> handle(input, checkDeadline) }
+
+    /**
+     * Perform a CONSTRUCT/DESCRIBE exchange requesting RDF graph serializations and resolving the returned
+     * [RdfFormat] from the response `Content-Type` header.
+     */
+    fun <T> exchangeGraph(
+        sparql: String,
+        byteLimit: Long?,
+        timeouts: Timeouts,
+        handle: (InputStream, RdfFormat, URI, checkDeadline: () -> Unit) -> T,
+    ): T = exchangeCore(
+        sparql = sparql,
+        update = false,
+        acceptHeader = ACCEPT_GRAPH,
+        byteLimit = byteLimit,
+        timeouts = timeouts,
+        validateContentType = { contentType -> resolveGraphFormat(contentType, sparql) },
+        handle = handle,
+    )
+
+    private fun <M, T> exchangeCore(
+        sparql: String,
+        update: Boolean,
+        acceptHeader: String?,
+        byteLimit: Long?,
+        timeouts: Timeouts,
+        validateContentType: (String?) -> M,
+        handle: (InputStream, M, URI, checkDeadline: () -> Unit) -> T,
     ): T {
         // The clock of the response stream's deadlines (GuardedInputStream), which the overall deadline is one of.
         val startNanos = watchdog.nanoTime()
@@ -128,11 +185,12 @@ internal class EndpointHttp(
         val overallDeadlineNanos = timeouts.overall?.let { Durations.deadline(startNanos, Durations.nanos(it)) }
         while (true) {
             val remainingNanos = budget.remainingNanos()
-            val httpRequest = build(hop.request, update, if (hop.sendCustomHeaders) config.headers else emptyMap(), hop.authorization, sparql)
-            val response = send(httpRequest, sparql, remainingNanos, budget::exceeded)
-            val input = openBody(response, hop, update, plainTextAllowed, sparql, overallDeadlineNanos, timeouts.overall, budget) ?: continue
+            val httpRequest = build(hop.request, acceptHeader, if (hop.sendCustomHeaders) config.headers else emptyMap(), hop.authorization, sparql)
+            val response = send(httpRequest, hop.request.body, hop.pinnedAddress, sparql, remainingNanos, budget::exceeded)
+            val opened = openBody(response, hop, sparql, overallDeadlineNanos, timeouts.overall, budget, validateContentType) ?: continue
+            val (input, meta) = opened
             try {
-                return handle(if (byteLimit == null) input else BoundedInputStream(input, byteLimit), input::checkDeadline)
+                return handle(if (byteLimit == null) input else BoundedInputStream(input, byteLimit), meta, hop.request.uri, input::checkDeadline)
             } catch (e: RdfQueryException) {
                 input.failure?.let { throw RdfQueryException(it, query = sparql, cause = e) }
                 throw e
@@ -148,16 +206,15 @@ internal class EndpointHttp(
      * the response is a redirect that [hop] now follows. Whatever fails, the body is closed before the failure is
      * reported.
      */
-    private fun openBody(
+    private fun <M> openBody(
         response: HttpResponse<InputStream>,
         hop: Hop,
-        update: Boolean,
-        plainTextAllowed: Boolean,
         sparql: String,
         overallDeadlineNanos: Long?,
         overall: Duration?,
         budget: HeaderBudget,
-    ): GuardedInputStream? {
+        validateContentType: (String?) -> M,
+    ): Pair<GuardedInputStream, M>? {
         var open: InputStream? = null
         try {
             open = response.body()
@@ -170,8 +227,8 @@ internal class EndpointHttp(
             }
             val guarded = GuardedInputStream(open, watchdog, config.readTimeout, overallDeadlineNanos, overall)
             open = guarded
-            checkResult(response, guarded, status, update, plainTextAllowed, sparql)
-            return guarded
+            val meta = checkResult(response, guarded, status, sparql, validateContentType)
+            return guarded to meta
         } catch (failure: Throwable) {
             open?.let(::closeQuietly)
             throw if (failure is Exception && failure !is RdfQueryException) requestFailed(failure, sparql) else failure
@@ -189,7 +246,8 @@ internal class EndpointHttp(
             throw RdfQueryException("SPARQL endpoint redirected (HTTP $status) $refusal", query = sparql)
         }
         if (!Redirects.sameOrigin(current.uri, next)) {
-            if (!addressAllowed(next, budget)) {
+            val (allowed, pinned) = resolveAddressPolicy(next, budget)
+            if (!allowed) {
                 throw RdfQueryException(
                     "SPARQL endpoint redirected (HTTP $status) to ${Redirects.origin(next)}, which redirectAddressPolicy " +
                         "(${config.redirectAddressPolicy}) refuses (by default only public addresses: loopback, private and link-local " +
@@ -208,19 +266,30 @@ internal class EndpointHttp(
             }
             hop.sendCustomHeaders = false
             hop.authorization = null
+            hop.pinnedAddress = pinned
         }
         hop.request = Request(next, current.contentType, current.body)
     }
 
     /**
-     * Whether [config]'s redirect address policy lets a request go to [target]. The policy may look the host name up,
-     * which the JDK cannot interrupt: it runs on a daemon thread and is waited for only as long as the header [budget]
-     * allows, so a resolver that hangs ends the call with the header-wait timeout instead of holding it.
+     * Evaluates [config]'s redirect address policy for [target] and returns `(allowed, pinnedAddress)`.
+     * When the policy is backed by [UrlAddressPolicy.PUBLIC_ADDRESSES], DNS is resolved once so the redirect hop
+     * connects strictly to the validated [InetAddress] without a second lookup. The lookup runs on a daemon thread
+     * bounded by the header [budget] so a hanging resolver ends with the header-wait timeout.
      */
-    private fun addressAllowed(target: URI, budget: HeaderBudget): Boolean {
+    @OptIn(InternalKastorApi::class)
+    private fun resolveAddressPolicy(target: URI, budget: HeaderBudget): Pair<Boolean, InetAddress?> {
         val policy = config.redirectAddressPolicy
-        if (policy === UrlAddressPolicy.ALLOW_ALL) return true
-        val check = CompletableFuture.supplyAsync({ policy.allows(target) }, AddressChecks.executor)
+        if (policy === UrlAddressPolicy.ALLOW_ALL) return true to null
+        val check = try {
+            CompletableFuture.supplyAsync({ UrlLoadPinningSupport.resolvePinnedAddress(policy, target) }, AddressChecks.executor)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            throw RdfQueryException(
+                "SPARQL redirect address check rejected: too many concurrent host name lookups",
+                query = budget.sparql,
+                cause = e,
+            )
+        }
         return try {
             check.get(budget.remainingNanos(), TimeUnit.NANOSECONDS)
         } catch (e: TimeoutException) {
@@ -237,39 +306,31 @@ internal class EndpointHttp(
         }
     }
 
-    /** Throws unless [response] is a success whose Content-Type can hold the results asked for. */
-    private fun checkResult(
+    /** Throws unless [response] is a success whose Content-Type passes [validateContentType]. */
+    private fun <M> checkResult(
         response: HttpResponse<InputStream>,
         body: InputStream,
         status: Int,
-        update: Boolean,
-        plainTextAllowed: Boolean,
         sparql: String,
-    ) {
+        validateContentType: (String?) -> M,
+    ): M {
         if (status !in 200..299) {
             val detail = readErrorBody(body)
             throw RdfQueryException("SPARQL endpoint returned HTTP $status${if (detail.isEmpty()) "" else ": $detail"}", query = sparql)
         }
-        if (update || !config.strictContentType) return
         val contentType = response.headers().firstValue("Content-Type").orElse(null)
-        if (!acceptableResultType(contentType, plainTextAllowed)) {
-            throw RdfQueryException(
-                "SPARQL endpoint returned Content-Type '${errorDetail(contentType.orEmpty())}' instead of SPARQL JSON results ($RESULTS_JSON); " +
-                    "if the body is such JSON under another label, set strictContentType = false",
-                query = sparql,
-            )
-        }
+        return validateContentType(contentType)
     }
 
     /** Builds the HTTP request; a refusal by the JDK's request builder is a request failure like any other. */
-    private fun build(request: Request, update: Boolean, headers: Map<String, String>, authorization: String?, sparql: String): HttpRequest = try {
+    private fun build(request: Request, acceptHeader: String?, headers: Map<String, String>, authorization: String?, sparql: String): HttpRequest = try {
         // No timeout is set on the request: the JDK applies it to the header wait only up to JDK 25
         // and to the whole exchange, body included, from JDK 26 (JDK-8208693). The header wait is
         // bounded by send() and the body by GuardedInputStream, on every JDK.
         val builder = HttpRequest.newBuilder(request.uri)
         // The configuration refuses custom headers with the names set here, so none of these is ever replaced.
         headers.forEach { (name, value) -> builder.setHeader(name, value) }
-        if (!update) builder.setHeader("Accept", ACCEPT_RESULTS)
+        acceptHeader?.let { builder.setHeader("Accept", it) }
         request.contentType?.let { builder.setHeader("Content-Type", it) }
         authorization?.let { builder.setHeader("Authorization", it) }
         val body = request.body
@@ -298,12 +359,18 @@ internal class EndpointHttp(
      */
     private fun send(
         request: HttpRequest,
+        body: ByteArray?,
+        pinnedAddress: InetAddress?,
         sparql: String,
         waitNanos: Long,
         headerWaitExceeded: (Throwable?) -> RdfQueryException,
     ): HttpResponse<InputStream> {
         val exchange = try {
-            transport.send(request)
+            if (pinnedAddress != null && pinnedTransport != null) {
+                pinnedTransport.send(request, body, pinnedAddress)
+            } else {
+                transport.send(request)
+            }
         } catch (e: Exception) {
             throw requestFailed(e, sparql)
         }
@@ -373,6 +440,27 @@ internal class EndpointHttp(
         return media == "application/json" || media.endsWith("+json") || (plainTextAllowed && media == "text/plain")
     }
 
+    /** Maps a CONSTRUCT/DESCRIBE `Content-Type` header to an [RdfFormat], or throws under strict checking. */
+    private fun resolveGraphFormat(contentType: String?, sparql: String): RdfFormat {
+        val media = contentType?.substringBefore(';')?.trim()?.lowercase()
+        if (media.isNullOrEmpty()) return RdfFormat.TURTLE
+        return when (media) {
+            "application/n-triples" -> RdfFormat.N_TRIPLES
+            "text/turtle", "application/x-turtle", "application/turtle" -> RdfFormat.TURTLE
+            "application/rdf+xml" -> RdfFormat.RDF_XML
+            "application/ld+json" -> RdfFormat.JSON_LD
+            else -> {
+                if (!config.strictContentType) return RdfFormat.TURTLE
+                throw RdfQueryException(
+                    "SPARQL endpoint returned Content-Type '${errorDetail(contentType)}' instead of an RDF graph format " +
+                        "(application/n-triples, text/turtle, application/rdf+xml, application/ld+json); " +
+                        "if the body is Turtle or N-Triples under another label, set strictContentType = false",
+                    query = sparql,
+                )
+            }
+        }
+    }
+
     /** The start of an error body, as [errorDetail] lets it into a message. */
     private fun readErrorBody(input: InputStream): String = try {
         errorDetail(String(input.readNBytes(MAX_ERROR_BODY_BYTES), Charsets.UTF_8))
@@ -385,12 +473,20 @@ internal class EndpointHttp(
     }
 }
 
-/** The daemon threads that run redirect address checks (host name lookups), shared by all repositories. */
-private object AddressChecks {
+/** The bounded daemon pool that runs redirect address checks (host name lookups), shared by all repositories. */
+internal object AddressChecks {
     private val counter = java.util.concurrent.atomic.AtomicInteger()
-    val executor: java.util.concurrent.ExecutorService = java.util.concurrent.Executors.newCachedThreadPool { task ->
-        Thread(task, "kastor-sparql-address-check-${counter.incrementAndGet()}").apply { isDaemon = true }
-    }
+    internal const val MAX_QUEUED_CHECKS = 256
+    private val maxThreads = maxOf(16, Runtime.getRuntime().availableProcessors() * 4)
+    val executor: java.util.concurrent.ThreadPoolExecutor = java.util.concurrent.ThreadPoolExecutor(
+        maxThreads,
+        maxThreads,
+        60L,
+        TimeUnit.SECONDS,
+        java.util.concurrent.ArrayBlockingQueue(MAX_QUEUED_CHECKS),
+        { task -> Thread(task, "kastor-sparql-address-check-${counter.incrementAndGet()}").apply { isDaemon = true } },
+        java.util.concurrent.ThreadPoolExecutor.AbortPolicy(),
+    ).apply { allowCoreThreadTimeOut(true) }
 }
 
 /** The redirect policy: which redirects are followed, and what an origin is. */

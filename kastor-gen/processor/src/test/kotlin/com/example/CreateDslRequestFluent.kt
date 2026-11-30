@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.example
 
 import com.geoknoesis.kastor.gen.processor.api.extensions.dsl

@@ -1,5 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.integration
 
+import com.geoknoesis.kastor.ontoquality.FindingTerms
 import com.geoknoesis.kastor.ontoquality.QualityFinding
 import com.geoknoesis.kastor.ontoquality.explanation.FindingIdentityEncoding
 import com.geoknoesis.kastor.rdf.Iri
@@ -13,7 +15,7 @@ import java.util.IdentityHashMap
  *   1. Importance score (higher first; absent entities use [MetricsContext.DEFAULT_IMPORTANCE])
  *   2. Severity (Violation / Error > Warning > Info > Debug / Trace)
  *   3. Focus node IRI (alphabetical; blank and literal focus nodes sort as "")
- *   4. Finding identity ([FindingRef], the label-free SHA-256 of the finding)
+ *   4. Finding identity ([com.geoknoesis.kastor.ontoquality.explanation.FindingRef], the label-free SHA-256 of the finding)
  *
  * The last key makes the order total: findings on blank nodes (restrictions, class expressions) and several
  * findings on one IRI no longer keep the SHACL engine's order, which can follow parser blank-node labels. The result
@@ -38,6 +40,23 @@ internal object FindingPrioritizer {
             }.thenBy { f ->
                 refs.getOrPut(f) { FindingIdentityEncoding.digest(f) }
             },
+        )
+    }
+
+    /**
+     * Deterministic default order when no [MetricsContext] is supplied:
+     *   1. Severity (Violation / Error > Warning > Info > Debug / Trace)
+     *   2. Category name (alphabetical)
+     *   3. Focus term ([FindingTerms.focus], using stable blank-node keys when available)
+     *   4. Finding identity ([FindingIdentityEncoding.digest])
+     */
+    fun sortDefault(findings: List<QualityFinding>): List<QualityFinding> {
+        val refs = IdentityHashMap<QualityFinding, String>()
+        return findings.sortedWith(
+            compareByDescending<QualityFinding> { f -> severityRank(f.violation.severity) }
+                .thenBy { f -> f.category.name }
+                .thenBy { f -> FindingTerms.focus(f) }
+                .thenBy { f -> refs.getOrPut(f) { FindingIdentityEncoding.digest(f) } },
         )
     }
 

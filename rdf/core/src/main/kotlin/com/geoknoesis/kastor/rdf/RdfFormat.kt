@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -19,7 +20,7 @@ package com.geoknoesis.kastor.rdf
  * - `RDF_XML` / `RDFXML` / `XML` - RDF/XML format
  * - `N_TRIPLES` / `NT` / `NTRIPLES` - N-Triples format
  */
-enum class RdfFormat(val formatName: String, vararg val aliases: String) {
+public enum class RdfFormat(public val formatName: String, public vararg val aliases: String) {
     /**
      * Turtle (RDF 1.2) - human-readable RDF syntax. The Kastor renderer emits
      * RDF 1.2 syntax for triple terms (`<<( s p o )>>`) and directional
@@ -65,31 +66,31 @@ enum class RdfFormat(val formatName: String, vararg val aliases: String) {
      */
     N_QUADS("N-QUADS", "NQUADS", "NQ", "N-QUADS-1.2", "NQUADS12");
     
-    companion object {
+    public companion object {
         /**
          * Standard RDF graph formats (single graph).
          */
-        val GRAPH_FORMATS = listOf(TURTLE, JSON_LD, RDF_XML, N_TRIPLES)
+        public val GRAPH_FORMATS: List<RdfFormat> = listOf(TURTLE, JSON_LD, RDF_XML, N_TRIPLES)
         
         /**
          * Standard RDF quad formats (datasets with named graphs).
          */
-        val QUAD_FORMATS = listOf(TRIG, N_QUADS)
+        public val QUAD_FORMATS: List<RdfFormat> = listOf(TRIG, N_QUADS)
         
         /**
          * All standard RDF formats that are commonly supported.
          */
-        val STANDARD_FORMATS = GRAPH_FORMATS + QUAD_FORMATS
+        public val STANDARD_FORMATS: List<RdfFormat> = GRAPH_FORMATS + QUAD_FORMATS
         
         /**
          * Check if a format is a quad format (supports named graphs).
          */
-        fun isQuadFormat(format: RdfFormat): Boolean = format in QUAD_FORMATS
+        public fun isQuadFormat(format: RdfFormat): Boolean = format in QUAD_FORMATS
         
         /**
          * Check if a format string represents a quad format.
          */
-        fun isQuadFormat(formatString: String): Boolean {
+        public fun isQuadFormat(formatString: String): Boolean {
             val format = fromString(formatString) ?: return false
             return isQuadFormat(format)
         }
@@ -100,9 +101,9 @@ enum class RdfFormat(val formatName: String, vararg val aliases: String) {
          * @param formatString The format string (e.g., "TURTLE", "turtle", "TTL")
          * @return The corresponding RdfFormat, or null if not recognized
          */
-        fun fromString(formatString: String): RdfFormat? {
+        public fun fromString(formatString: String): RdfFormat? {
             val normalized = formatString.uppercase().trim()
-            return values().firstOrNull { format ->
+            return entries.firstOrNull { format ->
                 format.formatName.uppercase() == normalized ||
                 format.aliases.any { it.uppercase() == normalized }
             }
@@ -117,10 +118,10 @@ enum class RdfFormat(val formatName: String, vararg val aliases: String) {
          */
         @JvmStatic
         @Throws(RdfFormatException::class)
-        fun fromStringOrThrow(formatString: String): RdfFormat {
+        public fun fromStringOrThrow(formatString: String): RdfFormat {
             return fromString(formatString)
                 ?: throw RdfFormatException.Generic(
-                    "Unsupported RDF format: $formatString. Supported formats: ${values().joinToString { it.formatName }}",
+                    "Unsupported RDF format: $formatString. Supported formats: ${entries.joinToString { it.formatName }}",
                     RdfErrorCode.FORMAT_UNSUPPORTED
                 )
         }

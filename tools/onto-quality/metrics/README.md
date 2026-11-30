@@ -125,7 +125,9 @@ and coupling respectively; TMOnto scored a diamond like an untangled
 hierarchy; SKOS `definitionCoverage` counted `rdfs:comment`; VoID
 `distinctObjectCount` merged literals with the same lexical form but a
 different datatype or language; `MetricsConfig.useInferredGraph` is
-deprecated (it never had an effect). Earlier release:
+deprecated (it never had an effect), and `MetricsConfig` validates bounds
+(`maxDepthCap >= 1`, `topNHotSpots >= 0`, throwing `IllegalArgumentException`)
+and provides `MetricsConfig.Builder`. Earlier release:
 LCOMOnto was per-leaf max depth / paths; RROnto/INROnto counted every
 IRI-to-IRI triple as a relationship; NOC/CBO divided by `|C| − 1`;
 RFCOnto omitted superclasses; CROnto was the fraction of classes with
@@ -150,9 +152,11 @@ siblingCohortCount, maxSiblingCohortSize. SKOS-specific, not in OQuaRE.
 import com.geoknoesis.kastor.ontoquality.metrics.VocabularyMetrics
 import com.geoknoesis.kastor.rdf.Rdf
 
-val graph = Rdf.memory().also { /* load Turtle */ }
-val report = VocabularyMetrics.compute(graph)
-println(report.describeMarkdown())
+Rdf.memory().use { repo ->
+    // load Turtle into repo
+    val report = VocabularyMetrics.compute(repo.defaultGraph)
+    println(report.describeMarkdown())
+}
 ```
 
 ## Output formats

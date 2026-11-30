@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.utils
 
 import com.geoknoesis.kastor.gen.processor.api.model.JsonLdContext
@@ -37,6 +38,9 @@ internal object NamingUtils {
         "rdf", "known", "validate", "writeToGraph", "propertyMappings",
         "equals", "hashCode", "toString", "copy",
     )
+
+    /** Data-class destructuring names (`component1`, `component2`, ...) would clash on generated data classes. */
+    private val RESERVED_COMPONENT_NAME = Regex("^component[1-9][0-9]*$")
 
     /**
      * Converts a name to camelCase.
@@ -140,7 +144,7 @@ internal object NamingUtils {
             joined.first().isDigit() -> "_$joined"
             else -> joined
         }
-        return if (safe in RESERVED_MEMBER_NAMES) "${safe}Value" else safe
+        return if (safe in RESERVED_MEMBER_NAMES || RESERVED_COMPONENT_NAME.matches(safe)) "${safe}Value" else safe
     }
 
     /**
@@ -165,6 +169,10 @@ internal object NamingUtils {
 /** Escapes text for use inside a KDoc block: comment delimiters are neutralised. Pass via `addKdoc("%L", …)`. */
 internal fun kdocText(text: String): String =
     text.replace("/*", "&#47;*").replace("*/", "*&#47;")
+
+/** Sanitizes text for a single-line file header comment so CR/LF cannot break out into generated Kotlin code. */
+internal fun fileCommentText(text: String): String =
+    text.replace(Regex("[\\r\\n\\u2028\\u2029]+"), " ")
 
 /** Single cardinality interpretation shared by every generator. */
 internal object Cardinality {

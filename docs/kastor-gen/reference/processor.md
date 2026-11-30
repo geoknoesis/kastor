@@ -273,8 +273,8 @@ These are subject to change without notice and are not part of the public API co
 
 Built and tested with:
 
-- Kotlin: 2.4.20
-- KSP: 2.3.12
+- Kotlin: 2.4.21
+- KSP: 2.3.13
 - JDK: 21+
 
 ## See Also

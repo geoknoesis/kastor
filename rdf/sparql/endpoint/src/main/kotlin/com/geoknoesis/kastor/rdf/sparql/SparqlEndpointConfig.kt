@@ -1,15 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
-import com.geoknoesis.kastor.rdf.ProviderCapabilities
 import com.geoknoesis.kastor.rdf.UrlAddressPolicy
-import java.net.URI
-import java.net.URISyntaxException
-import java.net.URL
 import java.time.Duration
-import java.util.Base64
 
 /** How SPARQL queries are sent (SPARQL 1.1 Protocol §2.1). */
-enum class SparqlQueryMethod {
+public enum class SparqlQueryMethod {
     /** `POST` with an `application/sparql-query` body (default). */
     POST,
     /** `POST` with an `application/x-www-form-urlencoded` body (`query=...`). */
@@ -22,7 +18,7 @@ enum class SparqlQueryMethod {
 }
 
 /** How SPARQL updates are sent (SPARQL 1.1 Protocol §2.2). */
-enum class SparqlUpdateMethod {
+public enum class SparqlUpdateMethod {
     /** `POST` with an `application/sparql-update` body (default). */
     POST,
     /** `POST` with an `application/x-www-form-urlencoded` body (`update=...`). */
@@ -36,11 +32,11 @@ enum class SparqlUpdateMethod {
  * with an unpaired surrogate escape. Endpoints do return such terms: they store what was loaded,
  * relative IRIs and IRIs with spaces included.
  *
- * The policy only concerns terms. A response that is not JSON, or not a SPARQL 1.1 JSON result
- * (missing or repeated members, members of the wrong type, variables that `head` does not declare,
- * RDF 1.2 terms), fails under every policy, as do I/O errors and the size limits.
+ * The policy only concerns terms. A response that is not JSON, or not a SPARQL 1.1/1.2 JSON result
+ * (missing or repeated members, members of the wrong type, variables that `head` does not declare),
+ * fails under every policy, as do I/O errors and the size limits.
  */
-enum class MalformedTermPolicy {
+public enum class MalformedTermPolicy {
     /** The query fails with [com.geoknoesis.kastor.rdf.RdfQueryException] at the first such row (default). */
     FAIL,
 
@@ -175,30 +171,30 @@ enum class MalformedTermPolicy {
  *   daemon thread and counts against the request's header wait: a lookup that hangs ends the call
  *   with that timeout, and its thread ends when the system resolver gives up.
  */
-data class SparqlEndpointConfig @JvmOverloads constructor(
-    val endpoint: String,
-    val updateEndpoint: String? = null,
-    val maxResponseBytes: Long = DEFAULT_MAX_RESPONSE_BYTES,
-    val maxStreamedResponseBytes: Long? = null,
-    val connectTimeout: Duration = Duration.ofMillis(DEFAULT_CONNECT_TIMEOUT_MILLIS.toLong()),
-    val readTimeout: Duration = Duration.ofMillis(DEFAULT_READ_TIMEOUT_MILLIS.toLong()),
-    val requestTimeout: Duration? = Duration.ofMinutes(DEFAULT_REQUEST_TIMEOUT_MINUTES),
-    val headers: Map<String, String> = emptyMap(),
-    val username: String? = null,
-    val password: String? = null,
-    val queryMethod: SparqlQueryMethod = SparqlQueryMethod.POST,
-    val updateMethod: SparqlUpdateMethod = SparqlUpdateMethod.POST,
-    val insertBatchSize: Int = DEFAULT_INSERT_BATCH_SIZE,
-    val streamingRequestTimeout: Duration? = Duration.ofMinutes(DEFAULT_STREAMING_REQUEST_TIMEOUT_MINUTES),
-    val followCrossOriginRedirects: Boolean = false,
-    val maxRedirects: Int = DEFAULT_MAX_REDIRECTS,
-    val maxGetUrlLength: Int = DEFAULT_MAX_GET_URL_LENGTH,
-    val maxBlankNodeComponentTriples: Int = DEFAULT_MAX_BLANK_NODE_COMPONENT_TRIPLES,
-    val maxResultRowChars: Int = DEFAULT_MAX_RESULT_ROW_CHARS,
-    val strictContentType: Boolean = true,
-    val malformedTerms: MalformedTermPolicy = MalformedTermPolicy.FAIL,
-    val maxBufferedResultBytes: Long = DEFAULT_MAX_BUFFERED_RESULT_BYTES,
-    val redirectAddressPolicy: UrlAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
+public class SparqlEndpointConfig @JvmOverloads public constructor(
+    public val endpoint: String,
+    public val updateEndpoint: String? = null,
+    public val maxResponseBytes: Long = DEFAULT_MAX_RESPONSE_BYTES,
+    public val maxStreamedResponseBytes: Long? = null,
+    public val connectTimeout: Duration = Duration.ofMillis(DEFAULT_CONNECT_TIMEOUT_MILLIS.toLong()),
+    public val readTimeout: Duration = Duration.ofMillis(DEFAULT_READ_TIMEOUT_MILLIS.toLong()),
+    public val requestTimeout: Duration? = Duration.ofMinutes(DEFAULT_REQUEST_TIMEOUT_MINUTES),
+    public val headers: Map<String, String> = emptyMap(),
+    public val username: String? = null,
+    public val password: String? = null,
+    public val queryMethod: SparqlQueryMethod = SparqlQueryMethod.POST,
+    public val updateMethod: SparqlUpdateMethod = SparqlUpdateMethod.POST,
+    public val insertBatchSize: Int = DEFAULT_INSERT_BATCH_SIZE,
+    public val streamingRequestTimeout: Duration? = Duration.ofMinutes(DEFAULT_STREAMING_REQUEST_TIMEOUT_MINUTES),
+    public val followCrossOriginRedirects: Boolean = false,
+    public val maxRedirects: Int = DEFAULT_MAX_REDIRECTS,
+    public val maxGetUrlLength: Int = DEFAULT_MAX_GET_URL_LENGTH,
+    public val maxBlankNodeComponentTriples: Int = DEFAULT_MAX_BLANK_NODE_COMPONENT_TRIPLES,
+    public val maxResultRowChars: Int = DEFAULT_MAX_RESULT_ROW_CHARS,
+    public val strictContentType: Boolean = true,
+    public val malformedTerms: MalformedTermPolicy = MalformedTermPolicy.FAIL,
+    public val maxBufferedResultBytes: Long = DEFAULT_MAX_BUFFERED_RESULT_BYTES,
+    public val redirectAddressPolicy: UrlAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
 ) {
     init {
         HttpTarget.parse(endpoint)
@@ -249,11 +245,116 @@ data class SparqlEndpointConfig @JvmOverloads constructor(
         lower == "cookie" || CREDENTIAL_WORDS.any { it in lower }
     }
 
+    public fun copy(
+        endpoint: String = this.endpoint,
+        updateEndpoint: String? = this.updateEndpoint,
+        maxResponseBytes: Long = this.maxResponseBytes,
+        maxStreamedResponseBytes: Long? = this.maxStreamedResponseBytes,
+        connectTimeout: Duration = this.connectTimeout,
+        readTimeout: Duration = this.readTimeout,
+        requestTimeout: Duration? = this.requestTimeout,
+        headers: Map<String, String> = this.headers,
+        username: String? = this.username,
+        password: String? = this.password,
+        queryMethod: SparqlQueryMethod = this.queryMethod,
+        updateMethod: SparqlUpdateMethod = this.updateMethod,
+        insertBatchSize: Int = this.insertBatchSize,
+        streamingRequestTimeout: Duration? = this.streamingRequestTimeout,
+        followCrossOriginRedirects: Boolean = this.followCrossOriginRedirects,
+        maxRedirects: Int = this.maxRedirects,
+        maxGetUrlLength: Int = this.maxGetUrlLength,
+        maxBlankNodeComponentTriples: Int = this.maxBlankNodeComponentTriples,
+        maxResultRowChars: Int = this.maxResultRowChars,
+        strictContentType: Boolean = this.strictContentType,
+        malformedTerms: MalformedTermPolicy = this.malformedTerms,
+        maxBufferedResultBytes: Long = this.maxBufferedResultBytes,
+        redirectAddressPolicy: UrlAddressPolicy = this.redirectAddressPolicy,
+    ): SparqlEndpointConfig = SparqlEndpointConfig(
+        endpoint = endpoint,
+        updateEndpoint = updateEndpoint,
+        maxResponseBytes = maxResponseBytes,
+        maxStreamedResponseBytes = maxStreamedResponseBytes,
+        connectTimeout = connectTimeout,
+        readTimeout = readTimeout,
+        requestTimeout = requestTimeout,
+        headers = headers,
+        username = username,
+        password = password,
+        queryMethod = queryMethod,
+        updateMethod = updateMethod,
+        insertBatchSize = insertBatchSize,
+        streamingRequestTimeout = streamingRequestTimeout,
+        followCrossOriginRedirects = followCrossOriginRedirects,
+        maxRedirects = maxRedirects,
+        maxGetUrlLength = maxGetUrlLength,
+        maxBlankNodeComponentTriples = maxBlankNodeComponentTriples,
+        maxResultRowChars = maxResultRowChars,
+        strictContentType = strictContentType,
+        malformedTerms = malformedTerms,
+        maxBufferedResultBytes = maxBufferedResultBytes,
+        redirectAddressPolicy = redirectAddressPolicy,
+    )
+
+    public override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is SparqlEndpointConfig) return false
+        return endpoint == other.endpoint &&
+            updateEndpoint == other.updateEndpoint &&
+            maxResponseBytes == other.maxResponseBytes &&
+            maxStreamedResponseBytes == other.maxStreamedResponseBytes &&
+            connectTimeout == other.connectTimeout &&
+            readTimeout == other.readTimeout &&
+            requestTimeout == other.requestTimeout &&
+            headers == other.headers &&
+            username == other.username &&
+            password == other.password &&
+            queryMethod == other.queryMethod &&
+            updateMethod == other.updateMethod &&
+            insertBatchSize == other.insertBatchSize &&
+            streamingRequestTimeout == other.streamingRequestTimeout &&
+            followCrossOriginRedirects == other.followCrossOriginRedirects &&
+            maxRedirects == other.maxRedirects &&
+            maxGetUrlLength == other.maxGetUrlLength &&
+            maxBlankNodeComponentTriples == other.maxBlankNodeComponentTriples &&
+            maxResultRowChars == other.maxResultRowChars &&
+            strictContentType == other.strictContentType &&
+            malformedTerms == other.malformedTerms &&
+            maxBufferedResultBytes == other.maxBufferedResultBytes &&
+            redirectAddressPolicy == other.redirectAddressPolicy
+    }
+
+    public override fun hashCode(): Int {
+        var result = endpoint.hashCode()
+        result = 31 * result + (updateEndpoint?.hashCode() ?: 0)
+        result = 31 * result + maxResponseBytes.hashCode()
+        result = 31 * result + (maxStreamedResponseBytes?.hashCode() ?: 0)
+        result = 31 * result + connectTimeout.hashCode()
+        result = 31 * result + readTimeout.hashCode()
+        result = 31 * result + (requestTimeout?.hashCode() ?: 0)
+        result = 31 * result + headers.hashCode()
+        result = 31 * result + (username?.hashCode() ?: 0)
+        result = 31 * result + (password?.hashCode() ?: 0)
+        result = 31 * result + queryMethod.hashCode()
+        result = 31 * result + updateMethod.hashCode()
+        result = 31 * result + insertBatchSize
+        result = 31 * result + (streamingRequestTimeout?.hashCode() ?: 0)
+        result = 31 * result + followCrossOriginRedirects.hashCode()
+        result = 31 * result + maxRedirects
+        result = 31 * result + maxGetUrlLength
+        result = 31 * result + maxBlankNodeComponentTriples
+        result = 31 * result + maxResultRowChars
+        result = 31 * result + strictContentType.hashCode()
+        result = 31 * result + malformedTerms.hashCode()
+        result = 31 * result + maxBufferedResultBytes.hashCode()
+        result = 31 * result + redirectAddressPolicy.hashCode()
+        return result
+    }
+
     /**
      * Never prints passwords, header values, or credentials embedded in endpoint URLs: user information and the query
      * string of an endpoint (`?apikey=...`) are shown as `***@` and `?...`.
      */
-    override fun toString(): String =
+    public override fun toString(): String =
         "SparqlEndpointConfig(endpoint=${HttpTarget.redact(endpoint)}, updateEndpoint=${updateEndpoint?.let(HttpTarget::redact)}, " +
             "maxResponseBytes=$maxResponseBytes, maxStreamedResponseBytes=$maxStreamedResponseBytes, " +
             "connectTimeout=$connectTimeout, readTimeout=$readTimeout, requestTimeout=$requestTimeout, " +
@@ -264,24 +365,24 @@ data class SparqlEndpointConfig @JvmOverloads constructor(
             "maxResultRowChars=$maxResultRowChars, strictContentType=$strictContentType, malformedTerms=$malformedTerms, " +
             "maxBufferedResultBytes=$maxBufferedResultBytes, redirectAddressPolicy=$redirectAddressPolicy)"
 
-    companion object {
-        const val DEFAULT_MAX_RESPONSE_BYTES: Long = 32L * 1024 * 1024
-        const val DEFAULT_CONNECT_TIMEOUT_MILLIS: Int = 30_000
-        const val DEFAULT_READ_TIMEOUT_MILLIS: Int = 60_000
-        const val DEFAULT_REQUEST_TIMEOUT_MINUTES: Long = 5
-        const val DEFAULT_STREAMING_REQUEST_TIMEOUT_MINUTES: Long = 60
-        const val DEFAULT_INSERT_BATCH_SIZE: Int = 5_000
-        const val DEFAULT_MAX_REDIRECTS: Int = 5
-        const val DEFAULT_MAX_GET_URL_LENGTH: Int = 2_000
-        const val DEFAULT_MAX_BLANK_NODE_COMPONENT_TRIPLES: Int = 100_000
-        const val DEFAULT_MAX_RESULT_ROW_CHARS: Int = 4 * 1024 * 1024
+    public companion object {
+        public const val DEFAULT_MAX_RESPONSE_BYTES: Long = 32L * 1024 * 1024
+        public const val DEFAULT_CONNECT_TIMEOUT_MILLIS: Int = 30_000
+        public const val DEFAULT_READ_TIMEOUT_MILLIS: Int = 60_000
+        public const val DEFAULT_REQUEST_TIMEOUT_MINUTES: Long = 5
+        public const val DEFAULT_STREAMING_REQUEST_TIMEOUT_MINUTES: Long = 60
+        public const val DEFAULT_INSERT_BATCH_SIZE: Int = 5_000
+        public const val DEFAULT_MAX_REDIRECTS: Int = 5
+        public const val DEFAULT_MAX_GET_URL_LENGTH: Int = 2_000
+        public const val DEFAULT_MAX_BLANK_NODE_COMPONENT_TRIPLES: Int = 100_000
+        public const val DEFAULT_MAX_RESULT_ROW_CHARS: Int = 4 * 1024 * 1024
 
         /**
          * 256 MiB: eight times [DEFAULT_MAX_RESPONSE_BYTES]. The estimate of a decoded result is at most about four
          * times the size of its response (a response of nothing but empty rows), so no response within the default
          * byte cap reaches it.
          */
-        const val DEFAULT_MAX_BUFFERED_RESULT_BYTES: Long = 256L * 1024 * 1024
+        public const val DEFAULT_MAX_BUFFERED_RESULT_BYTES: Long = 256L * 1024 * 1024
 
         /** An RFC 9110 `token`. */
         private val HEADER_NAME = Regex("[!#$%&'*+.^_`|~0-9A-Za-z-]+")
@@ -316,7 +417,7 @@ data class SparqlEndpointConfig @JvmOverloads constructor(
          * accept `none` for unbounded.
          */
         @JvmStatic
-        fun fromOptions(options: Map<String, String>): SparqlEndpointConfig {
+        public fun fromOptions(options: Map<String, String>): SparqlEndpointConfig {
             val endpoint = options["location"] ?: throw IllegalArgumentException("SPARQL endpoint URL required (option 'location')")
             fun long(key: String): Long? = options[key]?.let {
                 it.trim().toLongOrNull() ?: throw IllegalArgumentException("Option '$key' must be a number, got '$it'")
@@ -372,105 +473,5 @@ data class SparqlEndpointConfig @JvmOverloads constructor(
             "ALLOW_ALL" -> UrlAddressPolicy.ALLOW_ALL
             else -> throw IllegalArgumentException("Option 'redirectAddressPolicy' must be PUBLIC_ADDRESSES or ALLOW_ALL, got '$raw'")
         }
-    }
-}
-
-/**
- * What this HTTP adapter itself supports. The remote server may support more (SPARQL 1.2,
- * federation, ...), but this client only speaks SPARQL 1.1 Protocol with JSON results, does not
- * decode triple terms or directional literals, and has no transactions.
- */
-internal val SPARQL_ENDPOINT_CAPABILITIES = ProviderCapabilities(
-    supportsInference = false,
-    supportsTransactions = false,
-    supportsNamedGraphs = true,
-    supportsUpdates = true,
-    supportsRdfStar = false,
-    supportsTripleTerms = false,
-    // Directional literals are not decoded from JSON results and remote support cannot be assumed.
-    supportsBaseDirection = false,
-    maxMemoryUsage = Long.MAX_VALUE,
-    sparqlVersion = "1.1",
-    supportsPropertyPaths = true,
-    supportsAggregation = true,
-    supportsSubSelect = true,
-    supportsFederation = false,
-    supportsVersionDeclaration = false,
-    supportsServiceDescription = true,
-)
-
-/** A validated http(s) endpoint with URL-embedded credentials split off. */
-internal class HttpTarget private constructor(val url: URL, val userInfoAuthorization: String?) {
-
-    /** [url] with `name=value` appended to its query string. */
-    fun withParameter(name: String, value: String): URL {
-        val base = url.toString()
-        val separator = if (url.query == null) "?" else "&"
-        return URI("$base$separator$name=${formEncode(value)}").toURL()
-    }
-
-    val isPlainHttp: Boolean get() = url.protocol.equals("http", ignoreCase = true)
-
-    companion object {
-        fun parse(endpoint: String): HttpTarget {
-            val uri = try {
-                URI(endpoint)
-            } catch (e: URISyntaxException) {
-                // Not chained: the cause's message and input hold the whole URL, credentials included.
-                // Its reason is fixed text from the parser and the index is a position, so both are kept.
-                throw IllegalArgumentException("Invalid SPARQL endpoint URL (${e.reason} at index ${e.index}): ${redact(endpoint)}")
-            }
-            val scheme = uri.scheme?.lowercase()
-            require(scheme == "http" || scheme == "https") {
-                "SPARQL endpoint must be an http(s) URL, got '${redact(endpoint)}'"
-            }
-            hostProblem(uri)?.let { problem -> throw IllegalArgumentException("SPARQL endpoint URL $problem: '${redact(endpoint)}'") }
-            // A fragment is never sent to the server, and a GET query parameter would be appended after it.
-            require(uri.rawFragment == null) { "SPARQL endpoint URL must not contain a fragment ('#...'): '${redact(endpoint)}'" }
-            val authorization = uri.rawUserInfo?.let { info ->
-                // Split before decoding: an encoded ':' (%3A) in the user name is not the separator.
-                basicAuthorization(decode(info.substringBefore(':')), if (':' in info) decode(info.substringAfter(':')) else "")
-            }
-            val clean = uri.rawUserInfo?.let { endpoint.replaceFirst("$it@", "") } ?: endpoint
-            return HttpTarget(URI(clean).toURL(), authorization)
-        }
-
-        /**
-         * [endpoint] with its user information replaced by `***` and its query and fragment by `?...`
-         * ([withoutSecrets]): an API key in the query (`?apikey=...`) is a credential too. User information is
-         * cut out textually, up to the last `@` before the first `/`, even when the URL parses: `java.net.URI`
-         * ends user information at the first `@`, so for `http://u:p@s?s@host/` it would leave part of the
-         * password in place.
-         */
-        fun redact(endpoint: String): String = withoutSecrets(endpoint)
-
-        /** Percent-decodes [text] as UTF-8; unlike a form decoder, `+` stays `+`. */
-        private fun decode(text: String): String = java.net.URLDecoder.decode(text.replace("+", "%2B"), Charsets.UTF_8)
-
-        /**
-         * Why [uri] has no usable host (to complete "... URL <problem>"), or `null` when it has one.
-         * `java.net.URI` reads no host from an authority whose name has an underscore
-         * (`http://my_fuseki:3030/ds`), and the JDK HTTP client refuses such a URI ("unsupported
-         * URI"), so it is named here instead of failing on the first request.
-         */
-        fun hostProblem(uri: URI): String? {
-            if (!uri.host.isNullOrEmpty()) return null
-            val authority = uri.rawAuthority?.substringAfterLast('@')?.substringBeforeLast(':').orEmpty()
-            return when {
-                authority.isEmpty() -> "has no host"
-                '_' in authority ->
-                    "has the host name '${errorDetail(authority)}', which contains '_': the JDK HTTP client cannot connect to such a " +
-                        "name; use a name without '_' (a DNS alias or an /etc/hosts entry) or the IP address"
-                else -> "has no valid host name ('${errorDetail(authority)}')"
-            }
-        }
-
-        fun basicAuthorization(user: String, password: String): String {
-            require(':' !in user) { "A Basic authentication user name must not contain ':' (RFC 7617)" }
-            return "Basic " + Base64.getEncoder().encodeToString("$user:$password".toByteArray(Charsets.UTF_8))
-        }
-
-        fun formEncode(value: String): String =
-            java.net.URLEncoder.encode(value, Charsets.UTF_8).replace("+", "%20")
     }
 }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -648,14 +649,13 @@ class NodeExpressionConstraintTest {
         assertThrows(IllegalStateException::class.java) { stash.scoped<Unit> { stash.stash(p); throw IllegalStateException("provider") } }
         assertEquals("next", stash.scoped { "next" })
         // A query that returns rethrows its own stashed answer.
-        assertSame(p, assertThrows(ProvisionalUndefined::class.java) { stash.scoped { stash.stash(p); "x" } })
+        assertSame(p, assertThrows(ProvisionalUndefined::class.java) { stash.scoped<Unit> { stash.stash(p) } })
         // Nested queries keep their own: an inner query neither takes nor clobbers the outer one's.
         val outer = assertThrows(ProvisionalUndefined::class.java) {
-            stash.scoped {
+            stash.scoped<Unit> {
                 stash.stash(p)
                 assertEquals("inner", stash.scoped { "inner" })
                 runCatching { stash.scoped<Unit> { stash.stash(q); throw IllegalStateException("inner provider") } }
-                "outer"
             }
         }
         assertSame(p, outer)

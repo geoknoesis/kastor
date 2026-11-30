@@ -8,6 +8,7 @@
 Configure multiple prefix mappings at once.
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.vocab.DCAT
 import com.geoknoesis.kastor.rdf.vocab.DCTERMS
 import com.geoknoesis.kastor.rdf.vocab.FOAF

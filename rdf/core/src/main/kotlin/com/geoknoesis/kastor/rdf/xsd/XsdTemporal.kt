@@ -1,10 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.xsd
 
 import com.geoknoesis.kastor.rdf.InternalKastorApi
 
 /** The XSD date/time datatypes [XsdTemporals] parses, by IRI local name. */
 @InternalKastorApi
-enum class XsdTemporalKind(val localName: String) {
+public enum class XsdTemporalKind(public val localName: String) {
     DATE_TIME("dateTime"),
     DATE_TIME_STAMP("dateTimeStamp"),
     DATE("date"),
@@ -17,19 +18,19 @@ enum class XsdTemporalKind(val localName: String) {
     ;
 
     /** The datatype IRI. */
-    val iri: String get() = XSD_NAMESPACE + localName
+    public val iri: String get() = XSD_NAMESPACE + localName
 
     internal val hasYear: Boolean get() = this == DATE_TIME || this == DATE_TIME_STAMP || this == DATE || this == G_YEAR || this == G_YEAR_MONTH
 
     internal val hasTime: Boolean get() = this == DATE_TIME || this == DATE_TIME_STAMP || this == TIME
 
     @InternalKastorApi
-    companion object {
+    public companion object {
         private val BY_IRI = entries.associateBy { it.iri }
 
         /** The kind of the datatype [iri], or `null` when it is not one of these. */
         @JvmStatic
-        fun of(iri: String): XsdTemporalKind? = BY_IRI[iri]
+        public fun of(iri: String): XsdTemporalKind? = BY_IRI[iri]
     }
 }
 
@@ -42,17 +43,17 @@ internal const val XSD_NAMESPACE = "http://www.w3.org/2001/XMLSchema#"
  * parsing and comparing cost time linear in the length of the lexical form. [hour] is 24 only for `24:00:00`.
  */
 @InternalKastorApi
-class XsdTemporal internal constructor(
-    val kind: XsdTemporalKind,
-    val year: XsdDecimal,
-    val month: Int,
-    val day: Int,
-    val hour: Int,
-    val minute: Int,
-    val second: Int,
-    val fraction: String,
+public class XsdTemporal internal constructor(
+    public val kind: XsdTemporalKind,
+    public val year: XsdDecimal,
+    public val month: Int,
+    public val day: Int,
+    public val hour: Int,
+    public val minute: Int,
+    public val second: Int,
+    public val fraction: String,
     /** The timezone offset in minutes (`Z` is 0), or `null` when the literal has none. */
-    val timezoneMinutes: Int?,
+    public val timezoneMinutes: Int?,
 )
 
 /**
@@ -66,18 +67,18 @@ class XsdTemporal internal constructor(
  * `±hh:mm` within ±14:00. Lexical forms are matched as they are (no white space).
  */
 @InternalKastorApi
-object XsdTemporals {
+public object XsdTemporals {
 
     /** The value of [lexical] as a literal of [kind], or `null` when it is not valid for it. */
     @JvmStatic
-    fun parse(kind: XsdTemporalKind, lexical: CharSequence): XsdTemporal? {
+    public fun parse(kind: XsdTemporalKind, lexical: CharSequence): XsdTemporal? {
         XsdWork.charge(lexical.length)
         return TemporalScanner(lexical).parse(kind)
     }
 
     /** The value of [lexical] as a literal of the date/time datatype [datatypeIri], or `null` (invalid, other type). */
     @JvmStatic
-    fun parse(datatypeIri: String, lexical: CharSequence): XsdTemporal? =
+    public fun parse(datatypeIri: String, lexical: CharSequence): XsdTemporal? =
         XsdTemporalKind.of(datatypeIri)?.let { parse(it, lexical) }
 
     /**
@@ -87,7 +88,7 @@ object XsdTemporals {
      * (§E.3.3): it is ordered against a zoned value only outside that window. Linear in the fraction digits.
      */
     @JvmStatic
-    fun compare(a: XsdTemporal, b: XsdTemporal): Int? {
+    public fun compare(a: XsdTemporal, b: XsdTemporal): Int? {
         if (family(a.kind) == null || family(a.kind) != family(b.kind)) return null
         val x = Moment.of(a)
         val y = Moment.of(b)
@@ -103,7 +104,7 @@ object XsdTemporals {
 
     /** The comparison family of [kind], or `null` when values of that kind are not ordered here. */
     @JvmStatic
-    fun family(kind: XsdTemporalKind): XsdTemporalKind? = when (kind) {
+    public fun family(kind: XsdTemporalKind): XsdTemporalKind? = when (kind) {
         XsdTemporalKind.DATE_TIME, XsdTemporalKind.DATE_TIME_STAMP -> XsdTemporalKind.DATE_TIME
         XsdTemporalKind.DATE, XsdTemporalKind.TIME -> kind
         else -> null

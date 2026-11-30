@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.utils
 
 import com.geoknoesis.kastor.gen.processor.internal.codegen.ShaclInCode
@@ -133,7 +134,8 @@ public object GenerationNames {
         warn: (String) -> Unit = {},
     ): Map<String, List<EffectiveMember>> {
         val memo = HashMap<String, List<EffectiveMember>>()
-        model.shapes.sortedBy { it.targetClass }.forEach { resolveMembers(it, supers, memo, warn, emptySet()) }
+        val inheritedMemo = mutableMapOf<Pair<String, String>, ShaclProperty?>()
+        model.shapes.sortedBy { it.targetClass }.forEach { resolveMembers(it, supers, memo, inheritedMemo, warn, emptySet()) }
         return memo
     }
 
@@ -141,13 +143,14 @@ public object GenerationNames {
         shape: ShaclShape,
         supers: Map<String, List<ShaclShape>>,
         memo: MutableMap<String, List<EffectiveMember>>,
+        inheritedMemo: MutableMap<Pair<String, String>, ShaclProperty?>,
         warn: (String) -> Unit,
         visiting: Set<String>,
     ): List<EffectiveMember> {
         memo[shape.targetClass]?.let { return it }
         if (shape.targetClass in visiting) return emptyList() // cycles are rejected by superTypes()
         val parentMembers = supers[shape.targetClass].orEmpty()
-            .map { resolveMembers(it, supers, memo, warn, visiting + shape.targetClass) }
+            .map { resolveMembers(it, supers, memo, inheritedMemo, warn, visiting + shape.targetClass) }
         val own = shape.properties.groupBy { it.path }.mapValues { (path, declarations) -> mergeOwn(shape, path, declarations, warn) }
         val paths = (own.keys + parentMembers.flatten().map { it.path }).toSortedSet()
 
@@ -158,8 +161,11 @@ public object GenerationNames {
             parentMembers.flatten().filter { it.path == path }.forEach { inheritedByName.getOrPut(it.name) { mutableListOf() } += it }
             // Inherited constraints come from each direct supertype as seen by its subtypes: the declarations of a
             // deactivated shape are deactivated there, so they do not tighten this type's constraints.
-            val inheritedConstraints = supers[shape.targetClass].orEmpty().mapNotNull { inheritableConstraints(it, path, supers) }
-            val merged = (listOfNotNull(ownDeclaration) + inheritedConstraints).reduce(::conjoin)
+            val inheritedConstraints = supers[shape.targetClass].orEmpty()
+                .mapNotNull { inheritableConstraints(it, path, supers, inheritedMemo) }
+            val merged = (listOfNotNull(ownDeclaration) + inheritedConstraints).reduce { a, b ->
+                conjoin(a, b, checkTypeConstraints = !shape.deactivated)
+            }
             val effectiveIn: List<Any>? = merged.inValuesTyped ?: merged.inValues
             if (!merged.deactivated && effectiveIn != null && effectiveIn.isEmpty()) {
                 warn(
@@ -203,12 +209,19 @@ public object GenerationNames {
      * The constraints [shape] passes on to its subtypes for [path]: its own declarations (deactivated when the node
      * shape is `sh:deactivated`) conjoined with those its supertypes pass on; null when none declares [path].
      */
-    private fun inheritableConstraints(shape: ShaclShape, path: String, supers: Map<String, List<ShaclShape>>): ShaclProperty? {
+    private fun inheritableConstraints(
+        shape: ShaclShape,
+        path: String,
+        supers: Map<String, List<ShaclShape>>,
+        memo: MutableMap<Pair<String, String>, ShaclProperty?>,
+    ): ShaclProperty? {
+        val key = shape.targetClass to path
+        if (key in memo) return memo[key]
         val own = shape.properties.filter { it.path == path }
             .sortedWith(compareBy({ it.name }, { it.description }))
             .map { if (shape.deactivated) it.copy(deactivated = true) else it }
-        val inherited = supers[shape.targetClass].orEmpty().mapNotNull { inheritableConstraints(it, path, supers) }
-        return (own + inherited).reduceOrNull(::conjoin)
+        val inherited = supers[shape.targetClass].orEmpty().mapNotNull { inheritableConstraints(it, path, supers, memo) }
+        return (own + inherited).reduceOrNull { a, b -> conjoin(a, b) }.also { memo[key] = it }
     }
 
     /** Several property shapes for one path in one node shape: one member, constraints combined. */
@@ -220,7 +233,7 @@ public object GenerationNames {
                 ordered.joinToString { "sh:name \"${it.name}\"" } + "); generating one member '" +
                 NamingUtils.propertyName(ordered.first()) + "' with their combined constraints"
         )
-        return ordered.reduce(::conjoin)
+        return ordered.reduce { a, b -> conjoin(a, b, checkTypeConstraints = !shape.deactivated) }
     }
 
     /** Signature of an inherited member: compatible with every supertype's signature for the same name. */
@@ -311,11 +324,12 @@ public object GenerationNames {
      * (the decimal-only summary fields keep the tighter lexical value),
      * `sh:in` lists are intersected, **every** `sh:pattern` and **every** `sh:hasValue` is kept (a value must match
      * each pattern; each required value must be present), and `sh:nodeKind`s are intersected (no common kind:
-     * [ShaclProperty.nodeKindUnsatisfiable]). For parameters that only describe the member (name, datatype, class)
-     * [a]'s value wins. A `sh:deactivated` declaration contributes no constraints: conjoined with an active one,
+     * [ShaclProperty.nodeKindUnsatisfiable]). The model has one datatype and one class slot per member,
+     * so distinct active constraints of the same kind are rejected. A `sh:deactivated` declaration contributes no
+     * constraints: conjoined with an active one,
      * only the active one's constraints remain (the member keeps [a]'s name).
      */
-    private fun conjoin(a: ShaclProperty, b: ShaclProperty): ShaclProperty {
+    private fun conjoin(a: ShaclProperty, b: ShaclProperty, checkTypeConstraints: Boolean = true): ShaclProperty {
         if (a.deactivated != b.deactivated) {
             val active = if (a.deactivated) b else a
             return active.copy(name = a.name, description = a.description.ifBlank { b.description })
@@ -343,11 +357,29 @@ public object GenerationNames {
         }
         val patterns = (a.patterns + b.patterns).distinct()
         val hasValues = (a.hasValues + b.hasValues).distinct()
-        val (nodeKind, noCommonKind) = intersectNodeKinds(a.nodeKind, b.nodeKind)
-        return a.copy(
+        val effectiveNodeKindA = if (a.typeInferredFromLogical) null else a.nodeKind
+        val effectiveNodeKindB = if (b.typeInferredFromLogical) null else b.nodeKind
+        val (nodeKind, noCommonKind) = if (effectiveNodeKindA != null || effectiveNodeKindB != null) {
+            intersectNodeKinds(effectiveNodeKindA, effectiveNodeKindB)
+        } else {
+            (a.nodeKind ?: b.nodeKind) to false
+        }
+        val mergedDatatype = singleTypeConstraint(
+            a.path, "sh:datatype",
+            if (a.typeInferredFromLogical) null else a.datatype,
+            if (b.typeInferredFromLogical) null else b.datatype,
+            checkTypeConstraints && !a.deactivated,
+        ) ?: a.datatype ?: b.datatype
+        val mergedTargetClass = singleTypeConstraint(
+            a.path, "sh:class",
+            if (a.typeInferredFromLogical) null else a.targetClass,
+            if (b.typeInferredFromLogical) null else b.targetClass,
+            checkTypeConstraints && !a.deactivated,
+        ) ?: a.targetClass ?: b.targetClass
+        val base = a.copy(
             description = a.description.ifBlank { b.description },
-            datatype = a.datatype ?: b.datatype,
-            targetClass = a.targetClass ?: b.targetClass,
+            datatype = mergedDatatype,
+            targetClass = mergedTargetClass,
             minCount = hi(a.minCount, b.minCount),
             maxCount = lo(a.maxCount, b.maxCount),
             minLength = hi(a.minLength, b.minLength),
@@ -367,16 +399,59 @@ public object GenerationNames {
             enumName = a.enumName ?: b.enumName,
             hasValue = hasValues.firstOrNull(),
             additionalHasValues = hasValues.drop(1),
+            hasValueTerms = (a.hasValueTerms + b.hasValueTerms).distinct(),
             nodeKind = nodeKind,
             nodeKindUnsatisfiable = a.nodeKindUnsatisfiable || b.nodeKindUnsatisfiable || noCommonKind,
-            qualifiedValueShape = a.qualifiedValueShape ?: b.qualifiedValueShape,
-            qualifiedMinCount = a.qualifiedMinCount ?: b.qualifiedMinCount,
-            qualifiedMaxCount = a.qualifiedMaxCount ?: b.qualifiedMaxCount,
             severity = a.severity ?: b.severity,
             message = a.message ?: b.message,
             // The conjunction is only switched off when every declaration is.
             deactivated = a.deactivated && b.deactivated,
         )
+        return conjoinCoreConstraints(base, a, b)
+    }
+
+    private fun conjoinCoreConstraints(base: ShaclProperty, a: ShaclProperty, b: ShaclProperty): ShaclProperty {
+        val allQualified = (a.qualifiedConstraints + b.qualifiedConstraints).distinct()
+        val primaryQvs = allQualified.firstOrNull()
+        val mergedLanguageIn = when {
+            a.languageIn == null -> b.languageIn
+            b.languageIn == null -> a.languageIn
+            else -> a.languageIn.filter { tag -> b.languageIn.any { it.equals(tag, ignoreCase = true) } }
+        }
+        return base.copy(
+            qualifiedValueShape = primaryQvs?.shape?.shapeIri,
+            qualifiedValueShapeConstraint = primaryQvs?.shape,
+            qualifiedMinCount = primaryQvs?.minCount,
+            qualifiedMaxCount = primaryQvs?.maxCount,
+            qualifiedValueShapesDisjoint = primaryQvs?.disjoint ?: false,
+            siblingQualifiedValueShapes = primaryQvs?.siblingShapes.orEmpty(),
+            additionalQualifiedConstraints = allQualified.drop(1),
+            uniqueLang = a.uniqueLang || b.uniqueLang,
+            languageIn = mergedLanguageIn,
+            equalsPaths = (a.equalsPaths + b.equalsPaths).distinct().sorted(),
+            disjointPaths = (a.disjointPaths + b.disjointPaths).distinct().sorted(),
+            lessThanPaths = (a.lessThanPaths + b.lessThanPaths).distinct().sorted(),
+            lessThanOrEqualsPaths = (a.lessThanOrEqualsPaths + b.lessThanOrEqualsPaths).distinct().sorted(),
+            nodeShapes = (a.nodeShapes + b.nodeShapes).distinct(),
+            andShapes = (a.andShapes + b.andShapes).distinct(),
+            orShapes = (a.orShapes + b.orShapes).distinct(),
+            notShapes = (a.notShapes + b.notShapes).distinct(),
+            xoneShapes = (a.xoneShapes + b.xoneShapes).distinct(),
+            targetClassInferredFromNode = a.targetClassInferredFromNode && b.targetClassInferredFromNode,
+            typeInferredFromLogical = a.typeInferredFromLogical && b.typeInferredFromLogical,
+            unsupportedConstraints = (a.unsupportedConstraints + b.unsupportedConstraints).distinct(),
+        )
+    }
+
+    private fun singleTypeConstraint(path: String, parameter: String, first: String?, second: String?, enforce: Boolean): String? {
+        if (enforce && first != null && second != null && first != second) {
+            throw InvalidConfigurationException(
+                config = "property constraints",
+                reason = "<$path> combines distinct $parameter constraints <$first> and <$second>; " +
+                    "generated members support one $parameter per path",
+            )
+        }
+        return first ?: second
     }
 
     /**

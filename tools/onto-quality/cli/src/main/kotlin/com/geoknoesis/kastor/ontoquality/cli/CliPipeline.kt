@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.QualityChecker
 import com.geoknoesis.kastor.ontoquality.QualityReport
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
+import com.geoknoesis.kastor.ontoquality.catalog.ShapeCatalog
+import com.geoknoesis.kastor.ontoquality.catalog.ShapeMetadata
 import com.geoknoesis.kastor.ontoquality.metrics.integration.KastorMetricsProvider
 import com.geoknoesis.kastor.ontoquality.reasoning.OntoQualityReasoning
 import com.geoknoesis.kastor.ontoquality.reasoning.OntoQualityReasoningProfile
@@ -13,8 +16,6 @@ import com.geoknoesis.kastor.ontoquality.embed.SimilaritySearchMode
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.shacl.ViolationSeverity
 import com.github.ajalt.clikt.core.CliktError
-import com.github.ajalt.clikt.parameters.options.default
-import com.github.ajalt.clikt.parameters.options.option
 import java.nio.file.Path
 import java.time.Duration
 
@@ -29,13 +30,35 @@ internal fun loadOnnxEmbeddingModel(options: EmbeddingCliOptions): OnnxEmbedding
         maxTokens = options.maxTokens,
         displayName = options.displayName,
         tokenizerNote = options.tokenizerNote,
+        expectedModelSha256 = options.onnxSha256,
+        expectedTokenizerSha256 = options.tokenizerSha256,
     )
+
+internal fun validateCatalogOptions(catalogOpt: String, extraShapeFiles: List<Path>) {
+    if (catalogOpt.equals("none", ignoreCase = true) && extraShapeFiles.isEmpty()) {
+        throw usageError("--catalog none requires at least one --shapes <path> file")
+    }
+}
+
+private class FileShapeCatalog(
+    private val path: Path,
+    private val shapesGraph: RdfGraph,
+) : ShapeCatalog {
+    override val id: String = "custom:${path.fileName ?: path}"
+    override val name: String = path.fileName?.toString() ?: path.toString()
+    override val version: String = "custom"
+    override val shapeMetadata: Map<String, ShapeMetadata> = emptyMap()
+
+    override fun loadShapesGraph(): RdfGraph = shapesGraph
+}
 
 internal fun buildChecker(
     catalogOpt: String,
     validator: com.geoknoesis.kastor.rdf.shacl.ShaclValidator,
     withMetricsProvider: Boolean,
+    extraShapeFiles: List<Path> = emptyList(),
 ): QualityChecker {
+    validateCatalogOptions(catalogOpt, extraShapeFiles)
     fun maybeMetrics(builder: QualityChecker.Builder): QualityChecker.Builder =
         if (withMetricsProvider) {
             builder.withMetricsProvider(KastorMetricsProvider())
@@ -45,6 +68,7 @@ internal fun buildChecker(
 
     val builder =
         when (catalogOpt.lowercase()) {
+            "none" -> maybeMetrics(QualityChecker.builder(validator))
             "all" -> maybeMetrics(QualityChecker.builder(validator).withAllBundledCatalogs())
             "owl-quality" ->
                 maybeMetrics(QualityChecker.builder(validator).addCatalog(BundledCatalogs.OWL_QUALITY))
@@ -69,6 +93,10 @@ internal fun buildChecker(
                     "Unknown --catalog $catalogOpt (expected $CATALOG_HELP)",
                 )
         }
+    for (shapePath in extraShapeFiles) {
+        val shapesGraph = parseOntology(shapePath, resolveInputFormat(shapePath, null), null)
+        builder.addCatalog(FileShapeCatalog(shapePath, shapesGraph))
+    }
     return builder.build()
 }
 
@@ -100,6 +128,10 @@ internal data class EmbeddingCliOptions(
     val similarityMode: SimilaritySearchMode = SimilaritySearchMode.Exact,
     /** `--label-language`; null embeds the ontology's most common label language, `""` (`--label-language none`) the untagged labels. */
     val labelLanguage: String? = null,
+    /** `--onnx-sha256` (custom model only). */
+    val onnxSha256: String? = null,
+    /** `--tokenizer-sha256` (custom model only). */
+    val tokenizerSha256: String? = null,
 )
 
 /** Scaled similarity limits with the CLI overrides applied. */

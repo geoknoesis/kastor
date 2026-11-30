@@ -601,16 +601,18 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/OntologyClass {
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/OntologyModel {
-	public fun <init> (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;)V
-	public synthetic fun <init> (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/List;
 	public final fun component2 ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
 	public final fun component3 ()Ljava/util/List;
-	public final fun copy (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;
+	public final fun component4 ()Ljava/util/List;
+	public final fun copy (Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;Ljava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/OntologyModel;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContext ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
 	public final fun getEnums ()Ljava/util/List;
+	public final fun getOntologyClasses ()Ljava/util/List;
 	public final fun getShapes ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -662,8 +664,8 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/PropertyBuilder
 public final class com/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints {
 	public static final field Companion Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints$Companion;
 	public fun <init> ()V
-	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)V
-	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/Integer;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -678,6 +680,8 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/PropertyConstra
 	public final fun component2 ()Ljava/lang/Integer;
 	public final fun component20 ()Ljava/lang/Integer;
 	public final fun component21 ()Ljava/lang/Integer;
+	public final fun component22 ()Ljava/util/List;
+	public final fun component23 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
 	public final fun component5 ()Ljava/math/BigDecimal;
@@ -685,12 +689,14 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/PropertyConstra
 	public final fun component7 ()Ljava/math/BigDecimal;
 	public final fun component8 ()Ljava/math/BigDecimal;
 	public final fun component9 ()Ljava/util/List;
-	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;
+	public final fun copy (Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/PropertyConstraints;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdditionalHasValues ()Ljava/util/List;
 	public final fun getAdditionalPatterns ()Ljava/util/List;
+	public final fun getDatatype ()Ljava/lang/String;
 	public final fun getHasValue ()Ljava/lang/String;
+	public final fun getHasValueTerms ()Ljava/util/List;
 	public final fun getHasValues ()Ljava/util/List;
 	public final fun getInValues ()Ljava/util/List;
 	public final fun getInValuesTyped ()Ljava/util/List;
@@ -742,16 +748,18 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/ReturnType : ja
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclInValue {
-	public fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)V
-	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/Direction;)V
+	public synthetic fun <init> (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/Direction;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Z
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/lang/String;
-	public final fun copy (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;
+	public final fun component5 ()Lcom/geoknoesis/kastor/rdf/Direction;
+	public final fun copy (Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/Direction;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/Direction;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclInValue;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getDatatype ()Ljava/lang/String;
+	public final fun getDirection ()Lcom/geoknoesis/kastor/rdf/Direction;
 	public final fun getLanguage ()Ljava/lang/String;
 	public final fun getValue ()Ljava/lang/String;
 	public fun hashCode ()I
@@ -790,8 +798,8 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclPattern {
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclProperty {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;IILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component10 ()Ljava/lang/String;
 	public final fun component11 ()Ljava/lang/String;
@@ -816,25 +824,52 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclProperty {
 	public final fun component29 ()Z
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component30 ()Ljava/util/List;
+	public final fun component31 ()Ljava/util/List;
+	public final fun component32 ()Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public final fun component33 ()Z
+	public final fun component34 ()Ljava/util/List;
+	public final fun component35 ()Ljava/util/List;
+	public final fun component36 ()Z
+	public final fun component37 ()Ljava/util/List;
+	public final fun component38 ()Ljava/util/List;
+	public final fun component39 ()Ljava/util/List;
 	public final fun component4 ()Ljava/lang/String;
+	public final fun component40 ()Ljava/util/List;
+	public final fun component41 ()Ljava/util/List;
+	public final fun component42 ()Ljava/util/List;
+	public final fun component43 ()Ljava/util/List;
+	public final fun component44 ()Ljava/util/List;
+	public final fun component45 ()Ljava/util/List;
+	public final fun component46 ()Ljava/util/List;
+	public final fun component47 ()Z
+	public final fun component48 ()Z
+	public final fun component49 ()Ljava/util/List;
 	public final fun component5 ()Ljava/lang/String;
 	public final fun component6 ()Ljava/lang/Integer;
 	public final fun component7 ()Ljava/lang/Integer;
 	public final fun component8 ()Ljava/lang/Integer;
 	public final fun component9 ()Ljava/lang/Integer;
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/math/BigDecimal;Ljava/util/List;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/lang/String;Ljava/lang/String;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;ZLjava/util/List;Ljava/util/List;ZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;IILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclProperty;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAdditionalHasValues ()Ljava/util/List;
 	public final fun getAdditionalPatterns ()Ljava/util/List;
+	public final fun getAdditionalQualifiedConstraints ()Ljava/util/List;
+	public final fun getAndShapes ()Ljava/util/List;
 	public final fun getDatatype ()Ljava/lang/String;
 	public final fun getDeactivated ()Z
 	public final fun getDescription ()Ljava/lang/String;
+	public final fun getDisjointPaths ()Ljava/util/List;
 	public final fun getEnumName ()Ljava/lang/String;
+	public final fun getEqualsPaths ()Ljava/util/List;
 	public final fun getHasValue ()Ljava/lang/String;
+	public final fun getHasValueTerms ()Ljava/util/List;
 	public final fun getHasValues ()Ljava/util/List;
 	public final fun getInValues ()Ljava/util/List;
 	public final fun getInValuesTyped ()Ljava/util/List;
+	public final fun getLanguageIn ()Ljava/util/List;
+	public final fun getLessThanOrEqualsPaths ()Ljava/util/List;
+	public final fun getLessThanPaths ()Ljava/util/List;
 	public final fun getMaxCount ()Ljava/lang/Integer;
 	public final fun getMaxExclusive ()Ljava/math/BigDecimal;
 	public final fun getMaxInclusive ()Ljava/math/BigDecimal;
@@ -847,37 +882,150 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclProperty {
 	public final fun getName ()Ljava/lang/String;
 	public final fun getNodeKind ()Ljava/lang/String;
 	public final fun getNodeKindUnsatisfiable ()Z
+	public final fun getNodeShapes ()Ljava/util/List;
+	public final fun getNotShapes ()Ljava/util/List;
 	public final fun getNumericBounds ()Ljava/util/List;
 	public final fun getNumericBoundsTyped ()Ljava/util/List;
+	public final fun getOrShapes ()Ljava/util/List;
 	public final fun getPath ()Ljava/lang/String;
 	public final fun getPattern ()Ljava/lang/String;
 	public final fun getPatternFlags ()Ljava/lang/String;
 	public final fun getPatterns ()Ljava/util/List;
+	public final fun getQualifiedConstraints ()Ljava/util/List;
 	public final fun getQualifiedMaxCount ()Ljava/lang/Integer;
 	public final fun getQualifiedMinCount ()Ljava/lang/Integer;
 	public final fun getQualifiedValueShape ()Ljava/lang/String;
+	public final fun getQualifiedValueShapeConstraint ()Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public final fun getQualifiedValueShapesDisjoint ()Z
 	public final fun getSeverity ()Ljava/lang/String;
+	public final fun getSiblingQualifiedValueShapes ()Ljava/util/List;
 	public final fun getTargetClass ()Ljava/lang/String;
+	public final fun getTargetClassInferredFromNode ()Z
+	public final fun getTypeInferredFromLogical ()Z
+	public final fun getUniqueLang ()Z
+	public final fun getUnsupportedConstraints ()Ljava/util/List;
+	public final fun getXoneShapes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclQualifiedConstraint {
+	public fun <init> (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public final fun component2 ()Ljava/lang/Integer;
+	public final fun component3 ()Ljava/lang/Integer;
+	public final fun component4 ()Z
+	public final fun component5 ()Ljava/util/List;
+	public final fun component6 ()Ljava/lang/String;
+	public final fun component7 ()Ljava/lang/String;
+	public final fun copy (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclQualifiedConstraint;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclQualifiedConstraint;Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;Ljava/lang/Integer;Ljava/lang/Integer;ZLjava/util/List;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclQualifiedConstraint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDisjoint ()Z
+	public final fun getMaxCount ()Ljava/lang/Integer;
+	public final fun getMessage ()Ljava/lang/String;
+	public final fun getMinCount ()Ljava/lang/Integer;
+	public final fun getSeverity ()Ljava/lang/String;
+	public final fun getShape ()Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public final fun getSiblingShapes ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclShape {
-	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Z)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Ljava/util/List;
+	public final fun component14 ()Ljava/util/List;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/util/List;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Z
-	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;Z)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;
+	public final fun component6 ()Z
+	public final fun component7 ()Ljava/util/List;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShape;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAndShapes ()Ljava/util/List;
+	public final fun getClosed ()Z
 	public final fun getDeactivated ()Z
+	public final fun getDirectPropertyPaths ()Ljava/util/List;
+	public final fun getIgnoredProperties ()Ljava/util/List;
+	public final fun getNodeShapes ()Ljava/util/List;
+	public final fun getNotShapes ()Ljava/util/List;
+	public final fun getOrShapes ()Ljava/util/List;
 	public final fun getParentClasses ()Ljava/util/List;
 	public final fun getProperties ()Ljava/util/List;
 	public final fun getShapeIri ()Ljava/lang/String;
 	public final fun getTargetClass ()Ljava/lang/String;
+	public final fun getUnsupportedConstraints ()Ljava/util/List;
+	public final fun getXoneShapes ()Ljava/util/List;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint {
+	public fun <init> ()V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component10 ()Ljava/util/List;
+	public final fun component11 ()Ljava/util/List;
+	public final fun component12 ()Ljava/util/List;
+	public final fun component13 ()Z
+	public final fun component14 ()Z
+	public final fun component15 ()Ljava/util/List;
+	public final fun component16 ()Ljava/util/List;
+	public final fun component17 ()Ljava/util/List;
+	public final fun component18 ()Ljava/util/List;
+	public final fun component19 ()Ljava/util/List;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component20 ()Ljava/util/List;
+	public final fun component21 ()Ljava/util/List;
+	public final fun component22 ()Ljava/util/List;
+	public final fun component23 ()Z
+	public final fun component24 ()Ljava/util/List;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun component5 ()Ljava/lang/String;
+	public final fun component6 ()Ljava/lang/Integer;
+	public final fun component7 ()Ljava/lang/Integer;
+	public final fun component8 ()Ljava/util/List;
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZZLjava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;Ljava/util/List;ZLjava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/ShaclShapeConstraint;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAndShapes ()Ljava/util/List;
+	public final fun getClassIri ()Ljava/lang/String;
+	public final fun getClosed ()Z
+	public final fun getDatatype ()Ljava/lang/String;
+	public final fun getDeactivated ()Z
+	public final fun getDirectPropertyPaths ()Ljava/util/List;
+	public final fun getHasValueTerms ()Ljava/util/List;
+	public final fun getIgnoredProperties ()Ljava/util/List;
+	public final fun getInValuesTyped ()Ljava/util/List;
+	public final fun getLanguageIn ()Ljava/util/List;
+	public final fun getMaxLength ()Ljava/lang/Integer;
+	public final fun getMinLength ()Ljava/lang/Integer;
+	public final fun getNodeKind ()Ljava/lang/String;
+	public final fun getNodeShapes ()Ljava/util/List;
+	public final fun getNotShapes ()Ljava/util/List;
+	public final fun getNumericBounds ()Ljava/util/List;
+	public final fun getOrShapes ()Ljava/util/List;
+	public final fun getPatterns ()Ljava/util/List;
+	public final fun getProperties ()Ljava/util/List;
+	public final fun getShapeIri ()Ljava/lang/String;
+	public final fun getTargetClass ()Ljava/lang/String;
+	public final fun getUniqueLang ()Z
+	public final fun getUnsupportedConstraints ()Ljava/util/List;
+	public final fun getXoneShapes ()Ljava/util/List;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

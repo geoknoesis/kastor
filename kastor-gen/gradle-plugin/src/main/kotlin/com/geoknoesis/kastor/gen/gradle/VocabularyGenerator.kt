@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.gradle
 
 import com.geoknoesis.kastor.gen.processor.api.model.JsonLdContext
@@ -28,7 +29,7 @@ import java.io.File
  * When several IRIs map to the same Kotlin name, the in-namespace term keeps the plain name and the others
  * are qualified with their JSON-LD prefix (`dct_title`); remaining clashes fail with a diagnostic.
  */
-class VocabularyGenerator(private val logger: KSPLogger) {
+internal class VocabularyGenerator(private val logger: KSPLogger) {
 
     /**
      * Generates a vocabulary file from SHACL and JSON-LD context files.
@@ -74,7 +75,16 @@ class VocabularyGenerator(private val logger: KSPLogger) {
 
         val objectName = GenerationNames.typeIdentifier(vocabularyName).uppercase()
         val iri = ClassName("com.geoknoesis.kastor.rdf", "Iri")
-        val names = assignNames(classes + properties, namespace, context)
+        val allTerms = LinkedHashMap<String, VocabularyTerm>()
+        (classes + properties).sortedWith(compareBy({ it.type }, { it.iri })).forEach { term ->
+            val existing = allTerms[term.iri]
+            if (existing == null) {
+                allTerms[term.iri] = term
+            } else if (existing.description.isNullOrBlank() && !term.description.isNullOrBlank()) {
+                allTerms[term.iri] = existing.copy(description = term.description)
+            }
+        }
+        val names = assignNames(allTerms.values.toList(), namespace, context, prefix)
 
         val type = TypeSpec.objectBuilder(objectName)
             .addSuperinterface(ClassName("com.geoknoesis.kastor.rdf.vocab", "Vocabulary"))
@@ -88,7 +98,7 @@ class VocabularyGenerator(private val logger: KSPLogger) {
                     .initializer("%S", prefix).build()
             )
 
-        (classes + properties).sortedWith(compareBy({ it.type }, { it.iri })).forEach { term ->
+        allTerms.values.forEach { term ->
             val local = term.iri.removePrefix(namespace)
             val value = if (term.iri.startsWith(namespace) && local.isNotEmpty()) CodeBlock.of("term(%S)", local)
             else CodeBlock.of("%T(%S)", iri, term.iri)
@@ -115,34 +125,54 @@ class VocabularyGenerator(private val logger: KSPLogger) {
         return when {
             cleaned.isEmpty() -> "term"
             cleaned.first().isDigit() -> "_$cleaned"
-            cleaned in setOf("namespace", "prefix") -> "${cleaned}Term"
+            jvmGetter(cleaned) in setOf("getNamespace", "getPrefix") -> "${cleaned}Term"
             else -> cleaned
         }
     }
 
-    private fun assignNames(terms: List<VocabularyTerm>, namespace: String, context: JsonLdContext): Map<String, String> {
+    /** JVM getter name Kotlin emits for a `val` named [id]; two properties sharing it fail with a platform clash. */
+    private fun jvmGetter(id: String): String =
+        if (id.length > 2 && id.startsWith("is") && id[2] !in 'a'..'z') id
+        else "get" + id.replaceFirstChar(Char::uppercaseChar)
+
+    private fun assignNames(
+        terms: List<VocabularyTerm>,
+        namespace: String,
+        context: JsonLdContext,
+        prefix: String,
+    ): Map<String, String> {
         val byIri = terms.associateBy { it.iri }
         val result = HashMap<String, String>()
-        byIri.values.groupBy { identifier(it.name) }.toSortedMap().forEach { (name, group) ->
+        byIri.values.groupBy { jvmGetter(identifier(it.name)) }.toSortedMap().forEach { (_, group) ->
             if (group.size == 1) {
-                result[group.single().iri] = name
+                val term = group.single()
+                result[term.iri] = identifier(term.name)
                 return@forEach
             }
             val inNamespace = group.filter { it.iri.startsWith(namespace) }
             val keeper = inNamespace.singleOrNull()
             group.sortedBy { it.iri }.forEach { term ->
-                result[term.iri] = if (term === keeper) name else {
+                val id = identifier(term.name)
+                result[term.iri] = if (term === keeper) id else {
                     val qualifier = context.prefixes.entries
                         .filter { term.iri.startsWith(it.value) }
                         .maxByOrNull { it.value.length }?.key
-                    if (qualifier != null) identifier("${qualifier}_$name") else name
+                        ?: prefix.takeIf { it.isNotBlank() && term.iri.startsWith(namespace) }
+                    when {
+                        qualifier != null -> identifier("${qualifier}_$id")
+                        group.count { it.type == term.type } == 1 ->
+                            identifier(if (term.type == TermType.CLASS) "${id}Class" else "${id}Property")
+                        else -> id
+                    }
                 }
             }
         }
-        val clashes = result.entries.groupBy({ it.value }, { it.key }).filterValues { it.size > 1 }
+        val clashes = result.entries.groupBy({ jvmGetter(it.value) }, { it.key to it.value }).filterValues { it.size > 1 }
         check(clashes.isEmpty()) {
-            "vocabulary term name collisions: " + clashes.toSortedMap().entries.joinToString("; ") { (name, iris) ->
-                "'$name' <- ${iris.sorted().joinToString { "<$it>" }}"
+            "vocabulary term name collisions: " + clashes.toSortedMap().entries.joinToString("; ") { (getter, entries) ->
+                val names = entries.map { it.second }.distinct().sorted().joinToString("/") { "'$it'" }
+                val iris = entries.map { it.first }.sorted().joinToString { "<$it>" }
+                "$names (JVM getter $getter) <- $iris"
             }
         }
         return result
@@ -190,7 +220,7 @@ class VocabularyGenerator(private val logger: KSPLogger) {
 /**
  * Represents a vocabulary term (class or property).
  */
-data class VocabularyTerm(
+internal data class VocabularyTerm(
     val name: String,
     val iri: String,
     val type: TermType,
@@ -200,7 +230,7 @@ data class VocabularyTerm(
 /**
  * Type of vocabulary term.
  */
-enum class TermType {
+internal enum class TermType {
     CLASS,
     PROPERTY
 }

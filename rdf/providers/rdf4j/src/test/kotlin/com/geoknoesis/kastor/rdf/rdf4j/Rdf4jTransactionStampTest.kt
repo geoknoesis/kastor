@@ -1,13 +1,18 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.SparqlSelectQuery
 import com.geoknoesis.kastor.rdf.UpdateQuery
 import com.geoknoesis.kastor.rdf.VersionedRdfGraph
+import com.geoknoesis.kastor.rdf.vocab.RDF
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -19,8 +24,7 @@ import kotlin.test.assertTrue
 
 /**
  * The modification stamp identifies the content that the **calling thread** would read right now: a thread with
- * uncommitted writes gets stamps no other thread ever receives, and every other thread keeps the stamp of the
- * committed content until the commit completes.
+ * uncommitted writes gets stamps no other thread ever receives. A read transaction keeps the stamp of its snapshot.
  *
  * Every interleaving is fixed by the test: the "other thread" is a single-thread executor, and the writing thread
  * waits for each of its steps (the timeouts only turn a deadlock into a failure).
@@ -218,26 +222,59 @@ class Rdf4jTransactionStampTest {
     }
 
     @Test
-    fun `a read transaction overlapping another thread's commit never caches stale content under the new stamp`() {
-        // The stamp contract needs every transaction to read what has been committed so far (RDF4J's default
-        // READ_COMMITTED isolation of these stores): a transaction reading a lagging snapshot while reporting the
-        // new committed stamp would let a stamp-keyed cache keep stale content. Pin the property for every store.
+    fun `read transactions pin both graph and query reads and keep their snapshot stamp`(@TempDir dir: Path) {
         val stores = listOf<() -> Rdf4jRepository>(
             { Rdf4jRepository.MemoryRepository() },
+            { Rdf4jRepository.MemoryRdfsRepository() },
             { Rdf4jRepository.MemoryShaclRepository() },
-            { Rdf4jRepository.NativeRepository(java.nio.file.Files.createTempDirectory("stamp-native").toString()) },
+            { Rdf4jRepository.NativeRepository(dir.resolve("native").toString()) },
+            { Rdf4jRepository.NativeRdfsRepository(dir.resolve("native-rdfs").toString()) },
+            { Rdf4jRepository.NativeShaclRepository(dir.resolve("native-shacl").toString()) },
         )
+        val laterGraph = Iri(ex + "later")
         for (open in stores) open().use { repo ->
             repo.editGraph(g).addTriple(t("1"))
             val cache = StampedCache()
+            val predicate = t("1").predicate
+            fun content(graph: RdfGraph): Set<RdfTriple> =
+                if (graph is VersionedRdfGraph) cache.content(graph) else graph.find(null, predicate, null).toSet()
+            val query = SparqlSelectQuery("SELECT ?o WHERE { GRAPH <${g.value}> { ?s <${predicate.value}> ?o } }")
             repo.readTransaction {
-                assertEquals(setOf(t("1")), cache.content(getGraph(g)))
-                onOtherThread { repo.editGraph(g).addTriple(t("2")) }
-                val seen = cache.content(getGraph(g))
-                assertEquals(getGraph(g).getTriples().toSet(), seen, "the cached state is what the transaction reads now")
-                // Another thread is then served the committed content, not what the transaction cached.
-                assertEquals(setOf(t("1"), t("2")), onOtherThread { cache.content(repo.getGraph(g)) })
+                val graph = getGraph(g)
+                val before = repo.modificationStamp()
+                assertEquals(listOf(g), listGraphs())
+                assertEquals(setOf(t("1")), content(graph))
+                assertEquals(listOf(Literal("1")), select(query).map { it.get("o") })
+                onOtherThread {
+                    repo.transaction {
+                        editGraph(g).addTriple(t("2"))
+                        editGraph(laterGraph).addTriple(t("3"))
+                    }
+                }
+                assertEquals(setOf(g, laterGraph), onOtherThread { repo.listGraphs().toSet() })
+                assertEquals(listOf(g), listGraphs())
+                assertEquals(setOf(t("1")), graph.find(null, predicate, null).toSet())
+                assertEquals(listOf(Literal("1")), select(query).map { it.get("o") })
+                assertEquals(before, repo.modificationStamp())
+                assertEquals(setOf(t("1"), t("2")), onOtherThread { content(repo.getGraph(g)) })
+                assertEquals(setOf(t("1")), content(graph))
             }
+            assertEquals(setOf(t("1"), t("2")), content(repo.getGraph(g)))
+        }
+    }
+
+    @Test
+    fun `a read snapshot keeps its quoted subjects after the committed graph is cleared`() {
+        Rdf4jRepository.MemoryRepository().use { repo ->
+            repo.update(UpdateQuery("INSERT DATA { << <urn:s> <urn:p> <urn:o> >> <urn:annotation> 1 }"))
+            repo.readTransaction {
+                onOtherThread {
+                    repo.clear()
+                    assertTrue(repo.defaultGraph.find(null, RDF.reifies, null).isEmpty())
+                }
+                assertEquals(1, defaultGraph.find(null, RDF.reifies, null).size)
+            }
+            assertTrue(repo.defaultGraph.find(null, RDF.reifies, null).isEmpty())
         }
     }
 }

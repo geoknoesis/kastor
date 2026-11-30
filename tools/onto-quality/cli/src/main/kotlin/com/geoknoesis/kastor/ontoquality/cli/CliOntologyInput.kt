@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.rdf.RdfFormat
@@ -5,9 +6,6 @@ import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfProvider
 import com.geoknoesis.kastor.rdf.RdfProviderRegistry
 import com.github.ajalt.clikt.core.CliktError
-import com.github.ajalt.clikt.core.parse
-import com.github.ajalt.clikt.parameters.options.default
-import com.github.ajalt.clikt.parameters.types.path
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream

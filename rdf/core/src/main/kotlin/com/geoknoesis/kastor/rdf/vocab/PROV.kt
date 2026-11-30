@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.vocab
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -9,62 +10,62 @@ import com.geoknoesis.kastor.rdf.Iri
  *
  * @see <a href="http://www.w3.org/ns/prov#">PROV namespace</a>
  */
-object PROV : Vocabulary {
-    override val namespace: String = "http://www.w3.org/ns/prov#"
-    override val prefix: String = "prov"
+public object PROV : Vocabulary {
+    public override val namespace: String = "http://www.w3.org/ns/prov#"
+    public override val prefix: String = "prov"
 
     // --- Core classes ---
-    val Entity: Iri by lazy { term("Entity") }
-    val Activity: Iri by lazy { term("Activity") }
-    val Agent: Iri by lazy { term("Agent") }
-    val Location: Iri by lazy { term("Location") }
-    val Role: Iri by lazy { term("Role") }
-    val Bundle: Iri by lazy { term("Bundle") }
-    val Collection: Iri by lazy { term("Collection") }
-    val Plan: Iri by lazy { term("Plan") }
-    val Organization: Iri by lazy { term("Organization") }
-    val Person: Iri by lazy { term("Person") }
-    val SoftwareAgent: Iri by lazy { term("SoftwareAgent") }
+    public val Entity: Iri by lazy { term("Entity") }
+    public val Activity: Iri by lazy { term("Activity") }
+    public val Agent: Iri by lazy { term("Agent") }
+    public val Location: Iri by lazy { term("Location") }
+    public val Role: Iri by lazy { term("Role") }
+    public val Bundle: Iri by lazy { term("Bundle") }
+    public val Collection: Iri by lazy { term("Collection") }
+    public val Plan: Iri by lazy { term("Plan") }
+    public val Organization: Iri by lazy { term("Organization") }
+    public val Person: Iri by lazy { term("Person") }
+    public val SoftwareAgent: Iri by lazy { term("SoftwareAgent") }
 
     // --- Starting / ending / times (datatype properties; also used by [ProvTripleBuilder]) ---
-    val startedAtTime: Iri by lazy { term("startedAtTime") }
-    val endedAtTime: Iri by lazy { term("endedAtTime") }
-    val generatedAtTime: Iri by lazy { term("generatedAtTime") }
-    val invalidatedAtTime: Iri by lazy { term("invalidatedAtTime") }
+    public val startedAtTime: Iri by lazy { term("startedAtTime") }
+    public val endedAtTime: Iri by lazy { term("endedAtTime") }
+    public val generatedAtTime: Iri by lazy { term("generatedAtTime") }
+    public val invalidatedAtTime: Iri by lazy { term("invalidatedAtTime") }
 
     /** Human-readable name in provenance records (`prov:label`). */
-    val label: Iri by lazy { term("label") }
+    public val label: Iri by lazy { term("label") }
 
     /** Literal value on qualified structures (`prov:value`). */
-    val value: Iri by lazy { term("value") }
+    public val value: Iri by lazy { term("value") }
 
     // --- Core starting-point relations ---
-    val wasGeneratedBy: Iri by lazy { term("wasGeneratedBy") }
-    val used: Iri by lazy { term("used") }
-    val generated: Iri by lazy { term("generated") }
-    val wasInvalidatedBy: Iri by lazy { term("wasInvalidatedBy") }
-    val invalidated: Iri by lazy { term("invalidated") }
+    public val wasGeneratedBy: Iri by lazy { term("wasGeneratedBy") }
+    public val used: Iri by lazy { term("used") }
+    public val generated: Iri by lazy { term("generated") }
+    public val wasInvalidatedBy: Iri by lazy { term("wasInvalidatedBy") }
+    public val invalidated: Iri by lazy { term("invalidated") }
 
-    val wasAssociatedWith: Iri by lazy { term("wasAssociatedWith") }
-    val wasAttributedTo: Iri by lazy { term("wasAttributedTo") }
-    val actedOnBehalfOf: Iri by lazy { term("actedOnBehalfOf") }
+    public val wasAssociatedWith: Iri by lazy { term("wasAssociatedWith") }
+    public val wasAttributedTo: Iri by lazy { term("wasAttributedTo") }
+    public val actedOnBehalfOf: Iri by lazy { term("actedOnBehalfOf") }
 
-    val wasDerivedFrom: Iri by lazy { term("wasDerivedFrom") }
-    val wasRevisionOf: Iri by lazy { term("wasRevisionOf") }
-    val wasQuotedFrom: Iri by lazy { term("wasQuotedFrom") }
-    val hadPrimarySource: Iri by lazy { term("hadPrimarySource") }
+    public val wasDerivedFrom: Iri by lazy { term("wasDerivedFrom") }
+    public val wasRevisionOf: Iri by lazy { term("wasRevisionOf") }
+    public val wasQuotedFrom: Iri by lazy { term("wasQuotedFrom") }
+    public val hadPrimarySource: Iri by lazy { term("hadPrimarySource") }
 
-    val specializationOf: Iri by lazy { term("specializationOf") }
-    val alternateOf: Iri by lazy { term("alternateOf") }
-    val hadMember: Iri by lazy { term("hadMember") }
+    public val specializationOf: Iri by lazy { term("specializationOf") }
+    public val alternateOf: Iri by lazy { term("alternateOf") }
+    public val hadMember: Iri by lazy { term("hadMember") }
 
-    val wasInformedBy: Iri by lazy { term("wasInformedBy") }
-    val wasStartedBy: Iri by lazy { term("wasStartedBy") }
-    val wasEndedBy: Iri by lazy { term("wasEndedBy") }
+    public val wasInformedBy: Iri by lazy { term("wasInformedBy") }
+    public val wasStartedBy: Iri by lazy { term("wasStartedBy") }
+    public val wasEndedBy: Iri by lazy { term("wasEndedBy") }
 
-    val atLocation: Iri by lazy { term("atLocation") }
-    val hadPlan: Iri by lazy { term("hadPlan") }
+    public val atLocation: Iri by lazy { term("atLocation") }
+    public val hadPlan: Iri by lazy { term("hadPlan") }
 
-    val influenced: Iri by lazy { term("influenced") }
-    val wasInfluencedBy: Iri by lazy { term("wasInfluencedBy") }
+    public val influenced: Iri by lazy { term("influenced") }
+    public val wasInfluencedBy: Iri by lazy { term("wasInfluencedBy") }
 }

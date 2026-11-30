@@ -40,13 +40,15 @@ person.asRdf().validateOrThrow()
 
 ## Repository-Level SHACL Validation
 
-Module **`rdf/shacl/validation`**: API reference, **`providerId`** table, **`maxCombinedGraphTriples` / `rdf4jUntrustedInputLimits`**, and cross-engine smoke tests live in the [module README](../../../rdf/shacl/validation/README.md).
+Module **`rdf/shacl/validation`**: API reference, **`providerId`** table, **`maxCombinedGraphTriples` / `rdf4jUntrustedInputLimits`**, and cross-engine smoke tests live in the [module README](https://github.com/geoknoesis/kastor/blob/main/rdf/shacl/validation/README.md).
 
 Use the `rdf/shacl/validation` module when you want to validate graphs directly (without materialization):
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.shacl.ShaclValidation
+import com.geoknoesis.kastor.rdf.shacl.dsl.*
+import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 // Create shapes using the Kotlin SHACL DSL (recommended; add dependency `com.geoknoesis.kastor:rdf-shacl-dsl`)
 val shapesGraph = shacl {
@@ -436,10 +438,10 @@ Detection only inspects declared and implicit shapes, plus the nodes reachable f
 
 ### Configuration options that are rejected or have no effect
 
-- `parallelValidation = true` and `streamingMode = true` are not supported by the native engine (provider ids `kastor` and `memory`). Creating a validator with either throws `UnsupportedShaclOperationException`, a `ShaclValidationException`.
-- `validate(graph, List<ShaclShape>)` and `validateConstraints(graph, constraints)` throw the same exception for a non-empty list: pass the shapes as an RDF graph. The RDF4J bridge throws `UnsupportedOperationException` for these two calls.
+- `parallelValidation = true` and `streamingMode = true` are not supported by the native engine (`providerId = "kastor"`; legacy `"memory"` alias is deprecated). Creating a validator with either throws `UnsupportedShaclOperationException`, a `ShaclValidationException`.
+- `validate(graph, List<ShaclShape>)` and `validateConstraints(graph, constraints)` throw the same exception for a non-empty list: pass the shapes as an RDF graph. The RDF4J bridge throws `UnsupportedShaclOperationException` for these two calls.
 - `includeWarnings = false` empties `report.warnings` and nothing else: results are reported whatever their severity, including `sh:Warning`.
-- `batchSize`, `enableExplanations`, `enableSuggestions` and `validateInactiveShapes` are deprecated. No engine ever read them: validation is not batched, `explanation` and `suggestedFix` are never filled, and a shape with `sh:deactivated true` is never validated. They remain only for binary compatibility.
+- The previously deprecated `ValidationConfig` fields (`batchSize`, `enableExplanations`, `enableSuggestions`, and `validateInactiveShapes`) have been removed because no engine read them: validation is not batched, `explanation` and `suggestedFix` are not populated, and shapes with `sh:deactivated true` are never validated.
 
 ### W3C conformance
 
@@ -458,7 +460,7 @@ The task fails instead of skipping when the suite is missing, and every case is 
 - `sh:conformanceDisallows` cases check the engine's own `isValid` and exported `sh:conforms`.
 - Result graphs are compared after removing the `ksh:` triples, so an undecided result would look like a failure. A case therefore fails if the engine emits any result with a `ksh:resultStatus` (undefined recursion, pattern timeout, pattern too complex), unless the case is listed with a reason in `W3cKnownDeviations`. No case is listed: the engine decides every constraint of the suite.
 
-See the [module README](../../../rdf/shacl/validation/README.md).
+See the [module README](https://github.com/geoknoesis/kastor/blob/main/rdf/shacl/validation/README.md).
 
 ### RDF4J validator
 

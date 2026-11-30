@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 /**
@@ -60,16 +61,16 @@ package com.geoknoesis.kastor.rdf
  * All RDF exceptions provide additional context through the [context] property
  * to aid in debugging and error recovery, and an [errorCode] for programmatic error handling.
  */
-sealed class RdfException(
+public sealed class RdfException(
     message: String,
-    val errorCode: RdfErrorCode = RdfErrorCode.UNKNOWN_ERROR,
-    cause: Throwable? = null
+    public val errorCode: RdfErrorCode = RdfErrorCode.UNKNOWN_ERROR,
+    cause: Throwable? = null,
 ) : RuntimeException(message, cause) {
     /**
      * Additional context for debugging.
      * Subclasses should populate this with relevant information (query strings, bindings, etc.).
      */
-    open val context: Map<String, Any>? = null
+    public open val context: Map<String, Any>? = null
 }
 
 /**
@@ -86,7 +87,7 @@ sealed class RdfException(
  * @param errorCode Error code for programmatic handling (defaults to [RdfErrorCode.EXTENSION_ERROR])
  * @param cause The underlying exception that caused this error
  */
-open class RdfExtensionException @JvmOverloads constructor(
+public open class RdfExtensionException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.EXTENSION_ERROR,
     cause: Throwable? = null,
@@ -101,14 +102,14 @@ open class RdfExtensionException @JvmOverloads constructor(
  * @param bindings Variable bindings at the time of failure (if available)
  * @param cause The underlying exception that caused this error
  */
-class RdfQueryException(
+public class RdfQueryException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.QUERY_EXECUTION_ERROR,
-    val query: String? = null,
-    val bindings: Map<String, RdfTerm>? = null,
-    cause: Throwable? = null
+    public val query: String? = null,
+    public val bindings: Map<String, RdfTerm>? = null,
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause) {
-    override val context: Map<String, Any>? = buildMap {
+    public override val context: Map<String, Any>? = buildMap {
         put("errorCode", errorCode.code)
         query?.let { put("query", it) }
         bindings?.let { put("bindings", it) }
@@ -122,10 +123,10 @@ class RdfQueryException(
  * @param errorCode Error code for programmatic handling (defaults to TRANSACTION_COMMIT_FAILED)
  * @param cause The underlying exception that caused this error
  */
-class RdfTransactionException(
+public class RdfTransactionException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.TRANSACTION_COMMIT_FAILED,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -135,10 +136,10 @@ class RdfTransactionException(
  * @param errorCode Error code for programmatic handling (defaults to [RdfErrorCode.PROVIDER_NOT_SUPPORTED])
  * @param cause The underlying exception that caused this error
  */
-class RdfProviderException(
+public class RdfProviderException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.PROVIDER_NOT_SUPPORTED,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -148,10 +149,10 @@ class RdfProviderException(
  * @param errorCode Error code for programmatic handling (defaults to VALIDATION_FAILED)
  * @param cause The underlying exception that caused this error
  */
-class RdfValidationException(
+public class RdfValidationException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.VALIDATION_FAILED,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -167,15 +168,45 @@ class RdfValidationException(
  * @param format The RDF format being parsed
  * @param cause The underlying exception that caused this error
  */
-data class ParseErrorDetails(
-    val message: String,
-    val line: Int? = null,
-    val column: Int? = null,
-    val snippet: String? = null,
-    val format: String,
-    val cause: Throwable? = null
+public class ParseErrorDetails(
+    public val message: String,
+    public val line: Int? = null,
+    public val column: Int? = null,
+    public val snippet: String? = null,
+    public val format: String,
+    public val cause: Throwable? = null,
 ) {
-    override fun toString(): String = buildString {
+    public fun copy(
+        message: String = this.message,
+        line: Int? = this.line,
+        column: Int? = this.column,
+        snippet: String? = this.snippet,
+        format: String = this.format,
+        cause: Throwable? = this.cause,
+    ): ParseErrorDetails = ParseErrorDetails(
+        message = message,
+        line = line,
+        column = column,
+        snippet = snippet,
+        format = format,
+        cause = cause,
+    )
+
+    public override fun equals(other: Any?): Boolean =
+        this === other || (
+            other is ParseErrorDetails &&
+                message == other.message &&
+                line == other.line &&
+                column == other.column &&
+                snippet == other.snippet &&
+                format == other.format &&
+                cause == other.cause
+            )
+
+    public override fun hashCode(): Int =
+        java.util.Objects.hash(message, line, column, snippet, format, cause)
+
+    public override fun toString(): String = buildString {
         append("Parse error in $format")
         if (line != null) append(" at line $line")
         if (column != null) append(", column $column")
@@ -191,51 +222,72 @@ data class ParseErrorDetails(
  * - [ParseError] - Detailed parsing errors with line/column context
  * - [UnsupportedFormat] - Format not supported by any provider
  */
-sealed class RdfFormatException(
+public sealed class RdfFormatException(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.FORMAT_SERIALIZATION_ERROR,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause) {
     /**
      * Detailed parsing error with line/column context.
      */
-    data class ParseError(
-        val parseError: ParseErrorDetails
+    public class ParseError(
+        public val parseError: ParseErrorDetails,
     ) : RdfFormatException(parseError.toString(), RdfErrorCode.FORMAT_PARSE_ERROR, parseError.cause) {
-        override val context: Map<String, Any>? = buildMap {
+        public override val context: Map<String, Any>? = buildMap {
             put("errorCode", errorCode.code)
             put("format", parseError.format)
             parseError.line?.let { put("line", it) }
             parseError.column?.let { put("column", it) }
             parseError.snippet?.let { put("snippet", it) }
         }
+
+        public override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is ParseError) return false
+            return parseError == other.parseError
+        }
+
+        public override fun hashCode(): Int = parseError.hashCode()
+
+        public override fun toString(): String = "RdfFormatException.ParseError(parseError=$parseError)"
     }
-    
+
     /**
      * Format is not supported by any available provider.
      */
-    data class UnsupportedFormat(
-        val format: String,
-        val availableFormats: List<String>
+    public class UnsupportedFormat(
+        public val format: String,
+        public val availableFormats: List<String>,
     ) : RdfFormatException(
         "Unsupported format: $format. Available: ${availableFormats.joinToString()}",
-        RdfErrorCode.FORMAT_UNSUPPORTED
+        RdfErrorCode.FORMAT_UNSUPPORTED,
     ) {
-        override val context: Map<String, Any>? = mapOf(
+        public override val context: Map<String, Any>? = mapOf(
             "errorCode" to errorCode.code,
             "format" to format,
-            "availableFormats" to availableFormats
+            "availableFormats" to availableFormats,
         )
+
+        public override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is UnsupportedFormat) return false
+            return format == other.format && availableFormats == other.availableFormats
+        }
+
+        public override fun hashCode(): Int = 31 * format.hashCode() + availableFormats.hashCode()
+
+        public override fun toString(): String =
+            "RdfFormatException.UnsupportedFormat(format=$format, availableFormats=$availableFormats)"
     }
-    
+
     /**
      * Generic format exception for backward compatibility.
      * Prefer using [ParseError] or [UnsupportedFormat] when possible.
      */
-    class Generic(
+    public class Generic @JvmOverloads public constructor(
         message: String,
         errorCode: RdfErrorCode = RdfErrorCode.FORMAT_SERIALIZATION_ERROR,
-        cause: Throwable? = null
+        cause: Throwable? = null,
     ) : RdfFormatException(message, errorCode, cause)
 }
 
@@ -246,10 +298,10 @@ sealed class RdfFormatException(
  * @param errorCode Error code for programmatic handling (defaults to REPOSITORY_OPERATION_FAILED)
  * @param cause The underlying exception that caused this error
  */
-class RdfRepositoryException(
+public class RdfRepositoryException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.REPOSITORY_OPERATION_FAILED,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -259,10 +311,10 @@ class RdfRepositoryException(
  * @param errorCode Error code for programmatic handling (defaults to GRAPH_OPERATION_FAILED)
  * @param cause The underlying exception that caused this error
  */
-class RdfGraphException(
+public class RdfGraphException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.GRAPH_OPERATION_FAILED,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -272,10 +324,10 @@ class RdfGraphException(
  * @param errorCode Error code for programmatic handling (defaults to FEDERATION_ERROR)
  * @param cause The underlying exception that caused this error
  */
-class RdfFederationException(
+public class RdfFederationException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.FEDERATION_ERROR,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -285,10 +337,10 @@ class RdfFederationException(
  * @param errorCode Error code for programmatic handling (defaults to INFERENCE_ERROR)
  * @param cause The underlying exception that caused this error
  */
-class RdfInferenceException(
+public class RdfInferenceException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.INFERENCE_ERROR,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 /**
@@ -298,10 +350,10 @@ class RdfInferenceException(
  * @param errorCode Error code for programmatic handling (defaults to CONFIGURATION_INVALID)
  * @param cause The underlying exception that caused this error
  */
-class RdfConfigurationException(
+public class RdfConfigurationException @JvmOverloads public constructor(
     message: String,
     errorCode: RdfErrorCode = RdfErrorCode.CONFIGURATION_INVALID,
-    cause: Throwable? = null
+    cause: Throwable? = null,
 ) : RdfException(message, errorCode, cause)
 
 

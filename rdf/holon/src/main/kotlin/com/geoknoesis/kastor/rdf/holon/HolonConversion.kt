@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.holon
 
 import com.geoknoesis.kastor.rdf.*
@@ -5,16 +6,16 @@ import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.RDFH
 import java.util.UUID
 
-enum class HolonPreservation { CONTENT, ASSERTION }
+public enum class HolonPreservation { CONTENT, ASSERTION }
 
 /** Conversion report: exact discarded assertions and every mapping added to M. */
-class HolonConversion internal constructor(
-  val context: HolonContext,
-  val preservation: HolonPreservation,
-  val discardedAssertions: RdfGraph,
+public class HolonConversion internal constructor(
+  public val context: HolonContext,
+  public val preservation: HolonPreservation,
+  public val discardedAssertions: RdfGraph,
   derivedMappings: Map<RdfResource, RdfResource>,
 ) {
-  val derivedMappings: Map<RdfResource, RdfResource> = frozenMap(derivedMappings)
+  public val derivedMappings: Map<RdfResource, RdfResource> = frozenMap(derivedMappings)
 }
 
 /**
@@ -28,7 +29,7 @@ class HolonConversion internal constructor(
  */
 @JvmOverloads
 @Throws(HolonException::class)
-fun HolonContext.convert(
+public fun HolonContext.convert(
   target: HolonProfile,
   preservation: HolonPreservation = HolonPreservation.CONTENT,
 ): HolonConversion {

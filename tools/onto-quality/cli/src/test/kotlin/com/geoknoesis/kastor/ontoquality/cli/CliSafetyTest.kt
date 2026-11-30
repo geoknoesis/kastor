@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
 import com.geoknoesis.kastor.ontoquality.explanation.ExplainedQualityReport
@@ -108,19 +109,19 @@ class CliSafetyTest {
     @Test
     fun `short API keys and URL credentials are redacted in --debug output`() {
         val key = "k3y!"
-        val base = "http://alice:pw12@ollama.internal:11434"
-        val failure = IllegalStateException("401 for key k3y! at $base/api/chat (user alice:pw12, password pw12); see https://bob:hunter2@proxy.example/x")
+        val credUrl = "http://alice:pw12@ollama.internal:11434"
+        val failure = IllegalStateException("401 for key k3y! at $credUrl/api/chat; see https://bob:hunter2@proxy.example/x")
         val throwing = QualityExplanationEnricher { _, _ -> throw failure }
         val failing =
             QualityExplanationEnricher { report, _ ->
-                ExplainedQualityReport(report, emptyList(), listOf(ExplanationFailure(emptyList(), "request to $base failed for key k3y!", failure)))
+                ExplainedQualityReport(report, emptyList(), listOf(ExplanationFailure(emptyList(), "request to $credUrl failed for key k3y!", failure)))
             }
         for (enricher in listOf(throwing, failing)) {
             val out = dir.resolve("report.json")
             val environment = CliEnvironment(explanationEnricherFactory = { enricher }, env = env(key))
             val result =
                 cli(
-                    listOf("check", ontology().toString(), "--catalog", "owl-quality", "--explain", "--debug", "--format", "json", "--ollama-base", base, "--output", out.toString()),
+                    listOf("check", ontology().toString(), "--catalog", "owl-quality", "--explain", "--debug", "--format", "json", "--llm-base-url", "https://ollama.internal:11434", "--output", out.toString()),
                     environment,
                 )
             assertEquals(EXIT_FINDINGS, result.status, result.err)
@@ -130,6 +131,17 @@ class CliSafetyTest {
                 assertFalse(Files.readString(out).contains(secret), "'$secret' in the report")
             }
             assertTrue(result.err.contains("http://***@ollama.internal:11434/api/chat") && result.err.contains("https://***@proxy.example/x"), result.err)
+        }
+
+        // Embedded credentials in CLI URL options are rejected at usage level and never echoed.
+        for (flag in listOf("--ollama-base", "--llm-base-url")) {
+            val rejected =
+                run(
+                    listOf("check", ontology().toString(), "--catalog", "owl-quality", "--explain", "--explain-dry-run", flag, credUrl),
+                    CliEnvironment(env = env(key)),
+                )
+            assertEquals(EXIT_USAGE, rejected.status, rejected.err)
+            assertFalse(rejected.err.contains("alice") || rejected.err.contains("pw12"), rejected.err)
         }
     }
 
@@ -176,6 +188,27 @@ class CliSafetyTest {
         val strict = cli(argv + "--fail-on-explain-error", environment)
         assertEquals(EXIT_EXPLAIN_ERROR, strict.status, strict.err)
         assertEquals(3, strict.err.lines().filter { it.isNotEmpty() }.size, strict.err)
+    }
+
+    @Test
+    fun `single-reason unexplained summary still prints --fail-on-explain-error hint unless flag is set`() {
+        val singleFailure = listOf(ExplanationFailure(listOf(FindingRef("a".repeat(64))), "HTTP 503"))
+        val incomplete = QualityExplanationEnricher { report, _ -> ExplainedQualityReport(report, emptyList(), singleFailure) }
+        val environment = CliEnvironment(explanationEnricherFactory = { incomplete }, env = env("sk-test-0123456789"))
+        val argv = listOf("check", ontology().toString(), "--catalog", "rdf12-quality", "--explain", "--output", dir.resolve("s.txt").toString())
+
+        val lenient = cli(argv, environment)
+        assertEquals(EXIT_OK, lenient.status, lenient.err)
+        val lenientLines = lenient.err.lines().filter { it.isNotEmpty() }
+        assertEquals(2, lenientLines.size, lenient.err)
+        assertEquals("LLM explanations incomplete: 1 finding(s) not explained (HTTP 503)", lenientLines[0])
+        assertTrue(lenientLines[1].contains("--fail-on-explain-error"), lenientLines[1])
+
+        val strict = cli(argv + "--fail-on-explain-error", environment)
+        assertEquals(EXIT_EXPLAIN_ERROR, strict.status, strict.err)
+        val strictLines = strict.err.lines().filter { it.isNotEmpty() }
+        assertEquals(1, strictLines.size, strict.err)
+        assertEquals("LLM explanations incomplete: 1 finding(s) not explained (HTTP 503)", strictLines[0])
     }
 
     @Test

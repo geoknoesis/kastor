@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -195,7 +196,11 @@ class DataClassWriterGeneratorTest {
 
     @Test
     fun `RdfTriple and Literal are imported when writer is present`() {
-        val shape = ShaclShape("http://example.org/shapes/Person", "http://example.org/Person", emptyList())
+        val shape = ShaclShape(
+            "http://example.org/shapes/Person",
+            "http://example.org/Person",
+            listOf(ShaclProperty("http://example.org/name", "name", "String", "http://www.w3.org/2001/XMLSchema#string", null, 1, 1)),
+        )
         val code = render(shape)
         assertTrue(code.contains("RdfTriple"), "Expected RdfTriple import in:\n$code")
         assertTrue(code.contains("Literal"), "Expected Literal import in:\n$code")

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 import com.geoknoesis.kastor.rdf.sparql.internal.SparqlBindingsLexer.Kind
@@ -60,7 +61,8 @@ import com.geoknoesis.kastor.rdf.sparql.internal.SparqlBindingsLexer.tokenize
  *   written directly next to the variable it replaces (`?a<?v` becomes `?a< <urn:x>`), because
  *   `<<` and `>>` are tokens of their own in SPARQL 1.2.
  */
-object SparqlInitialBindings {
+@InternalSparqlContractApi
+public object SparqlInitialBindings {
 
     /**
      * Rewrite [sparql] with [bindings], which maps variable names (without `?`) to SPARQL constant
@@ -69,7 +71,7 @@ object SparqlInitialBindings {
      * term `<<`) is rejected where only an IRI is legal; a constant written as a variable (a
      * placeholder the caller binds natively) is not checked.
      */
-    fun apply(sparql: String, bindings: Map<String, String>): String = apply(sparql, bindings, emptyMap())
+    public fun apply(sparql: String, bindings: Map<String, String>): String = apply(sparql, bindings, emptyMap())
 
     /**
      * Like [apply], for constants whose syntax the target parser accepts in triple patterns and `BIND` but not in
@@ -79,7 +81,7 @@ object SparqlInitialBindings {
      * in a WHERE group (FILTER, BIND, function calls; also RDF collections). Every group that uses `?x` starts with
      * `BIND(constant AS ?x)`, so `?x` holds the constant wherever it is read and the query means the same.
      */
-    fun apply(sparql: String, bindings: Map<String, String>, expressionVariables: Map<String, String>): String {
+    public fun apply(sparql: String, bindings: Map<String, String>, expressionVariables: Map<String, String>): String {
         if (bindings.isEmpty()) return sparql
         require(bindings.keys.containsAll(expressionVariables.keys)) { "expressionVariables must only name bound variables" }
         expressionVariables.values.forEach { SparqlLexical.varName(it) }
@@ -95,7 +97,7 @@ object SparqlInitialBindings {
         }
         val nonIris = bindings.filterValues(::isNotAnIri).keys
         val iriOnly = if (nonIris.isEmpty()) emptySet() else IriOnlyPositions(tokens).scan()
-        Rewriter(tokens, bindings, expressionVariables, replacements, nonIris, iriOnly).query(form, tokens.size)
+        SparqlInitialBindingsRewriter(tokens, bindings, expressionVariables, replacements, nonIris, iriOnly).query(form, tokens.size)
         return buildString(sparql.length + 64) {
             var last = 0
             tokens.forEachIndexed { index, token ->
@@ -116,14 +118,14 @@ object SparqlInitialBindings {
      * above, without rewriting it: throws [IllegalArgumentException] exactly when [apply] would. Providers that bind
      * natively (Jena's `substitution`) call this first so that every provider accepts and rejects the same queries.
      */
-    fun validate(sparql: String, variables: Set<String>) = validate(sparql, variables, emptySet())
+    public fun validate(sparql: String, variables: Set<String>): Unit = validate(sparql, variables, emptySet())
 
     /**
      * Like [validate], also saying which of the [variables] are bound to a literal or a triple term
      * ([literalVariables]): those are rejected where only an IRI is legal (a predicate, the name of a GRAPH or
      * SERVICE), exactly as [apply] rejects a constant that is not an IRI there.
      */
-    fun validate(sparql: String, variables: Set<String>, literalVariables: Set<String>) {
+    public fun validate(sparql: String, variables: Set<String>, literalVariables: Set<String>): Unit {
         require(variables.containsAll(literalVariables)) { "literalVariables must only name bound variables" }
         if (variables.isEmpty()) return
         apply(sparql, variables.associateWith { if (it in literalVariables) VALIDATION_LITERAL else VALIDATION_CONSTANT })
@@ -150,278 +152,7 @@ object SparqlInitialBindings {
 
     private val QUERY_FORMS = listOf("SELECT", "ASK", "CONSTRUCT", "DESCRIBE")
 
-    /** A word ending in the `BOUND` keyword, not as part of a name (`ex:BOUND`, `myBOUND`); group 1 is the operator prefix. */
-    private val BOUND_CALL = Regex("(|.*[^\\p{L}\\p{N}_:.\\-\\\\])BOUND", RegexOption.IGNORE_CASE)
-
-    // ------------------------------------------------------------------ rewriting
-
-    /** Per bound variable a query projects, the tokens that project it; and whether it is `SELECT *`. */
-    private class Projection(val exposures: Map<String, List<Int>>, val star: Boolean)
-
-    private class Rewriter(
-        private val tokens: List<Token>,
-        private val bindings: Map<String, String>,
-        private val expressionVariables: Map<String, String>,
-        private val out: MutableMap<Int, String>,
-        /** Bound variables whose constant is not an IRI. */
-        private val nonIris: Set<String>,
-        /** Variable tokens in predicate position or naming a GRAPH or SERVICE. */
-        private val iriOnly: Set<Int>,
-    ) {
-        /** A group (or query level) being rewritten: its opening brace, and the expression variables it reads. */
-        private class Frame(var open: Int = -1) {
-            val declared = LinkedHashSet<String>()
-        }
-
-        /** Innermost group last. */
-        private val frames = ArrayDeque<Frame>()
-
-        /** The text of bound variable [name] in an expression position; [declare] records the use in the current group. */
-        private fun expressionConstant(name: String, declare: Boolean = true): String {
-            val variable = expressionVariables[name] ?: return bindings.getValue(name)
-            if (declare) frames.last().declared.add(name)
-            return "?$variable"
-        }
-
-        /** Starts [frame]'s group with a `BIND` for every expression variable it reads. */
-        private fun close(frame: Frame) {
-            if (frame.declared.isEmpty() || frame.open < 0) return
-            out[frame.open] = frame.declared.joinToString(" ", prefix = "{ ") { name ->
-                "BIND(${bindings.getValue(name)} AS ?${expressionVariables.getValue(name)})"
-            }
-        }
-        /** Token indices currently rendered as `(constant AS ?name)`. */
-        private val aliased = HashSet<Int>()
-
-        /** Variable names used by the query or generated by [rename]. */
-        private val taken: MutableSet<String> = tokens.filter { it.kind == Kind.VAR }.mapTo(HashSet()) { it.name }
-
-        private fun bound(index: Int): Boolean = tokens[index].kind == Kind.VAR && tokens[index].name in bindings
-
-        /** Substitutes a bound variable at [index]; [pattern] when it is in a triple-pattern position of a WHERE group. */
-        private fun substitute(index: Int, pattern: Boolean = false) {
-            if (!bound(index)) return
-            if (index in iriOnly && tokens[index].name in nonIris) {
-                reject(
-                    tokens[index].name,
-                    "it is used where only an IRI can be bound: as a predicate, as a reifier, as the subject of a triple term in an " +
-                        "expression, or as the name of a GRAPH or SERVICE",
-                )
-            }
-            // `BOUND(constant)` is not legal SPARQL text (BOUND takes a variable); a bound variable is always
-            // bound, which is how Jena evaluates its substituted `BOUND`. `(true)` is legal wherever BOUND(...) is,
-            // including directly after FILTER.
-            // Operators such as `!` or `&&` are not word breaks, so the keyword may end a longer word (`!BOUND`).
-            val keyword = if (index >= 2 && tokens[index - 2].kind == Kind.WORD) BOUND_CALL.matchEntire(tokens[index - 2].text) else null
-            if (keyword != null && index + 1 < tokens.size && tokens[index - 1].isPunct('(') && tokens[index + 1].isPunct(')')) {
-                out[index - 2] = keyword.groupValues[1] + "(true)"
-                out[index - 1] = ""
-                out[index] = ""
-                out[index + 1] = ""
-                return
-            }
-            out[index] = if (pattern) bindings.getValue(tokens[index].name) else expressionConstant(tokens[index].name)
-        }
-
-        private fun alias(index: Int, name: String) {
-            out[index] = "(${expressionConstant(name)} AS ?$name)"
-            aliased.add(index)
-        }
-
-        /** Give the projection tokens [indices] of bound variable [name] one fresh variable name. */
-        private fun rename(indices: List<Int>, name: String) {
-            var fresh = "${name}_bound"
-            var n = 0
-            while (fresh in taken) fresh = "${name}_bound${++n}"
-            taken.add(fresh)
-            for (index in indices) {
-                // Re-renders a sub-select's alias; its group already declares the expression variable.
-                out[index] = if (index in aliased) "(${expressionConstant(name, declare = false)} AS ?$fresh)" else "?$fresh"
-            }
-        }
-
-        private fun reject(name: String, why: String): Nothing =
-            throw IllegalArgumentException("Cannot apply an initial binding for ?$name: $why")
-
-        /**
-         * Rewrite the SELECT query whose `SELECT` keyword is at [select] and which ends before [end]
-         * (the closing brace of a sub-select, or the end of the text).
-         */
-        fun query(select: Int, end: Int): Projection {
-            val level = Frame()
-            frames.addLast(level)
-            try {
-                return queryLevel(select, end, level)
-            } finally {
-                frames.removeLast()
-                close(level)
-            }
-        }
-
-        private fun queryLevel(select: Int, end: Int, level: Frame): Projection {
-            // ---- projection
-            var i = select + 1
-            if (i < end && (tokens[i].isKeyword("DISTINCT") || tokens[i].isKeyword("REDUCED"))) i++
-            var depth = 0
-            var star = false
-            val bareProjected = ArrayList<Int>()
-            while (i < end) {
-                val t = tokens[i]
-                if (depth == 0 && (t.isPunct('{') || t.isKeyword("WHERE") || t.isKeyword("FROM"))) break
-                when {
-                    t.isPunct('(') -> depth++
-                    t.isPunct(')') -> depth--
-                    // Only a top-level `*` is `SELECT *`; the one in `COUNT(*)` is not.
-                    depth == 0 && t.kind == Kind.WORD && t.text == "*" -> star = true
-                    t.kind == Kind.VAR && depth == 0 -> if (t.name in bindings) bareProjected.add(i)
-                    t.kind == Kind.VAR -> {
-                        if (tokens[i - 1].isKeyword("AS") && t.name in bindings) reject(t.name, "the query assigns it with AS")
-                        substitute(i)
-                    }
-                }
-                i++
-            }
-
-            // ---- dataset clauses and WHERE group
-            while (i < end && !tokens[i].isPunct('{')) i++
-            require(i < end) { "Malformed SELECT query: no WHERE group" }
-            val groupOpen = i
-            level.open = groupOpen
-            val groupClose = matching(groupOpen, end)
-            val children = group(groupOpen + 1, groupClose)
-
-            // ---- solution modifiers and trailing VALUES
-            val groupAliases = HashMap<String, MutableList<Int>>()
-            var k = groupClose + 1
-            var clause = ""
-            depth = 0
-            while (k < end) {
-                val t = tokens[k]
-                when {
-                    t.isKeyword("GROUP") -> clause = "GROUP"
-                    t.isKeyword("HAVING") || t.isKeyword("ORDER") || t.isKeyword("LIMIT") || t.isKeyword("OFFSET") -> clause = t.text.uppercase()
-                    t.isKeyword("VALUES") -> { valuesDeclaration(k, end); clause = "VALUES" }
-                    t.isPunct('(') -> depth++
-                    t.isPunct(')') -> depth--
-                    t.kind == Kind.VAR && t.name in bindings -> when {
-                        tokens[k - 1].isKeyword("AS") -> reject(t.name, "the query assigns it with AS")
-                        clause == "GROUP" && depth == 0 -> {
-                            alias(k, t.name)
-                            groupAliases.getOrPut(t.name) { ArrayList() }.add(k)
-                        }
-                        // A bare constant is not an OrderCondition (an IRI would parse as a function
-                        // call); a bracketed expression is, and ordering by a constant is a no-op.
-                        clause == "ORDER" && depth == 0 -> out[k] = "(${expressionConstant(t.name)})"
-                        clause != "VALUES" -> substitute(k)
-                    }
-                }
-                k++
-            }
-
-            // ---- projection of bound variables
-            val exposures = HashMap<String, MutableList<Int>>()
-            for (index in bareProjected) {
-                val name = tokens[index].name
-                exposures.getOrPut(name) { ArrayList() }.add(index)
-                if (name !in groupAliases) alias(index, name)
-            }
-            for ((name, indices) in groupAliases) exposures[name]?.addAll(indices)
-            // Every `AS ?name` emitted at this level needs ?name out of scope in the WHERE group.
-            for (name in bareProjected.map { tokens[it].name } + groupAliases.keys) {
-                children.remove(name)?.let { rename(it, name) }
-            }
-            if (star) children.forEach { (name, indices) -> exposures.getOrPut(name) { ArrayList() }.addAll(indices) }
-            return Projection(exposures, star)
-        }
-
-        /** Rewrite the group content in [from, to); returns the projection tokens of its sub-selects. */
-        private fun group(from: Int, to: Int): MutableMap<String, MutableList<Int>> {
-            val exposed = HashMap<String, MutableList<Int>>()
-            // Parenthesis depth within the innermost enclosing braces: > 0 is an expression position.
-            var parens = 0
-            val outer = ArrayDeque<Int>()
-            // Per open brace, whether it opened a group; an annotation block `{| ... |}` belongs to the group around it.
-            val groups = ArrayDeque<Boolean>()
-            var i = from
-            while (i < to) {
-                val t = tokens[i]
-                when {
-                    t.isPunct('{') && i + 1 < to && tokens[i + 1].isKeyword("SELECT") -> {
-                        val close = matching(i, to)
-                        subSelect(i + 1, close).forEach { (name, indices) -> exposed.getOrPut(name) { ArrayList() }.addAll(indices) }
-                        i = close
-                    }
-                    t.isPunct('{') -> {
-                        outer.addLast(parens)
-                        parens = 0
-                        val group = !opensAnnotation(tokens, i)
-                        groups.addLast(group)
-                        if (group) frames.addLast(Frame(i))
-                    }
-                    t.isPunct('}') && outer.isNotEmpty() -> {
-                        parens = outer.removeLast()
-                        if (groups.removeLast()) close(frames.removeLast())
-                    }
-                    t.isPunct('(') -> parens++
-                    t.isPunct(')') -> parens--
-                    t.isKeyword("VALUES") -> valuesDeclaration(i, to)
-                    t.kind == Kind.VAR && t.name in bindings -> {
-                        if (i > from && tokens[i - 1].isKeyword("AS")) reject(t.name, "the query assigns it with BIND(... AS ?${t.name})")
-                        substitute(i, pattern = parens <= 0)
-                    }
-                }
-                i++
-            }
-            return exposed
-        }
-
-        private fun subSelect(select: Int, close: Int): Map<String, List<Int>> {
-            val usedBound = (select until close).filter { bound(it) }.map { tokens[it].name }.toSet()
-            val projection = query(select, close)
-            for (name in usedBound) {
-                if (name !in projection.exposures && !projection.star) {
-                    reject(name, "it is used inside a sub-select that does not project it, so it is a different, local variable there")
-                }
-            }
-            return projection.exposures
-        }
-
-        /** Reject a `VALUES ?v` / `VALUES (?a ?b)` declaration of a bound variable starting at [values]. */
-        private fun valuesDeclaration(values: Int, end: Int) {
-            var i = values + 1
-            if (i < end && tokens[i].kind == Kind.VAR) {
-                if (bound(i)) reject(tokens[i].name, "the query assigns it with VALUES")
-                return
-            }
-            if (i < end && tokens[i].isPunct('(')) {
-                i++
-                while (i < end && !tokens[i].isPunct(')')) {
-                    if (bound(i)) reject(tokens[i].name, "the query assigns it with VALUES")
-                    i++
-                }
-            }
-        }
-
-        private fun matching(open: Int, end: Int): Int {
-            var depth = 0
-            for (i in open until end) {
-                if (tokens[i].isPunct('{')) depth++
-                else if (tokens[i].isPunct('}')) {
-                    depth--
-                    if (depth == 0) return i
-                }
-            }
-            throw IllegalArgumentException("Malformed SPARQL query: unbalanced braces")
-        }
-    }
-
     // ------------------------------------------------------------------ IRI-only positions
-
-    /** Whether the `{` at [index] opens an annotation block `{|`: a `|` follows it directly. */
-    private fun opensAnnotation(tokens: List<Token>, index: Int): Boolean {
-        val next = tokens.getOrNull(index + 1) ?: return false
-        return next.kind == Kind.WORD && next.text[0] == '|' && next.start == tokens[index].end
-    }
 
     /** A constant that is certainly not an IRI: a literal (quoted, numeric or boolean) or a triple term. */
     private fun isNotAnIri(constant: String): Boolean {

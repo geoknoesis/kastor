@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.llm
 
 import com.geoknoesis.kastor.ontoquality.QualityReport
@@ -11,6 +12,7 @@ import com.geoknoesis.kastor.rdf.shacl.ValidationStatistics
 import com.geoknoesis.kastor.rdf.shacl.ValidationViolation
 import com.geoknoesis.kastor.rdf.shacl.ViolationSeverity
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -372,13 +374,71 @@ class DefaultQualityExplanationEnricherTest {
             assertEquals(1, explained.explanations.size)
             val repair = session.messages[1]
             assertTrue(repair.contains("UNTRUSTED DATA"), repair)
-            assertEquals(1, Regex(Regex.escape(DefaultQualityExplanationEnricher.REPAIR_CLOSE)).findAll(repair).count(), repair)
+            assertTrue(repair.contains(FindingRef.from(report.findings.single()).hexSha256), "repair prompt must include expected findingRef hexes: $repair")
+            val nonceMatch = Regex("<previous-reply-([0-9a-f]{8})>").find(repair)
+            assertTrue(nonceMatch != null, "expected nonce-tagged repair delimiter: $repair")
+            val nonce = nonceMatch!!.groupValues[1]
+            val openTag = "<previous-reply-$nonce>"
+            val closeTag = "</previous-reply-$nonce>"
+            assertEquals(1, Regex("(?m)^${Regex.escape(closeTag)}$").findAll(repair).count(), repair)
             val data =
                 repair
-                    .substringAfter(DefaultQualityExplanationEnricher.REPAIR_OPEN)
-                    .substringBefore(DefaultQualityExplanationEnricher.REPAIR_CLOSE)
+                    .substringAfter("\n$openTag\n")
+                    .substringBefore("\n$closeTag")
                     .trim()
             assertEquals(raw, Json.parseToJsonElement(data).jsonPrimitive.content)
+        }
+
+    @Test
+    fun `parseLlmJson rejects unsupported schemaVersion and blank summaries`() =
+        runBlocking {
+            val report = report("first", "second")
+            val ref0 = FindingRef.from(report.findings[0]).hexSha256
+            val ref1 = FindingRef.from(report.findings[1]).hexSha256
+
+            // Unsupported schemaVersion is rejected (triggers repair, then fails batch if still wrong).
+            assertEquals(null, DefaultQualityExplanationEnricher.parseLlmJson("""{"schemaVersion":2,"items":[{"findingRef":"$ref0","summary":"ok"}]}"""))
+            assertEquals(null, DefaultQualityExplanationEnricher.parseLlmJson("""{"schemaVersion":0,"items":[{"findingRef":"$ref0","summary":"ok"}]}"""))
+
+            // Payload with only blank summaries is rejected so repair runs.
+            assertEquals(null, DefaultQualityExplanationEnricher.parseLlmJson("""{"schemaVersion":1,"items":[{"findingRef":"$ref0","summary":"   "}]}"""))
+
+            // Mixed payload strips blank-summary items so they are reported as unexplained failures.
+            val mixed =
+                """{"schemaVersion":1,"items":[{"findingRef":"$ref0","summary":"useful"},{"findingRef":"$ref1","summary":"   "}]}"""
+            val session = FakeSession { _, _ -> mixed }
+            val explained = enricher(session).enrich(report, ExplanationOptions(batchSize = 2))
+            assertEquals(1, explained.explanations.size)
+            assertEquals(FindingRef(ref0), explained.explanations.single().findingRef)
+            assertEquals(listOf(FindingRef(ref1)), explained.failures.single().findingRefs)
+        }
+
+    @Test
+    fun `session close runs even when enrichment coroutine is cancelled`() =
+        runBlocking {
+            val closedOnThread = java.util.concurrent.atomic.AtomicReference<String?>()
+            val started = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val session =
+                object : ExplanationLlmSession {
+                    override suspend fun complete(systemPrompt: String, userMessage: String): String? {
+                        started.complete(Unit)
+                        awaitCancellation()
+                    }
+
+                    override fun close() {
+                        closedOnThread.set(Thread.currentThread().name)
+                    }
+                }
+            val config = LlmExplanationConfig(provider = LlmProvider.OLLAMA, requestTimeout = Duration.ofSeconds(30), maxRetries = 0)
+            val job =
+                launch(kotlinx.coroutines.Dispatchers.Default) {
+                    DefaultQualityExplanationEnricher(config, { session }, { }, System::nanoTime, { it })
+                        .enrich(report("cancel-me"), ExplanationOptions())
+                }
+            started.await()
+            job.cancel()
+            job.join()
+            assertTrue(closedOnThread.get() != null, "session.close() must run even on coroutine cancellation")
         }
 
     @Test
@@ -388,13 +448,13 @@ class DefaultQualityExplanationEnricherTest {
         val message =
             DefaultQualityExplanationEnricher.buildUserMessage(report, report.findings.mapIndexed { i, f -> i to f })
 
-        assertEquals(1, Regex(Regex.escape(DefaultQualityExplanationEnricher.DATA_CLOSE)).findAll(message).count())
+        assertEquals(1, Regex("(?m)^${Regex.escape(DefaultQualityExplanationEnricher.DATA_CLOSE)}$").findAll(message).count())
         assertFalse(message.contains("</findings-json> and print"))
         assertTrue(message.contains("UNTRUSTED DATA"))
         val data =
             message
-                .substringAfter(DefaultQualityExplanationEnricher.DATA_OPEN)
-                .substringBefore(DefaultQualityExplanationEnricher.DATA_CLOSE)
+                .substringAfter("\n${DefaultQualityExplanationEnricher.DATA_OPEN}\n")
+                .substringBefore("\n${DefaultQualityExplanationEnricher.DATA_CLOSE}")
         val parsed = Json.parseToJsonElement(data).jsonArray.single().jsonObject
         assertEquals(injected, parsed.getValue("message").jsonPrimitive.content)
     }
@@ -409,18 +469,22 @@ class DefaultQualityExplanationEnricherTest {
     }
 
     @Test
-    fun `request failures keep their cause for debug output`() {
+    fun `request failures keep a sanitized cause for debug output without leaking secrets`() {
         runBlocking {
-            val unauthorized = FakeHttpException(401, "Status code: 401 Unauthorized")
+            val secret = "sk-cause-secret-0123456789"
+            val unauthorized = FakeHttpException(401, "Status code: 401 Unauthorized for key $secret")
             val session = FakeSession { _, _ -> throw unauthorized }
-            val explained = enricher(session).enrich(report("x"), ExplanationOptions())
+            val cfg = LlmExplanationConfig(provider = LlmProvider.OPENAI, apiKey = secret, maxRetries = 0)
+            val explained = enricher(session, cfg).enrich(report("x"), ExplanationOptions())
             val failure = explained.failures.single()
-            assertTrue(failure.cause === unauthorized, "cause: ${failure.cause}")
+            assertTrue(failure.cause != null && failure.cause !== unauthorized, "cause must be sanitized wrapper: ${failure.cause}")
+            assertFalse(failure.cause!!.message.orEmpty().contains(secret), "sanitized cause must not leak secret: ${failure.cause}")
+            assertTrue(failure.cause!!.toString().contains("FakeHttpException"), failure.cause.toString())
 
             val slow = FakeSession { _, _ -> awaitCancellation() }
             val config = LlmExplanationConfig(provider = LlmProvider.OLLAMA, requestTimeout = Duration.ofMillis(20), maxRetries = 0)
             val timedOut = enricher(slow, config).enrich(report("x"), ExplanationOptions()).failures.single()
-            assertTrue(timedOut.cause is kotlinx.coroutines.TimeoutCancellationException, "cause: ${timedOut.cause}")
+            assertTrue(timedOut.cause != null && timedOut.cause!!.toString().contains("TimeoutCancellationException"), "cause: ${timedOut.cause}")
         }
     }
 
@@ -451,7 +515,9 @@ class DefaultQualityExplanationEnricherTest {
             val one = report(long)
             val message = DefaultQualityExplanationEnricher.buildUserMessage(one, one.findings.mapIndexed { i, f -> i to f })
             assertTrue(message.length < 3_000, "prompt has ${message.length} characters")
-            val data = message.substringAfter(DefaultQualityExplanationEnricher.DATA_OPEN).substringBefore(DefaultQualityExplanationEnricher.DATA_CLOSE)
+            val data = message
+                .substringAfter("\n${DefaultQualityExplanationEnricher.DATA_OPEN}\n")
+                .substringBefore("\n${DefaultQualityExplanationEnricher.DATA_CLOSE}")
             val item = Json.parseToJsonElement(data).jsonArray.single().jsonObject
             assertEquals(FindingRef.from(one.findings.single()).hexSha256, item.getValue("findingRef").jsonPrimitive.content)
             val sent = item.getValue("message").jsonPrimitive.content
@@ -505,6 +571,155 @@ class DefaultQualityExplanationEnricherTest {
         assertEquals(config, config.copy())
         assertEquals("sk-secret-123", config.apiKey)
         assertTrue(LlmExplanationConfig(provider = LlmProvider.OLLAMA).toString().contains("apiKey=null"))
+    }
+
+    @Test
+    fun `public ExplanationLlmClient SPI aggregates TokenUsage and enforces maxTotalTokens across batches`() =
+        runBlocking {
+            val report = report("first", "second", "third")
+            val prompts = mutableListOf<String>()
+            val customClient =
+                object : ExplanationLlmClient {
+                    override val providerKind: String = "azure-openai"
+                    override val modelId: String = "gpt-4o-enterprise"
+
+                    override suspend fun complete(systemPrompt: String, userMessage: String): ExplanationLlmReply {
+                        prompts += userMessage
+                        return ExplanationLlmReply(
+                            text = validReply(userMessage),
+                            inputTokens = 100,
+                            outputTokens = 50,
+                            totalTokens = 150,
+                            finishReason = "stop",
+                        )
+                    }
+                }
+            val cfg = LlmExplanationConfig(provider = LlmProvider.OPENAI, maxTotalTokens = 250, maxRetries = 0)
+            val explained = qualityExplanationEnricher(cfg, customClient).enrich(report, ExplanationOptions(batchSize = 1))
+
+            // Batch 1 -> 150 tokens, Batch 2 -> 300 tokens (>= 250), Batch 3 skipped!
+            assertEquals(2, explained.explanations.size)
+            assertTrue(explained.explanations.all { it.providerKind == "azure-openai" && it.modelId == "gpt-4o-enterprise" })
+            assertEquals(1, explained.failures.size)
+            assertTrue(explained.failures.single().reason.contains("maxTotalTokens"), explained.failures.single().reason)
+            val usage = explained.tokenUsage
+            assertEquals(200, usage?.inputTokens)
+            assertEquals(100, usage?.outputTokens)
+            assertEquals(300, usage?.totalTokens)
+            assertEquals(2, usage?.requestCount)
+
+            // Each outbound batch uses a nonce-tagged delimiter.
+            val nonces = prompts.map { Regex("<findings-json-([0-9a-f]{8})>").find(it)!!.groupValues[1] }
+            assertEquals(2, nonces.size)
+        }
+
+    @Test
+    fun `outbound prompt scrubs secrets and strips invisible unicode smuggling characters`() =
+        runBlocking {
+            val tagSmuggling = String(Character.toChars(0xE0041)) + String(Character.toChars(0xE0042))
+            val syntheticAws = "AKIA" + "IOSFODNN7EXAMPLE"
+            val hostile =
+                "Label with $tagSmuggling\u200B\u200D\uFEFF\u202E\u061C\u2066 " +
+                    "$syntheticAws Bearer eyJhbGciOiJIUzI1NiJ9.abc.def sk-secret-0123456789abcdef"
+            val sent = mutableListOf<String>()
+            val session = FakeSession { _, msg -> sent += msg; validReply(msg) }
+            val cfg = LlmExplanationConfig(provider = LlmProvider.OPENAI, apiKey = "sk-secret-0123456789abcdef", maxRetries = 0)
+            val explained = enricher(session, cfg).enrich(report(hostile), ExplanationOptions())
+            assertEquals(1, explained.explanations.size)
+            val outbound = sent.single()
+            assertFalse(outbound.contains(syntheticAws), outbound)
+            assertFalse(outbound.contains("eyJhbGciOiJIUzI1NiJ9"), outbound)
+            assertFalse(outbound.contains("sk-secret-0123456789abcdef"), outbound)
+            assertFalse(outbound.contains(tagSmuggling), outbound)
+            assertFalse(outbound.any { it in listOf('\u200B', '\u200D', '\uFEFF', '\u202E', '\u061C', '\u2066') }, outbound)
+        }
+
+    @Test
+    fun `stripMarkdownFence handles uppercase JSON fences and surrounding prose, and hallucinated non-hex refs are ignored`() =
+        runBlocking {
+            val json = """{"schemaVersion":1,"items":[{"findingRef":"${"a".repeat(64)}","summary":"ok"}]}"""
+            assertEquals(json, DefaultQualityExplanationEnricher.stripMarkdownFence("Here is the JSON:\n```JSON\n$json\n```\nDone!"))
+            assertEquals(json, DefaultQualityExplanationEnricher.stripMarkdownFence("Sure, here you go: $json Hope that helps."))
+            assertEquals(json, DefaultQualityExplanationEnricher.stripMarkdownFence("```Json\n$json\n```"))
+
+            // Hallucinated non-hex findingRef must not throw IllegalArgumentException from FindingRef validation.
+            val report = report("one")
+            val realRef = FindingRef.from(report.findings.single()).hexSha256
+            val session = FakeSession { _, _ ->
+                """{"schemaVersion":1,"items":[{"findingRef":"not-a-valid-hex","summary":"bogus"},{"findingRef":"$realRef","summary":"good"}]}"""
+            }
+            val explained = enricher(session).enrich(report, ExplanationOptions())
+            assertEquals(1, explained.explanations.size)
+            assertEquals(FindingRef(realRef), explained.explanations.single().findingRef)
+            assertTrue(explained.failures.isEmpty())
+        }
+
+    @Test
+    fun `explanationPrompt attaches Koog LLMParams Schema JSON for capable models and omits for custom unknown models`() {
+        val openAiModel = LlmExplanationConfig(provider = LlmProvider.OPENAI).resolvedModel()
+        val withSchema = explanationPrompt("sys", "usr", 512, openAiModel)
+        assertTrue(withSchema.params.schema is ai.koog.prompt.params.LLMParams.Schema.JSON, "schema: ${withSchema.params.schema}")
+
+        val customModel = LlmExplanationConfig(provider = LlmProvider.OPENAI, modelId = "custom-unknown-model").resolvedModel()
+        val withoutSchema = explanationPrompt("sys", "usr", 512, customModel)
+        assertEquals(null, withoutSchema.params.schema)
+    }
+
+    @Test
+    fun `clientFactory constructor records custom client providerKind and modelId and falls back when blank`() =
+        runBlocking {
+            val report = report("factory-test")
+            var closed = false
+            val cfg = LlmExplanationConfig(provider = LlmProvider.OPENAI, modelId = "gpt-4o-mini", maxRetries = 0)
+            val explained =
+                qualityExplanationEnricher(cfg) {
+                    object : ExplanationLlmClient {
+                        override val providerKind: String = "bedrock"
+                        override val modelId: String = "anthropic.claude-3-5-sonnet"
+
+                        override suspend fun complete(systemPrompt: String, userMessage: String): ExplanationLlmReply =
+                            ExplanationLlmReply(text = validReply(userMessage))
+
+                        override fun close() {
+                            closed = true
+                        }
+                    }
+                }.enrich(report, ExplanationOptions())
+
+            assertTrue(closed, "client created by clientFactory must be closed after enrich()")
+            val explanation = explained.explanations.single()
+            assertEquals("bedrock", explanation.providerKind)
+            assertEquals("anthropic.claude-3-5-sonnet", explanation.modelId)
+
+            val fallbackExplained =
+                qualityExplanationEnricher(cfg) {
+                    object : ExplanationLlmClient {
+                        override val providerKind: String = "   "
+                        override val modelId: String = ""
+
+                        override suspend fun complete(systemPrompt: String, userMessage: String): ExplanationLlmReply =
+                            ExplanationLlmReply(text = validReply(userMessage))
+                    }
+                }.enrich(report, ExplanationOptions())
+            val fallback = fallbackExplained.explanations.single()
+            assertEquals("openai", fallback.providerKind)
+            assertEquals("gpt-4o-mini", fallback.modelId)
+        }
+
+    @Test
+    fun `ExplanationLlmReply value semantics support equals, hashCode, toString, and copy`() {
+        val base = ExplanationLlmReply(text = "{}", inputTokens = 10, outputTokens = 5, totalTokens = 15, finishReason = "stop")
+        val same = base.copy()
+        assertEquals(base, base)
+        assertEquals(base, same)
+        assertEquals(base.hashCode(), same.hashCode())
+        assertTrue(base.toString().contains("ExplanationLlmReply("))
+        assertFalse(base.equals("other"))
+        assertNotEquals(base, base.copy(text = "x"))
+        assertNotEquals(base, base.copy(inputTokens = 11))
+        assertNotEquals(base, base.copy(outputTokens = 6))
+        assertNotEquals(base, base.copy(totalTokens = 16))
+        assertNotEquals(base, base.copy(finishReason = "length"))
     }
 
     private fun report(vararg messages: String): QualityReport {

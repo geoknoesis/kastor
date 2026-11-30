@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -75,8 +76,9 @@ class JsonBindingRowsFuzzTest {
         Defect("language tag and datatype", false, """"bad":{"type":"literal","value":"v","xml:lang":"en","datatype":"urn:dt"}"""),
         Defect("raw control character", false, """"bad":{"type":"literal","value":"a${0x0B.toChar()}b"}"""),
         Defect("unknown type", false, """"bad":{"type":"thing","value":"v"}"""),
-        Defect("triple term", false, """"bad":{"type":"triple","value":{"subject":$sound}}"""),
-        Defect("base direction", false, """"bad":{"type":"literal","value":"v","xml:lang":"ar","its:dir":"rtl"}"""),
+        Defect("incomplete triple term", false, """"bad":{"type":"triple","value":{"subject":$sound}}"""),
+        Defect("invalid base direction", false, """"bad":{"type":"literal","value":"v","xml:lang":"ar","its:dir":"up"}"""),
+        Defect("base direction without language", false, """"bad":{"type":"literal","value":"v","its:dir":"rtl"}"""),
     )
 
     private class Generator(private val random: Random) {

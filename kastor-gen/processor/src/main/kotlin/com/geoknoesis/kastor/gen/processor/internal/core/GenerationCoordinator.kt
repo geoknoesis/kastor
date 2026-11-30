@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.core
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -23,7 +24,10 @@ import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSFile
 import com.google.devtools.ksp.symbol.KSNode
+import com.squareup.kotlinpoet.AnnotationSpec
+import com.squareup.kotlinpoet.ClassName
 import com.squareup.kotlinpoet.FileSpec
+import com.squareup.kotlinpoet.TypeSpec
 import java.nio.charset.StandardCharsets
 
 /**
@@ -137,12 +141,13 @@ public class GenerationCoordinator(
     }
 
     /**
-     * Fails when [files] import annotations of [flavour] that the compile class path lacks: the generated code would
+     * Fails when [files] emit annotations of [flavour] that the compile class path lacks: the generated code would
      * not compile, with an "unresolved reference" far from the cause.
      */
     private fun requireValidationApi(flavour: ValidationAnnotations, files: List<FileSpec>, available: () -> Boolean) {
-        val pkg = ValidationAnnotationSpecs.constraintsPackage(flavour) ?: return
-        if (files.none { "import $pkg." in it.toString() } || available()) return
+        val basePkg = ValidationAnnotationSpecs.basePackage(flavour) ?: return
+        val pkg = "$basePkg.constraints"
+        if (files.none { usesAnnotationPackage(it, pkg) || usesAnnotationPackage(it, basePkg) } || available()) return
         val artifact = when (flavour) {
             ValidationAnnotations.JAVAX -> "javax.validation:validation-api:2.0.1.Final"
             else -> "jakarta.validation:jakarta.validation-api:3.1.1"
@@ -150,11 +155,24 @@ public class GenerationCoordinator(
         throw InvalidConfigurationException(
             config = "validationAnnotations",
             reason = "validationAnnotations = ValidationAnnotations.$flavour generates $pkg annotations " +
-                "(@NotNull, @NotEmpty, @Size) but $pkg.NotNull is not on the compile class path. Add the API, " +
-                "e.g. dependencies { implementation(\"$artifact\") } (kastor-gen-runtime provides " +
-                "jakarta.validation-api at compile time unless it is excluded), or set " +
+                "(@NotNull, @NotEmpty, @Size, @Pattern, @DecimalMin, @DecimalMax, @Valid) but $pkg.NotNull is not on " +
+                "the compile class path. Add the API, e.g. dependencies { implementation(\"$artifact\") } " +
+                "(kastor-gen-runtime provides jakarta.validation-api at compile time unless it is excluded), or set " +
                 "validationAnnotations = ValidationAnnotations.NONE",
         )
+    }
+
+    private fun usesAnnotationPackage(file: FileSpec, pkg: String): Boolean {
+        fun hasIn(annotations: List<AnnotationSpec>): Boolean =
+            annotations.any { (it.typeName as? ClassName)?.packageName == pkg }
+        fun hasInType(type: TypeSpec): Boolean =
+            hasIn(type.annotations) ||
+                type.propertySpecs.any { hasIn(it.annotations) } ||
+                type.primaryConstructor?.parameters.orEmpty().any { hasIn(it.annotations) } ||
+                type.funSpecs.any { fn -> hasIn(fn.annotations) || fn.parameters.any { hasIn(it.annotations) } } ||
+                type.typeSpecs.any { hasInType(it) }
+        return hasIn(file.annotations) ||
+            file.members.filterIsInstance<TypeSpec>().any { hasInType(it) }
     }
 
     /**

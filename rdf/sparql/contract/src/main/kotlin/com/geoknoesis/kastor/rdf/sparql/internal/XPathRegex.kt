@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 /**
@@ -45,7 +46,8 @@ package com.geoknoesis.kastor.rdf.sparql.internal
  * Counts are written to RE2 in canonical form (`{01}` is `{1}`), and `\uHHHH\uHHHH` of a surrogate pair is the one
  * character it encodes.
  */
-object XPathRegex {
+@InternalSparqlContractApi
+public object XPathRegex {
 
     /**
      * [pattern] compiled with the XPath [flags] (null for none).
@@ -54,7 +56,7 @@ object XPathRegex {
      */
     @JvmStatic
     @Throws(XPathRegexException::class)
-    fun compile(pattern: String, flags: String?): XPathPattern = compile(pattern, flags, NO_CHECK)
+    public fun compile(pattern: String, flags: String?): XPathPattern = compile(pattern, flags, NO_CHECK)
 
     /**
      * [pattern] compiled with the XPath [flags], running [check] (a deadline, a cancellation) while it is translated.
@@ -63,7 +65,7 @@ object XPathRegex {
      */
     @JvmStatic
     @Throws(XPathRegexException::class)
-    fun compile(pattern: String, flags: String?, check: Runnable): XPathPattern {
+    public fun compile(pattern: String, flags: String?, check: Runnable): XPathPattern {
         // Checked before anything is built from the pattern: translating it costs (and allocates) about its length.
         if (pattern.length > MAX_PATTERN_LENGTH) {
             throw XPathRegexException(pattern, "the pattern is longer than $MAX_PATTERN_LENGTH characters (${pattern.length})", unsupported = true)
@@ -132,11 +134,11 @@ object XPathRegex {
      * to compile is bounded by the translation's structural cost, [XPathRegexTranslator.MAX_PARSE_COST]; this bound
      * keeps the work and the allocation of reading it small too.)
      */
-    const val MAX_PATTERN_LENGTH = 64 * 1024
+    public const val MAX_PATTERN_LENGTH: Int = 64 * 1024
 
     /** A check that does nothing (a pattern of a trusted source, or one compiled without a deadline). */
     @JvmField
-    val NO_CHECK: Runnable = Runnable { }
+    public val NO_CHECK: Runnable = Runnable { }
 
     /** Flags a leading inline flag group may set. */
     private const val LEADING_INLINE_FLAGS = "imsx"
@@ -149,28 +151,29 @@ object XPathRegex {
  * **Not public API.** A compiled XPath regular expression ([XPathRegex.compile]); thread-safe. Match it with
  * [SandboxRegex] (bounded by a deadline check) or [containsMatchIn] / [firstMatch] (unbounded, for trusted inputs).
  */
-class XPathPattern internal constructor(
+@InternalSparqlContractApi
+public class XPathPattern internal constructor(
     /** The XPath pattern this was compiled from. */
-    val pattern: String,
+    public val pattern: String,
     /** The XPath flags it was compiled with. */
-    val flags: String?,
+    public val flags: String?,
     internal val re2: com.google.re2j.Pattern,
     /** The number of capturing groups (what `$N` in a replacement can refer to). */
-    val groupCount: Int,
+    public val groupCount: Int,
 ) {
     /** Whether the pattern matches somewhere in [text] (`fn:matches`). */
-    fun containsMatchIn(text: CharSequence): Boolean = re2.matcher(text).find()
+    public fun containsMatchIn(text: CharSequence): Boolean = re2.matcher(text).find()
 
     /** The UTF-16 offsets of the first match in [text], or null. */
-    fun firstMatch(text: CharSequence): IntRange? {
+    public fun firstMatch(text: CharSequence): IntRange? {
         val m = re2.matcher(text)
         return if (m.find()) m.start() until m.end() else null
     }
 
     /** The size of the compiled RE2 program (the per-character cost of a match is at most proportional to it). */
-    val programSize: Int get() = re2.programSize()
+    public val programSize: Int get() = re2.programSize()
 
-    override fun toString(): String = "XPathPattern($pattern, flags=$flags)"
+    public override fun toString(): String = "XPathPattern($pattern, flags=$flags)"
 }
 
 /**
@@ -181,13 +184,14 @@ class XPathPattern internal constructor(
  * expression, as SPARQL prescribes; an [unsupported] one fails the sandboxed query (fail closed), because a pattern
  * the engine cannot honour must never turn into a silent non-match.
  */
-class XPathRegexException(
+@InternalSparqlContractApi
+public class XPathRegexException(
     /** The pattern (or replacement) refused. */
-    val pattern: String,
+    public val pattern: String,
     /** Why, without the pattern. */
-    val reason: String,
+    public val reason: String,
     /** Whether the pattern is refused because the engine cannot evaluate it as meant (not because it is invalid). */
-    val unsupported: Boolean = false,
+    public val unsupported: Boolean = false,
 ) : IllegalArgumentException("${if (unsupported) "Unsupported" else "Invalid"} regular expression \"${abbreviated(pattern)}\": $reason")
 
 /** [pattern] for a message: a long one is cut (a refused pattern may be megabytes long). */

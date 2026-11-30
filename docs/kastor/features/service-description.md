@@ -20,7 +20,7 @@ SPARQL Service Description allows services to describe:
 `SparqlServiceDescriptionGenerator` (module `rdf-sparql-lang`) builds a description from any `ProviderCapabilities`. Providers may also override `RdfProvider.generateServiceDescription`, but the bundled `memory`, `jena`, `rdf4j` and `sparql` providers do not, so for them that method (and `RdfProviderRegistry.generateServiceDescription`) returns `null`.
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.SparqlServiceDescriptionGenerator
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlServiceDescriptionGenerator
 
 val provider = RdfProviderRegistry.getProvider("jena") ?: error("rdf-jena is not on the classpath")
 val serviceUri = "http://example.org/sparql"
@@ -65,7 +65,7 @@ Descriptions use two vocabularies:
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.vocab.SPARQL_SD
-import com.geoknoesis.kastor.rdf.sparql.KastorSparqlVocabulary
+import com.geoknoesis.kastor.rdf.sparql.lang.KastorSparqlVocabulary
 
 // Use vocabulary terms
 val service = SPARQL_SD.Service
@@ -279,7 +279,7 @@ supportedFeatures.forEach { (provider, features) ->
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.sparql.SparqlProvider
-import com.geoknoesis.kastor.rdf.sparql.SparqlServiceDescriptionGenerator
+import com.geoknoesis.kastor.rdf.sparql.lang.SparqlServiceDescriptionGenerator
 
 val sparqlProvider = SparqlProvider()
 

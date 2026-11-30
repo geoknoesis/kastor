@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.integration
 
 import com.geoknoesis.kastor.ontoquality.metrics.ImportanceWeights
@@ -40,6 +41,9 @@ internal fun computeImportance(
     val children = fan.fullSubClassChildrenOf
     val entities = report.owl.extensions.integrationNamedClasses
     if (entities.isEmpty()) {
+        if (report.skos.conceptCount.rawValue > 0.0) {
+            return computeSkosImportance(ontology, weights)
+        }
         return ImportanceComputation(emptyMap(), emptyMap())
     }
 

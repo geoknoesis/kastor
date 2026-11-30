@@ -1,8 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.Iri
+import com.geoknoesis.kastor.rdf.RdfAddressRefusedException
 import com.geoknoesis.kastor.rdf.RdfFormatException
 import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.UrlAddressPolicy
+import com.geoknoesis.kastor.rdf.UrlLoadOptions
 import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import com.sun.net.httpserver.HttpServer
 import org.apache.jena.rdf.model.ModelFactory
@@ -61,7 +65,10 @@ class JenaBridgeRoutingTest {
     }
 
     @Test
-    fun `fromUrl parses strictly with the URL as base`() {
+    fun `fromUrl enforces UrlLoadOptions defaults and parses strictly when allowed`() {
+        val localFile = dir.resolve("secret.ttl").also { Files.writeString(it, "<s> <p> <o> .") }
+        assertFailsWith<IllegalArgumentException> { JenaBridge.fromUrl(localFile.toUri().toString()) }
+
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/good") { exchange ->
             val body = "<s> <p> <o> .".toByteArray()
@@ -74,8 +81,12 @@ class JenaBridgeRoutingTest {
         server.start()
         try {
             val base = "http://127.0.0.1:${server.address.port}"
-            assertEquals(Iri("$base/s"), JenaBridge.fromUrl("$base/good").getTriples().single().subject)
-            assertFailsWith<RdfFormatException> { JenaBridge.fromUrl("$base/bad", "N-TRIPLES") }
+            // Default policy blocks loopback/private addresses (SSRF protection).
+            assertFailsWith<RdfAddressRefusedException> { JenaBridge.fromUrl("$base/good") }
+
+            val allowLocal = UrlLoadOptions.DEFAULT.copy(addressPolicy = UrlAddressPolicy.ALLOW_ALL)
+            assertEquals(Iri("$base/s"), JenaBridge.fromUrl("$base/good", options = allowLocal).getTriples().single().subject)
+            assertFailsWith<RdfFormatException> { JenaBridge.fromUrl("$base/bad", "N-TRIPLES", allowLocal) }
         } finally {
             server.stop(0)
         }

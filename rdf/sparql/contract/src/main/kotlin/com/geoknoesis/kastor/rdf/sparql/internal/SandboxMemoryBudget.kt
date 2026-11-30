@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 import java.util.concurrent.atomic.AtomicLong
@@ -15,21 +16,22 @@ import java.util.concurrent.atomic.AtomicLong
  * calls [require] before it builds a large value (`CONCAT`) and [charge] once it is computed. Shared by the threads of
  * one execution.
  */
-class SandboxMemoryBudget(private val limit: Long = SandboxLimits.MAX_COMPUTED_CHARACTERS) {
+@InternalSparqlContractApi
+public class SandboxMemoryBudget(private val limit: Long = SandboxLimits.MAX_COMPUTED_CHARACTERS) {
 
     private val used = AtomicLong()
 
     /** The characters charged so far. */
-    val charged: Long get() = used.get()
+    public val charged: Long get() = used.get()
 
     /** Fails with [SandboxLimitException] when computing [size] more characters for [what] would exceed the budget. */
-    fun require(size: Long, what: String) {
+    public fun require(size: Long, what: String): Unit {
         val total = used.get() + size
         if (total > limit) throw exceeded(total, what)
     }
 
     /** Charges [size] characters that [what] computed; fails with [SandboxLimitException] past the budget. */
-    fun charge(size: Long, what: String) {
+    public fun charge(size: Long, what: String): Unit {
         if (size <= 0) return
         val total = used.addAndGet(size)
         if (total > limit) throw exceeded(total, what)
@@ -39,9 +41,9 @@ class SandboxMemoryBudget(private val limit: Long = SandboxLimits.MAX_COMPUTED_C
         "$what would bring the characters the query computed to $total (the limit for one query is $limit)",
     )
 
-    companion object {
+    public companion object {
         /** The characters an integer (or the unscaled value of a decimal) of [bits] bits is charged. */
         @JvmStatic
-        fun numberSize(bits: Long): Long = if (bits <= 64) 0 else (bits - 64 + 15) / 16
+        public fun numberSize(bits: Long): Long = if (bits <= 64) 0 else (bits - 64 + 15) / 16
     }
 }

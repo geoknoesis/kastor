@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
 import java.nio.FloatBuffer
@@ -29,6 +30,7 @@ internal object EmbeddingBatching {
      * The calling thread's interrupt status is checked before each batch, so a cancelled run stops at the next batch
      * boundary with [InterruptedException] (the status is cleared) instead of embedding the whole vocabulary.
      */
+    @Throws(InterruptedException::class)
     fun <E> embedInBatches(
         texts: List<String>,
         batchSize: Int,
@@ -47,12 +49,13 @@ internal object EmbeddingBatching {
     }
 
     /**
-     * Copies [src] into a zero-padded array of [seqLen]. When [src] is longer and [keepLastToken] is set
-     * (the final token is a special token such as `[SEP]`), the head is cut instead of the closing token.
+     * Copies [src] into an array of [seqLen], padding trailing slots with [padValue]. When [src] is longer and
+     * [keepLastToken] is set (the final token is a special token such as `[SEP]`), the head is cut instead of the
+     * closing token.
      */
-    fun fit(src: LongArray, seqLen: Int, keepLastToken: Boolean): LongArray {
+    fun fit(src: LongArray, seqLen: Int, keepLastToken: Boolean, padValue: Long = 0L): LongArray {
         require(seqLen > 0) { "seqLen must be positive" }
-        val out = LongArray(seqLen)
+        val out = if (padValue == 0L) LongArray(seqLen) else LongArray(seqLen) { padValue }
         if (src.size <= seqLen) {
             src.copyInto(out)
         } else if (keepLastToken) {
@@ -122,8 +125,17 @@ internal object EmbeddingBatching {
 
     private fun l2Normalize(v: FloatArray) {
         var sum = 0.0
-        for (x in v) sum += x * x
-        val norm = sqrt(sum).toFloat().coerceAtLeast(1e-12f)
-        for (i in v.indices) v[i] /= norm
+        for (x in v) {
+            require(x.isFinite()) { "Embedding vector contains non-finite value: $x" }
+            val d = x.toDouble()
+            sum += d * d
+        }
+        val norm = sqrt(sum)
+        require(norm.isFinite() && norm > 0.0) { "Embedding vector has zero or non-finite L2 norm" }
+        for (i in v.indices) {
+            val normalized = (v[i].toDouble() / norm).toFloat()
+            require(normalized.isFinite()) { "Normalized embedding component is non-finite" }
+            v[i] = normalized
+        }
     }
 }

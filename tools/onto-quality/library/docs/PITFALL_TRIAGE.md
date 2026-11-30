@@ -4,7 +4,7 @@ This document records, for every OOPS! pitfall that has a regression fixture in 
 
 **Upstream fixtures path (authoritative):** `src/test/resources/data/input/` (wired from `run/test-pitfall.sh` via `src/test/resources/data/input/<id>.owl`).
 
-Surveyed corpus git revision: **`11572ea6b31cba29dd3f8a443e24311652f059de`** (cloned at **`D:/work/oops-source`**, mirrored from GitHub [`oeg-upm/OOPS`](https://github.com/oeg-upm/OOPS); this matches the authoritative remote history).
+Surveyed corpus git revision: **`11572ea6b31cba29dd3f8a443e24311652f059de`** (from upstream GitHub [`oeg-upm/OOPS`](https://github.com/oeg-upm/OOPS); this matches the authoritative remote history).
 
 Surveyed on: **2026-05-15** (ISO 8601 date).
 
@@ -229,7 +229,7 @@ The **REMAINING** set is every pitfall that appears in `data/input/` but was **n
 - **Shape:** `oqsh:OntologyDeclarationShape`
 - **Rationale:** Graph declares `owl:Class` individuals but no user `owl:Ontology` resource.
 - **Calibration:** **PASS** (`P38.ttl`).
-- **Implementation note:** Validation merges the user graph with the bundled SHACL library graph (which itself declares `<http://example.org/owl-quality-shacl> a owl:Ontology`). The shape therefore counts only **non-library** ontology heads via `FILTER (?userOnt NOT IN (<http://example.org/owl-quality-shacl>))`.
+- **Implementation note:** Validation merges the user graph with the bundled SHACL library graph (which itself declares `<https://w3id.org/kastor/onto-quality> a owl:Ontology`). The shape therefore counts only **non-library** ontology heads via `FILTER (?userOnt NOT IN (<https://w3id.org/kastor/onto-quality>, <https://w3id.org/kastor/onto-quality/oops-pitfall-registry>))`.
 
 ### P39 — Ambiguous namespace
 

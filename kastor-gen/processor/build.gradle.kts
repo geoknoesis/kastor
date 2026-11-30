@@ -5,9 +5,8 @@ plugins {
   id("maven-publish")
 }
 
-// Limit explicit-api enforcement to *main* sources only; tests don't need to
-// declare visibility on every symbol. We keep it as a warning rather than an
-// error because the legacy modules still have unannotated public API.
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
 tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
     compilerOptions {
         freeCompilerArgs.add("-Xexplicit-api=strict")
@@ -16,8 +15,11 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").co
 
 // The `internal` packages are implementation: public only across the module's own packages, not part of the ABI.
 kotlin {
-  // The shared XSD lexical parsers of :rdf:core (com.geoknoesis.kastor.rdf.xsd) are internal Kastor API.
-  compilerOptions { optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi") }
+  // The shared XSD lexical parsers of :rdf:core and internal helpers of :rdf:sparql-contract are internal Kastor API.
+  compilerOptions {
+    optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi")
+    optIn.add("com.geoknoesis.kastor.rdf.sparql.internal.InternalSparqlContractApi")
+  }
   @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
   abiValidation {
     filters {

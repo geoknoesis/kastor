@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.FalseLiteral
@@ -11,7 +12,7 @@ import com.geoknoesis.kastor.rdf.TypedLiteral
 /** Initial bindings of a timed SELECT ([Rdf4jRepository.withSelectRows]) applied to the query text. */
 internal object Rdf4jInitialBindings {
     /**
-     * A query text with initial bindings applied (see the timed [withSelectRows]): [placeholders] are bound natively and
+     * A query text with initial bindings applied (see the timed `withSelectRows`): [placeholders] are bound natively and
      * [hidden] variables are not returned in rows.
      */
     class BoundQuery(val sparql: String, val placeholders: Map<String, org.eclipse.rdf4j.model.Value>, val hidden: Set<String>)

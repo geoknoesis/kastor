@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.dsl
 
 import com.geoknoesis.kastor.rdf.RdfResource
@@ -11,79 +12,80 @@ import com.geoknoesis.kastor.rdf.vocab.DCAT
 /**
  * [DCAT](https://www.w3.org/TR/vocab-dcat/) catalog / dataset / distribution helpers for [TripleDsl] and [GraphDsl].
  */
-fun TripleDsl.dcat(block: DcatTripleBuilder.() -> Unit) {
+public fun TripleDsl.dcat(block: DcatTripleBuilder.() -> Unit): Unit {
     DcatTripleBuilder(tripleSink).apply(block)
 }
 
-fun GraphDsl.dcat(block: DcatTripleBuilder.() -> Unit) {
+public fun GraphDsl.dcat(block: DcatTripleBuilder.() -> Unit): Unit {
     DcatTripleBuilder(tripleSink).apply(block)
 }
 
-class DcatTripleBuilder(private val out: MutableList<RdfTriple>) {
+@RdfDslMarker
+public class DcatTripleBuilder(private val out: MutableList<RdfTriple>) {
 
     /** [DCAT.datasetProp] from catalog to dataset. */
-    infix fun RdfResource.dataset(ds: RdfResource) {
+    public infix fun RdfResource.dataset(ds: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.datasetProp, ds))
     }
 
     /** [DCAT.distributionProp] from dataset to distribution. */
-    infix fun RdfResource.distribution(dist: RdfResource) {
+    public infix fun RdfResource.distribution(dist: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.distributionProp, dist))
     }
 
     /** [DCAT.catalogProp] from dataset to catalog. */
-    infix fun RdfResource.inCatalog(catalog: RdfResource) {
+    public infix fun RdfResource.inCatalog(catalog: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.catalogProp, catalog))
     }
 
     /** [DCAT.record] on catalog. */
-    infix fun RdfResource.catalogRecord(rec: RdfResource) {
+    public infix fun RdfResource.catalogRecord(rec: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.record, rec))
     }
 
     /** [DCAT.service] on catalog. */
-    infix fun RdfResource.service(svc: RdfResource) {
+    public infix fun RdfResource.service(svc: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.service, svc))
     }
 
     /** [DCAT.servesDataset] from data service to dataset. */
-    infix fun RdfResource.servesDataset(ds: RdfResource) {
+    public infix fun RdfResource.servesDataset(ds: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.servesDataset, ds))
     }
 
-    fun RdfResource.accessURL(url: String) {
+    public fun RdfResource.accessURL(url: String): Unit {
         out.add(RdfTriple(this, DCAT.accessURL, string(url)))
     }
 
-    fun RdfResource.downloadURL(url: String) {
+    public fun RdfResource.downloadURL(url: String): Unit {
         out.add(RdfTriple(this, DCAT.downloadURL, string(url)))
     }
 
-    fun RdfResource.mediaType(mt: String) {
+    public fun RdfResource.mediaType(mt: String): Unit {
         out.add(RdfTriple(this, DCAT.mediaType, string(mt)))
     }
 
-    fun RdfResource.byteSize(bytes: Long) {
+    public fun RdfResource.byteSize(bytes: Long): Unit {
         out.add(RdfTriple(this, DCAT.byteSize, bytes.toLiteral()))
     }
 
-    fun RdfResource.keyword(text: String, language: String? = null) {
+    public fun RdfResource.keyword(text: String, language: String? = null): Unit {
         out.add(RdfTriple(this, DCAT.keyword, literalFor(text, language)))
     }
 
-    fun RdfResource.landingPage(url: String) {
+    public fun RdfResource.landingPage(url: String): Unit {
         out.add(RdfTriple(this, DCAT.landingPage, string(url)))
     }
 
-    infix fun RdfResource.theme(concept: RdfResource) {
+    public infix fun RdfResource.theme(concept: RdfResource): Unit {
         out.add(RdfTriple(this, DCAT.theme, concept))
     }
 
-    fun RdfResource.endpointURL(url: String) {
+    public fun RdfResource.endpointURL(url: String): Unit {
         out.add(RdfTriple(this, DCAT.endpointURL, string(url)))
     }
 
-    fun RdfResource.endpointDescription(url: String) {
+    public fun RdfResource.endpointDescription(url: String): Unit {
         out.add(RdfTriple(this, DCAT.endpointDescription, string(url)))
     }
 

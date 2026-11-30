@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
@@ -74,7 +75,7 @@ internal class JenaSandboxBudget(
  * the algebra Jena evaluates so that **every** function expression is a [BoundedExpr] (checked against [JenaCost] and
  * [SandboxLimits], and against [budget] before it runs) and every `GROUP_CONCAT` argument a [CountedExpr]. The
  * expressions are bounded before Jena's standard optimizer runs (without constant folding, which would evaluate them
- * while planning) and again after it, for the expressions it creates; the result is then verified ([verify]), and
+ * while planning) and again after it, for the expressions it creates; the result is then verified (`verify`), and
  * [applied] records that this happened, which [JenaQuerySandbox.requireBounded] checks after the plan is made.
  */
 internal class JenaSandboxRewrite(val budget: JenaSandboxBudget) : RewriteFactory {

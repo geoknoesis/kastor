@@ -46,8 +46,34 @@ class CheckDocVersionsTest(unittest.TestCase):
         self.assertTrue(any("toolchain is 21" in p for p in problems))
         self.assertTrue(any(p.startswith("CONTRIBUTING.md:1") for p in problems))
 
+    def test_module_readmes_are_checked_and_build_outputs_are_ignored(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            (root / "rdf/provider").mkdir(parents=True)
+            (root / "build").mkdir()
+            (root / "rdf/provider/README.md").write_text("com.geoknoesis.kastor:rdf-core:0.2.0")
+            (root / "build/README.md").write_text("com.geoknoesis.kastor:rdf-core:0.1.0")
+            problems = docs.scan(root, "0.3.0-SNAPSHOT", "21")
+        self.assertEqual(1, len(problems))
+        self.assertIn("rdf/provider/README.md", problems[0])
+
     def test_versioning_policy_is_no_longer_exempt(self):
         self.assertNotIn("docs/kastor/reference/versioning-policy.md", docs.HISTORICAL)
+
+    def test_dead_sonatype_ossrh_urls_are_rejected_in_docs_and_readme(self):
+        for rel in ("README.md", "docs/kastor/getting-started/installation.md"):
+            for url in (
+                "https://oss.sonatype.org/content/repositories/snapshots",
+                "https://s01.oss.sonatype.org/content/repositories/snapshots",
+            ):
+                with self.subTest(rel=rel, url=url):
+                    problems = docs.check_text(rel, f"maven {{ url = uri(\"{url}\") }}\n", "0.3.0-SNAPSHOT", "21")
+                    self.assertEqual(1, len(problems), problems)
+                    self.assertIn("dead Sonatype OSSRH URL", problems[0])
+        self.assertEqual(
+            docs.check_text("docs/a.md", "https://central.sonatype.com/repository/maven-snapshots/\n", "0.3.0-SNAPSHOT", "21"),
+            [],
+        )
 
 
 if __name__ == "__main__":

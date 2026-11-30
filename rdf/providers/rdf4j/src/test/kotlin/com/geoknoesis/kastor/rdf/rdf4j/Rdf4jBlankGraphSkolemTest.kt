@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -9,6 +10,7 @@ import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfRepository
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
 import com.geoknoesis.kastor.rdf.UpdateQuery
+import com.geoknoesis.kastor.rdf.UrlLoadOptions
 import org.eclipse.rdf4j.model.impl.SimpleValueFactory
 import org.eclipse.rdf4j.repository.sail.SailRepository
 import org.eclipse.rdf4j.sail.memory.MemoryStore
@@ -128,9 +130,12 @@ class Rdf4jBlankGraphSkolemTest {
         return file.toURI().toString()
     }
 
+    private val trustedFiles = UrlLoadOptions.ALLOW_ALL_ADDRESSES.withAllowedSchemes(setOf("http", "https", "file"))
+
     @Test
     fun `LOAD skolemizes the blank-node graphs of a quad document`() {
         Rdf4jRepository.MemoryRepository().use { repo ->
+            repo.updateLoadOptions = trustedFiles
             val url = quadFile("data.nq")
             repo.update(UpdateQuery("LOAD <$url>"))
             val skolem = skolemGraphs(repo).single()
@@ -153,6 +158,7 @@ class Rdf4jBlankGraphSkolemTest {
     @Test
     fun `LOAD INTO GRAPH and the operations after a LOAD are not affected`() {
         Rdf4jRepository.MemoryRepository().use { repo ->
+            repo.updateLoadOptions = trustedFiles
             val url = quadFile("into.nq")
             repo.update(UpdateQuery("LOAD <$url> INTO GRAPH <${ex}h> ; INSERT DATA { GRAPH <${ex}i> { <${ex}s> <${ex}p> \"i\" } }"))
             assertEquals(setOf(Iri(ex + "h"), Iri(ex + "i")), repo.listGraphs().toSet())
@@ -163,6 +169,7 @@ class Rdf4jBlankGraphSkolemTest {
     @Test
     fun `a blank-node graph is skolemized inside the transaction that loads it`() {
         Rdf4jRepository.MemoryRepository().use { repo ->
+            repo.updateLoadOptions = trustedFiles
             val url = quadFile("tx.nq")
             repo.transaction {
                 update(UpdateQuery("LOAD <$url>"))
@@ -228,6 +235,7 @@ class Rdf4jBlankGraphSkolemTest {
     fun `an update on a wrapped store skolemizes only the blank-node graphs it creates`() {
         val store = wrapped()
         Rdf4jRepository(store).use { repo ->
+            repo.updateLoadOptions = trustedFiles
             repo.update(UpdateQuery("LOAD <${quadFile("wrapped.nq")}>"))
             val skolem = skolemGraphs(repo).single()
             assertEquals(1, repo.getGraph(skolem).size())
@@ -243,6 +251,7 @@ class Rdf4jBlankGraphSkolemTest {
     @Test
     fun `a request that fails after creating a blank-node graph leaves none in an outer transaction`() {
         Rdf4jRepository.MemoryRepository().use { repo ->
+            repo.updateLoadOptions = trustedFiles
             val url = quadFile("partial.nq")
             val missing = tmp.resolve("missing.nq").toFile().toURI().toString()
             repo.transaction {
@@ -275,6 +284,7 @@ class Rdf4jBlankGraphSkolemTest {
             shutDown()
         }
         Rdf4jRepository.NativeRepository(location.toString()).use { repo ->
+            repo.updateLoadOptions = trustedFiles
             val foreign = blankContexts(repo.getRdf4jRepository())
             assertEquals(1, foreign.size)
             // Invisible, like on a wrapped store, also to a query that only reads inside GRAPH.

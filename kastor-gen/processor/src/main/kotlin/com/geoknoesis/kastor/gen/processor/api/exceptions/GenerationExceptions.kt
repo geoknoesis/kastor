@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.api.exceptions
 
 import com.geoknoesis.kastor.gen.processor.api.model.ErrorContext

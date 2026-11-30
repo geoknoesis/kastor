@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.internal.core
 
 import com.geoknoesis.kastor.gen.annotations.Rdf
@@ -28,6 +29,7 @@ public class AnnotationParser(private val logger: KSPLogger) {
     val dataClassImplementsInterface: Boolean = false,
     val nestedMode: NestedMode = NestedMode.INTERFACE,
     val generateWriteSupport: Boolean = false,
+    val ontologyPath: String? = null,
   )
 
   public data class InstanceDslGenerationRequest(
@@ -68,6 +70,7 @@ public class AnnotationParser(private val logger: KSPLogger) {
     val dataClassImplementsInterface = getAnnotationValue(annotation, "dataClassImplementsInterface") as? Boolean ?: false
     val nestedMode = parseNestedMode(getAnnotationValue(annotation, "nestedMode"))
     val generateWriteSupport = getAnnotationValue(annotation, "generateWriteSupport") as? Boolean ?: false
+    val ontologyPath = nonBlank(getAnnotationValue(annotation, "ontologyPath") as? String)
 
     return OntologyGenerationRequest(
       shaclPath = shaclPath,
@@ -83,6 +86,7 @@ public class AnnotationParser(private val logger: KSPLogger) {
       dataClassImplementsInterface = dataClassImplementsInterface,
       nestedMode = nestedMode,
       generateWriteSupport = generateWriteSupport,
+      ontologyPath = ontologyPath,
     )
   }
 

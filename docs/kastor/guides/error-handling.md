@@ -2,7 +2,7 @@
 
 {% include version-banner.md %}
 
-> **Documentation mode: Reference-oriented guide.** **Explanation:** resilience patterns → [Best Practices](best-practices.md#error-handling). **Reference:** full code list → [Error Codes](../reference/error-codes.md), exception types → [Core API](../api/core-api.md#exceptions).
+> **Documentation mode: Reference-oriented guide.** **Explanation:** resilience patterns → [Best Practices](best-practices.md#error-handling). **Reference:** full code list → [Error Codes](../reference/error-codes.md), exception types → [Core API](../api/core-api.md).
 
 ## Problem
 
@@ -116,6 +116,7 @@ Other **`RdfException`** subtypes you may see:
 - **`RdfConfigurationException`** — builder/registry misconfiguration
 - **`RdfFederationException`** — federated query failures
 - **`RdfInferenceException`** — reasoning failures
+- **`RdfExtensionException`** — open base for extension-module exceptions (`HolonException`, `ShaclValidationException`, `ReasoningException`, …)
 
 ### Step 4: Log structured context
 
@@ -138,7 +139,9 @@ try {
 For **`RdfQueryException`**, prefer **`query`** and **`bindings`** when present:
 
 ```kotlin
-catch (e: RdfQueryException) {
+try {
+    repo.select(query)
+} catch (e: RdfQueryException) {
     val queryText = e.query ?: "Unknown"
     val bindings = e.bindings ?: emptyMap()
     logger.error("Query failed: $queryText with bindings: $bindings", e)
@@ -198,5 +201,5 @@ Canonical definitions → **[Error Codes](../reference/error-codes.md)**.
 ## Related
 
 - [Error Codes Reference](../reference/error-codes.md)
-- [Exception API Reference](../api/core-api.md#exceptions)
+- [Exception API Reference](../reference/error-codes.md)
 - [Best Practices — Error handling](best-practices.md#error-handling)

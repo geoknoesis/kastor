@@ -720,12 +720,12 @@ Always use prefixes to make your code more readable:
 // Good
 owl {
     prefix("ex", "http://example.org/")
-    `class`("ex:Person") { ... }
+    `class`("ex:Person") { /* body omitted in this API sketch */ }
 }
 
 // Less readable
 owl {
-    `class`("http://example.org/Person") { ... }
+    `class`("http://example.org/Person") { /* body omitted in this API sketch */ }
 }
 ```
 
@@ -747,20 +747,20 @@ Group related definitions together:
 ```kotlin
 owl {
     // Ontology definition first
-    ontology("ex:MyOntology") { ... }
+    ontology("ex:MyOntology") { /* body omitted in this API sketch */ }
     
     // Then classes
-    `class`("ex:Person") { ... }
-    `class`("ex:Animal") { ... }
+    `class`("ex:Person") { /* body omitted in this API sketch */ }
+    `class`("ex:Animal") { /* body omitted in this API sketch */ }
     
     // Then object properties
-    objectProperty("ex:hasParent") { ... }
+    objectProperty("ex:hasParent") { /* body omitted in this API sketch */ }
     
     // Then datatype properties
-    dataProperty("ex:age") { ... }
+    dataProperty("ex:age") { /* body omitted in this API sketch */ }
     
     // Finally individuals
-    individual("ex:alice") { ... }
+    individual("ex:alice") { /* body omitted in this API sketch */ }
 }
 ```
 

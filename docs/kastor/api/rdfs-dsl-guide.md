@@ -343,12 +343,12 @@ Always use prefixes to make your code more readable:
 // Good
 rdfs {
     prefix("ex", "http://example.org/")
-    `class`("ex:Person") { ... }
+    `class`("ex:Person") { /* body omitted in this API sketch */ }
 }
 
 // Less readable
 rdfs {
-    `class`("http://example.org/Person") { ... }
+    `class`("http://example.org/Person") { /* body omitted in this API sketch */ }
 }
 ```
 
@@ -370,15 +370,15 @@ Group related definitions together:
 ```kotlin
 rdfs {
     // All classes first
-    `class`("ex:Person") { ... }
-    `class`("ex:Organization") { ... }
+    `class`("ex:Person") { /* body omitted in this API sketch */ }
+    `class`("ex:Organization") { /* body omitted in this API sketch */ }
     
     // Then properties
-    property("ex:name") { ... }
-    property("ex:email") { ... }
+    property("ex:name") { /* body omitted in this API sketch */ }
+    property("ex:email") { /* body omitted in this API sketch */ }
     
     // Then datatypes
-    datatype("ex:EmailAddress") { ... }
+    datatype("ex:EmailAddress") { /* body omitted in this API sketch */ }
 }
 ```
 

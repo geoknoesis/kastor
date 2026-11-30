@@ -1,10 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.cli
 
-import com.github.ajalt.clikt.parameters.options.check
 import java.io.BufferedOutputStream
 import java.io.FileDescriptor
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.PrintStream
 import java.nio.charset.Charset
 

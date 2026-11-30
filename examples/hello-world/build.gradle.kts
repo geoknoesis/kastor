@@ -14,6 +14,11 @@ application {
     mainClass.set("HelloWorldKt")
 }
 
+apply(from = rootProject.file("gradle/documentation-examples.gradle.kts"))
+kotlin.sourceSets.named("main") {
+    kotlin.srcDir(tasks.named("generateDocumentationExamples"))
+}
+
 dependencies {
     implementation(project(":rdf:core"))
     implementation(project(":rdf:jena")) // For SPARQL query support

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Kastor Gen code generation from the DCAT-US 3.0 SHACL shapes.
  *

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.reasoning
 
 /**
@@ -38,7 +39,7 @@ package com.geoknoesis.kastor.rdf.reasoning
  * follow from schema the user asserted (e.g. `owl:FunctionalProperty rdfs:subClassOf rdf:Property` derived from two
  * asserted `rdfs:subClassOf` statements): those are real inferences and must be reported.
  */
-object RdfsAxioms {
+public object RdfsAxioms {
     private const val RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
     private const val RDFS = "http://www.w3.org/2000/01/rdf-schema#"
     private const val XSD = "http://www.w3.org/2001/XMLSchema#"
@@ -99,7 +100,7 @@ object RdfsAxioms {
      * RDFS closure of the empty graph listed in the class documentation (with [owl], also their OWL counterparts).
      */
     @JvmOverloads
-    fun isEntailedByEmptyGraph(subject: String, predicate: String, obj: String, owl: Boolean = false): Boolean {
+    public fun isEntailedByEmptyGraph(subject: String, predicate: String, obj: String, owl: Boolean = false): Boolean {
         val classLike = isClass(subject) || isRecognisedDatatype(subject)
         return when (predicate) {
             SUB_PROPERTY_OF -> (subject == obj && isProperty(subject)) || (obj == MEMBER && isMembershipProperty(subject))

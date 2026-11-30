@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql.internal
 
 /**
@@ -14,7 +15,8 @@ package com.geoknoesis.kastor.rdf.sparql.internal
  * replacement is computed from group offsets before anything is appended, so no text beyond
  * [SandboxLimits.MAX_STRING_LENGTH] is ever built.
  */
-object SandboxRegex {
+@InternalSparqlContractApi
+public object SandboxRegex {
 
     /**
      * [pattern] with [flags], compiled for [find] and [replace] (see [XPathRegex.compile]).
@@ -25,7 +27,7 @@ object SandboxRegex {
      */
     @JvmStatic
     @Throws(XPathRegexException::class, SandboxLimitException::class)
-    fun compile(pattern: String, flags: String?): XPathPattern = compile(pattern, flags, XPathRegex.NO_CHECK)
+    public fun compile(pattern: String, flags: String?): XPathPattern = compile(pattern, flags, XPathRegex.NO_CHECK)
 
     /**
      * [pattern] with [flags], compiled for [find] and [replace] while [check] (the query's deadline and
@@ -36,7 +38,7 @@ object SandboxRegex {
      */
     @JvmStatic
     @Throws(XPathRegexException::class, SandboxLimitException::class)
-    fun compile(pattern: String, flags: String?, check: Runnable): XPathPattern = try {
+    public fun compile(pattern: String, flags: String?, check: Runnable): XPathPattern = try {
         XPathRegex.compile(pattern, flags, check)
     } catch (e: XPathRegexException) {
         if (e.unsupported) throw SandboxLimitException(e.message.orEmpty()) else throw e
@@ -49,17 +51,17 @@ object SandboxRegex {
      * distinct holds at most [CAPACITY] of them. Thread-safe. An invalid or unsupported pattern is not kept: it fails
      * again each time, as [compile] does.
      */
-    class PatternCache {
+    public class PatternCache {
         private val patterns = object : LinkedHashMap<Pair<String, String?>, XPathPattern>(16, 0.75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<String, String?>, XPathPattern>): Boolean = size > CAPACITY
         }
 
         /** How many compiled patterns are kept now (at most [CAPACITY]). */
-        val size: Int get() = synchronized(patterns) { patterns.size }
+        public val size: Int get() = synchronized(patterns) { patterns.size }
 
         /** [pattern] with [flags], compiled ([compile], running [check]) or taken from the cache. */
         @Throws(XPathRegexException::class, SandboxLimitException::class)
-        fun get(pattern: String, flags: String?, check: Runnable): XPathPattern {
+        public fun get(pattern: String, flags: String?, check: Runnable): XPathPattern {
             val key = pattern to flags
             synchronized(patterns) { patterns[key] }?.let { return it }
             val compiled = compile(pattern, flags, check)
@@ -67,15 +69,15 @@ object SandboxRegex {
             return compiled
         }
 
-        companion object {
+        public companion object {
             /** The most compiled patterns one call site keeps. */
-            const val CAPACITY = 16
+            public const val CAPACITY: Int = 16
         }
     }
 
     /** Whether [pattern] matches somewhere in [text] (SPARQL `REGEX`, XPath `fn:matches`). */
     @JvmStatic
-    fun find(pattern: XPathPattern, text: String, check: Runnable): Boolean =
+    public fun find(pattern: XPathPattern, text: String, check: Runnable): Boolean =
         pattern.re2.matcher(Budgeted(text, check, pattern.programSize)).find()
 
     /**
@@ -87,7 +89,7 @@ object SandboxRegex {
      */
     @JvmStatic
     @Throws(XPathRegexException::class)
-    fun replace(pattern: XPathPattern, text: String, replacement: String, skipEmptyAfterFirst: Boolean, check: Runnable): String? {
+    public fun replace(pattern: XPathPattern, text: String, replacement: String, skipEmptyAfterFirst: Boolean, check: Runnable): String? {
         val parts = Replacement.parse(replacement, pattern.groupCount)
         val matcher = pattern.re2.matcher(Budgeted(text, check, pattern.programSize))
         var out: StringBuilder? = null

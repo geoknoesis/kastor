@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import com.geoknoesis.kastor.rdf.RdfNameChars.escapeEnd
@@ -442,123 +443,141 @@ internal object SparqlDatasetClauses {
         val n = q.length
         while (i < n) {
             val c = q[i]
-            when {
-                c.isWhitespace() -> i++
-                c == '#' -> {
-                    val start = i
-                    while (i < n && q[i] != '\n' && q[i] != '\r') i++
-                    opaque?.add(Token(Kind.PUNCT, start, i))
-                }
-                c == '"' || c == '\'' -> {
-                    val start = i
-                    val long = i + 2 < n && q[i + 1] == c && q[i + 2] == c
-                    i += if (long) 3 else 1
-                    var closed = false
-                    while (i < n) {
-                        val d = q[i]
-                        if (d == '\\') { i += 2; continue }
-                        if (long) {
-                            if (d == c && i + 2 < n && q[i + 1] == c && q[i + 2] == c) { i += 3; closed = true; break }
-                        } else {
-                            if (d == c) { i++; closed = true; break }
-                            if (d == '\n' || d == '\r') break
-                        }
-                        i++
-                    }
-                    if (!closed) return null
-                    tokens.add(Token(Kind.STRING, start, i).also { opaque?.add(it) })
-                }
-                c == '<' -> {
-                    var j = i + 1
-                    while (j < n) {
-                        val d = q[j]
-                        if (d == '\\') {
-                            val end = escapeEnd(q, j)
-                            if (end < 0) break
-                            j = end
-                        } else if (d > ' ' && d !in "<>\"{}|^`") j++ else break
-                    }
-                    if (j < n && q[j] == '>') {
-                        tokens.add(Token(Kind.IRI, i, j + 1).also { opaque?.add(it) }); i = j + 1
-                    } else {
-                        tokens.add(Token(Kind.PUNCT, i, i + 1)); i++
-                    }
-                }
-                (c == '?' || c == '$') && i + 1 < n && isVarNameStart(q.codePointAt(i + 1)) -> {
-                    // VAR1 / VAR2: the sign and a VARNAME.
-                    val start = i
-                    i++
-                    while (i < n) {
-                        val codePoint = q.codePointAt(i)
-                        if (!isVarNamePart(codePoint)) break
-                        i += Character.charCount(codePoint)
-                    }
-                    tokens.add(Token(Kind.VAR, start, i))
-                }
-                c == '@' && i + 1 < n && q[i + 1].isLetter() -> {
-                    // Language tag: letters, then '-' separated alphanumeric subtags (and a '--' direction).
-                    val start = i
-                    i++
-                    while (i < n && q[i].isLetter()) i++
-                    while (i < n && q[i] == '-') {
-                        var k = i + 1
-                        if (k < n && q[k] == '-') k++
-                        val subtag = k
-                        while (k < n && q[k].isLetterOrDigit()) k++
-                        if (k == subtag) break
-                        i = k
-                    }
-                    tokens.add(Token(Kind.PUNCT, start, i))
-                }
-                c in '0'..'9' || (c == '.' && i + 1 < n && q[i + 1] in '0'..'9') -> {
-                    val start = i
-                    while (i < n && q[i] in '0'..'9') i++
-                    if (i < n && q[i] == '.') {
-                        var k = i + 1
-                        while (k < n && q[k] in '0'..'9') k++
-                        val exponent = exponentEnd(q, k)
-                        if (exponent > 0) i = exponent else if (k > i + 1) i = k
-                    } else {
-                        val exponent = exponentEnd(q, i)
-                        if (exponent > 0) i = exponent
-                    }
-                    tokens.add(Token(Kind.WORD, start, i))
-                }
-                isPnCharsBase(q.codePointAt(i)) || c == '_' || c == ':' -> {
-                    val start = i
-                    // A prefix (possibly empty) directly followed by a colon makes a prefixed name or blank node label.
-                    var j = i
-                    while (j < n) {
-                        val next = nameCharEnd(q, j)
-                        if (next == j) break
-                        j = next
-                    }
-                    if (j < n && q[j] == ':' && (j == i || q[j - 1] != '.')) {
-                        var k = j + 1
-                        while (k < n) {
-                            val d = q[k]
-                            if (d == '\\' && k + 1 < n) { k += 2; continue }
-                            if (d == ':' || d == '%') { k++; continue }
-                            val next = nameCharEnd(q, k)
-                            if (next == k) break
-                            k = next
-                        }
-                        // A local name does not end with an (unescaped) dot.
-                        while (k > j + 1 && q[k - 1] == '.' && q[k - 2] != '\\') k--
-                        i = k
-                    } else {
-                        // A keyword or a boolean: letters, digits and '_'.
-                        while (i < n) {
-                            val codePoint = q.codePointAt(i)
-                            if (!(isPnCharsBase(codePoint) || codePoint == '_'.code || codePoint in '0'.code..'9'.code)) break
-                            i += Character.charCount(codePoint)
-                        }
-                    }
-                    tokens.add(Token(Kind.WORD, start, i))
-                }
-                else -> { tokens.add(Token(Kind.PUNCT, i, i + 1)); i++ }
+            i = when {
+                c.isWhitespace() -> i + 1
+                c == '#' -> readComment(q, i, opaque)
+                c == '"' || c == '\'' -> readStringLiteral(q, i, tokens, opaque) ?: return null
+                c == '<' -> readIriOrPunct(q, i, tokens, opaque)
+                (c == '?' || c == '$') && i + 1 < n && isVarNameStart(q.codePointAt(i + 1)) -> readVar(q, i, tokens)
+                c == '@' && i + 1 < n && q[i + 1].isLetter() -> readLangTag(q, i, tokens)
+                c in '0'..'9' || (c == '.' && i + 1 < n && q[i + 1] in '0'..'9') -> readNumber(q, i, tokens)
+                isPnCharsBase(q.codePointAt(i)) || c == '_' || c == ':' -> readWord(q, i, tokens)
+                else -> { tokens.add(Token(Kind.PUNCT, i, i + 1)); i + 1 }
             }
         }
         return tokens
+    }
+
+    private fun readComment(q: String, start: Int, opaque: MutableList<Token>?): Int {
+        var i = start
+        while (i < q.length && q[i] != '\n' && q[i] != '\r') i++
+        opaque?.add(Token(Kind.PUNCT, start, i))
+        return i
+    }
+
+    private fun readStringLiteral(q: String, start: Int, tokens: MutableList<Token>, opaque: MutableList<Token>?): Int? {
+        val c = q[start]
+        val n = q.length
+        val long = start + 2 < n && q[start + 1] == c && q[start + 2] == c
+        var i = start + if (long) 3 else 1
+        var closed = false
+        while (i < n) {
+            val d = q[i]
+            if (d == '\\') { i += 2; continue }
+            if (long) {
+                if (d == c && i + 2 < n && q[i + 1] == c && q[i + 2] == c) { i += 3; closed = true; break }
+            } else {
+                if (d == c) { i++; closed = true; break }
+                if (d == '\n' || d == '\r') break
+            }
+            i++
+        }
+        if (!closed) return null
+        tokens.add(Token(Kind.STRING, start, i).also { opaque?.add(it) })
+        return i
+    }
+
+    private fun readIriOrPunct(q: String, start: Int, tokens: MutableList<Token>, opaque: MutableList<Token>?): Int {
+        val n = q.length
+        var j = start + 1
+        while (j < n) {
+            val d = q[j]
+            if (d == '\\') {
+                val end = escapeEnd(q, j)
+                if (end < 0) break
+                j = end
+            } else if (d > ' ' && d !in "<>\"{}|^`") j++ else break
+        }
+        return if (j < n && q[j] == '>') {
+            tokens.add(Token(Kind.IRI, start, j + 1).also { opaque?.add(it) }); j + 1
+        } else {
+            tokens.add(Token(Kind.PUNCT, start, start + 1)); start + 1
+        }
+    }
+
+    private fun readVar(q: String, start: Int, tokens: MutableList<Token>): Int {
+        var i = start + 1
+        while (i < q.length) {
+            val codePoint = q.codePointAt(i)
+            if (!isVarNamePart(codePoint)) break
+            i += Character.charCount(codePoint)
+        }
+        tokens.add(Token(Kind.VAR, start, i))
+        return i
+    }
+
+    private fun readLangTag(q: String, start: Int, tokens: MutableList<Token>): Int {
+        val n = q.length
+        var i = start + 1
+        while (i < n && q[i].isLetter()) i++
+        while (i < n && q[i] == '-') {
+            var k = i + 1
+            if (k < n && q[k] == '-') k++
+            val subtag = k
+            while (k < n && q[k].isLetterOrDigit()) k++
+            if (k == subtag) break
+            i = k
+        }
+        tokens.add(Token(Kind.PUNCT, start, i))
+        return i
+    }
+
+    private fun readNumber(q: String, start: Int, tokens: MutableList<Token>): Int {
+        val n = q.length
+        var i = start
+        while (i < n && q[i] in '0'..'9') i++
+        if (i < n && q[i] == '.') {
+            var k = i + 1
+            while (k < n && q[k] in '0'..'9') k++
+            val exponent = exponentEnd(q, k)
+            if (exponent > 0) i = exponent else if (k > i + 1) i = k
+        } else {
+            val exponent = exponentEnd(q, i)
+            if (exponent > 0) i = exponent
+        }
+        tokens.add(Token(Kind.WORD, start, i))
+        return i
+    }
+
+    private fun readWord(q: String, start: Int, tokens: MutableList<Token>): Int {
+        val n = q.length
+        var j = start
+        while (j < n) {
+            val next = nameCharEnd(q, j)
+            if (next == j) break
+            j = next
+        }
+        var i = start
+        if (j < n && q[j] == ':' && (j == start || q[j - 1] != '.')) {
+            var k = j + 1
+            while (k < n) {
+                val d = q[k]
+                if (d == '\\' && k + 1 < n) { k += 2; continue }
+                if (d == ':' || d == '%') { k++; continue }
+                val next = nameCharEnd(q, k)
+                if (next == k) break
+                k = next
+            }
+            while (k > j + 1 && q[k - 1] == '.' && q[k - 2] != '\\') k--
+            i = k
+        } else {
+            while (i < n) {
+                val codePoint = q.codePointAt(i)
+                if (!(isPnCharsBase(codePoint) || codePoint == '_'.code || codePoint in '0'.code..'9'.code)) break
+                i += Character.charCount(codePoint)
+            }
+        }
+        tokens.add(Token(Kind.WORD, start, i))
+        return i
     }
 }

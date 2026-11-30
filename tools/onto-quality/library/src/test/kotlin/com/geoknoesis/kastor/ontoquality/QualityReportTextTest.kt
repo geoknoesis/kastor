@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
@@ -59,7 +60,7 @@ class QualityReportTextTest {
         assertTrue(anonymous.isNotEmpty(), first)
         assertTrue(anonymous.all { it.startsWith("   Focus: _:k") }, first)
         val second = checker().check(parse(turtle)).describeText()
-        assertEquals(first.lines().sorted(), second.lines().sorted(), "the text must not depend on parser blank-node labels")
+        assertEquals(first, second, "the text must be deterministically ordered and independent of parser blank-node labels")
     }
 
     @Test

@@ -29,6 +29,7 @@ val repo = Rdf.memory()
 
 ```kotlin
 import com.geoknoesis.kastor.rdf.iri
+import com.geoknoesis.kastor.rdf.add
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {

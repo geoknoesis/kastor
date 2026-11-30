@@ -295,7 +295,9 @@ initialisation.
   **every `sh:pattern` must match** (each with its own `sh:flags`), **every `sh:hasValue` must be among the
   values**, and the `sh:nodeKind`s are intersected (`sh:BlankNodeOrIRI` and `sh:IRI` leave `sh:IRI`). Node
   kinds with nothing in common (`sh:IRI` and `sh:Literal`) reject every value, and generation logs a warning
-  naming the shape and the path. Nothing is silently dropped.
+  naming the shape and the path. The generator supports one active `sh:datatype` and one active
+  `sh:class` per path. If repeated or inherited declarations specify distinct IRIs for the same
+  parameter, generation fails with the path and both IRIs.
 - **`sh:pattern` means the same as in the Kastor SHACL validator.** Patterns are XPath / XML Schema regular
   expressions, and generated code runs them with `ShaclPattern` (`kastor-gen-runtime`): the validator's own
   translation, on its linear-time engine (RE2/J), so no value can make a pattern backtrack (see the
@@ -311,11 +313,10 @@ initialisation.
   pattern: back-references, lookarounds, atomic groups, possessive quantifiers, word boundaries (`\b`),
   repetition counts above 1000, `&&` and a nested `[` inside a class, inline flag groups that are not leading
   (`a(?i)b`, `(?i:...)`), unknown `sh:flags`. The Kastor SHACL validator refuses the same shapes.
-- **`sh:hasValue` is checked when an instance is validated.** It requires the value to be **among** the
-  values of the property, so the instance DSL's setters accept any value (`tag("y")` on a property with
-  `sh:hasValue "x"`); the DSL's `validate()` - run when an instance block ends - reports
-  `tag must have the value: x` when `x` is missing. (The wrapper's embedded `validate()` does not check
-  `sh:hasValue`; use a `ValidationContext` for it.)
+- **`sh:hasValue` is checked when an instance is validated.** The property must contain every required RDF
+  term. The instance DSL compares IRIs and literals by RDF term equality, including each literal's lexical
+  form, datatype and language tag. The DSL's `validate()` runs when an instance block ends and reports
+  each missing term. Use a `ValidationContext` to check `sh:hasValue` when validating a wrapper.
 
 - **Cardinality counts every value.** `sh:minCount`/`sh:maxCount` count all values of the path whatever
   their term kind (IRIs, blank nodes, literals), including literal `sh:in` enum values. Checking the kind is
@@ -523,45 +524,23 @@ import com.geoknoesis.kastor.gen.annotations.ValidationMode
 class OntologyGenerator
 ```
 
-## Benefits
+## Benefits and boundaries
 
-### 1. **Consistency** (100% Guarantee)
-- Interfaces always match your ontology definitions
-- No manual synchronization between ontology and code
-- Changes to ontology automatically propagate to code
-- **Impact**: Zero sync errors, always up-to-date
+- **Repeatable declarations:** regenerate supported interfaces from the selected
+  ontology inputs. Keep inputs tracked by Gradle/KSP and review generated changes;
+  source generation does not guarantee that every ontology construct is supported.
+- **Kotlin types:** supported datatype and cardinality mappings shape the generated
+  API. Runtime SHACL validation is still required for data constraints that Kotlin
+  cannot express.
+- **Less repeated work:** regeneration reduces hand-written property declarations.
+  This repository establishes no percentage or elapsed-time productivity benefit.
+- **Traceable mappings:** generated declarations preserve supported ontology
+  descriptions and property mappings. Inspect output when changing naming/context
+  options or input schemas.
+- **Explicit validation:** generated hooks use the configured validation mode and
+  context. Plain materialization does not validate arbitrary RDF automatically.
 
-### 2. **Type Safety** (Compile-Time)
-- Automatic type mapping from SHACL datatypes
-- Compile-time validation of property types
-- Cardinality constraints enforced at type level
-- **Impact**: 100% type safety, zero runtime type errors
-
-### 3. **Productivity** (90% Time Savings)
-- Generate interfaces in 2 minutes vs 1-2 hours manually
-- Update after ontology changes in 17 minutes vs 40-65 minutes
-- No manual property definitions needed
-- **Impact**: 90% reduction in manual code writing
-
-### 4. **Documentation**
-- Generated interfaces include ontology descriptions
-- Property constraints (min/max count) documented
-- Clear mapping from ontology to code
-- **Impact**: Self-documenting code, easier onboarding
-
-### 5. **Maintainability** (Single Source of Truth)
-- Single source of truth (ontology files)
-- No duplicate interface definitions
-- Easy to update when ontology changes
-- **Impact**: 60-75% faster maintenance cycles
-
-### 6. **Validation**
-- SHACL constraints can be used for runtime validation
-- Generated wrappers support validation hooks
-- Consistent validation across all generated types
-- **Impact**: Consistent validation, fewer data quality issues
-
-[See detailed benefits and metrics →](../getting-started/benefits.md)
+See [benefits and limitations](../getting-started/benefits.md).
 
 ## Best Practices
 

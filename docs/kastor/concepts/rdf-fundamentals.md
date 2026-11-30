@@ -154,6 +154,8 @@ repo.add {
 }
 ```
 
+<a id="-rdf-terms"></a>
+
 ## 🏷️ RDF Terms
 
 RDF uses specific terms to represent different types of data:
@@ -379,7 +381,7 @@ val exists = repo.ask(SparqlAskQuery("""
     ASK {
         ?person <http://example.org/person/name> "Alice Johnson" .
     }
-""")))
+"""))
 println("Alice exists: $exists")
 ```
 
@@ -395,7 +397,7 @@ val newTriples = repo.construct(SparqlConstructQuery("""
     WHERE {
         ?person <http://example.org/person/name> ?name .
     }
-""")))
+"""))
 ```
 
 ### 🎯 SPARQL Patterns
@@ -531,7 +533,7 @@ fun main() {
     val repo = Rdf.memory()
     
     // Define vocabularies
-    object PersonVocab {
+    val PersonVocab = object {
         val Person = iri("http://example.org/person/Person")
         val name = iri("http://example.org/person/name")
         val age = iri("http://example.org/person/age")
@@ -540,7 +542,7 @@ fun main() {
         val friend = iri("http://example.org/person/friend")
     }
     
-    object CompanyVocab {
+    val CompanyVocab = object {
         val Company = iri("http://example.org/company/Company")
         val name = iri("http://example.org/company/name")
         val industry = iri("http://example.org/company/industry")

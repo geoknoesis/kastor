@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import java.util.Base64
@@ -18,7 +19,7 @@ import java.util.IdentityHashMap
  * nested in triple terms, so scoped nodes cannot collide with them. Keep this graph unchanged during the merge.
  * This supports shapes that refer to data blank nodes.
  */
-class BlankNodeScopes(preservedGraph: RdfGraph? = null) {
+public class BlankNodeScopes(preservedGraph: RdfGraph? = null) {
     private val sources = IdentityHashMap<Any, Int>()
     private val preservedSource = preservedGraph?.let(::source)
     private val preservedGraph = preservedGraph?.asGraphRef()?.getReferencedGraph()
@@ -40,7 +41,7 @@ class BlankNodeScopes(preservedGraph: RdfGraph? = null) {
         it.sourceRepository ?: it.getReferencedGraph()
     }
 
-    fun graph(graph: RdfGraph): RdfGraph {
+    public fun graph(graph: RdfGraph): RdfGraph {
         val ref = graph.asGraphRef()
         val source = source(ref)
         if (ref.getReferencedGraph() === preservedGraph) return ref.getReferencedGraph()
@@ -55,7 +56,7 @@ class BlankNodeScopes(preservedGraph: RdfGraph? = null) {
     }
 
     /** Maps a term with the same namespace as [graph], for references held outside its triples (e.g. metadata). */
-    fun mapTerm(graph: RdfGraph, term: RdfTerm): RdfTerm =
+    public fun mapTerm(graph: RdfGraph, term: RdfTerm): RdfTerm =
         (this.graph(graph) as? ScopedGraph)?.mapTerm(term) ?: term
 
     private class ScopedGraph(

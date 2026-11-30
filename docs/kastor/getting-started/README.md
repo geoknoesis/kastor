@@ -17,7 +17,9 @@ Kastor is **domain-first RDF**: build pure Kotlin domain interfaces and keep RDF
 - [**Kastor in 5 minutes**](kastor-in-5-minutes.md) — one-page sampler (DSL, SPARQL, providers, SHACL, Gen, quality)
 - [Comparison with other RDF APIs](comparison-with-other-apis.md) — Jena, RDF4J, rdflib, and when to choose what
 - [Getting Started](getting-started.md) - Complete setup and introduction guide
-- [Quick Start](quick-start.md) - Copy-paste examples to get started immediately
+- [Quick Start](quick-start.md) - Copy-paste Kotlin examples to get started immediately
+- [**Java 21 Quick Start**](java-quickstart.md) - Pure Java 21 usage with `RdfJava`, Turtle/JSON-LD, sandboxed SPARQL, and SHACL validation
+- [**Spring Boot 3 Quick Start**](spring-boot-quickstart.md) - Spring Boot 3 (Java 21 & Kotlin) `@Configuration`, lifecycle cleanup, content negotiation, and transactions
 - [Installation](installation.md) - Detailed installation instructions
 
 ### **Configuration**
@@ -25,11 +27,13 @@ Kastor is **domain-first RDF**: build pure Kotlin domain interfaces and keep RDF
 
 ## 🚀 Recommended Learning Path
 
-1. **Fast tour**: [Kastor in 5 minutes](kastor-in-5-minutes.md) — capabilities on one page with a single combined example
-2. **Start Here**: [Getting Started](getting-started.md) - Overview and basic concepts
-3. **Install**: [Installation](installation.md) - Set up Kastor in your project
-4. **Try It**: [Quick Start](quick-start.md) - Run your first examples
-5. **Configure**: [Configuration Variants](configuration-variants.md) - Customize your setup
+Start with **Kastor in 5 minutes** for a fast overview or **Quick Start** for a full copy-paste project:
+
+1. **Primary entry point (fast tour)**: [**Kastor in 5 minutes**](kastor-in-5-minutes.md) — capabilities on one page with a single combined example
+2. **Primary entry point (hands-on)**: [**Quick Start**](quick-start.md) — complete copy-paste Kotlin examples
+3. **Install**: [Installation](installation.md) — dependency coordinates, BOM, and local builds
+4. **Configure**: [Configuration Variants](configuration-variants.md) — customize providers and storage
+5. **Background**: [Getting Started](getting-started.md) — additional Jena-wrapping intro and rationale
 
 ## 📚 Next Steps
 

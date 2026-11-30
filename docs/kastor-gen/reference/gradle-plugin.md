@@ -47,7 +47,7 @@ pluginManagement {
 ```kotlin
 // build.gradle.kts
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.4.20"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("com.geoknoesis.kastor.gen") version "0.3.0-SNAPSHOT"
 }
 

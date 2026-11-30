@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Literal
@@ -8,7 +9,7 @@ import org.slf4j.LoggerFactory
  * What generated readers do with a value they cannot represent: a literal whose lexical form is not valid for the
  * property's Kotlin type, or a value of the wrong term kind (e.g. a literal where an IRI is expected).
  */
-enum class IllTypedValueHandling {
+public enum class IllTypedValueHandling {
   /** Throw a [MaterializationException] naming the value and the property (default). */
   THROW,
 
@@ -46,7 +47,7 @@ enum class IllTypedValueHandling {
  * created when that member is read, under the handling of the wrapper they are read from. Data-class factories read
  * every value eagerly, under the handling in effect during the factory call.
  */
-object MaterializationPolicy {
+public object MaterializationPolicy {
 
   /**
    * Holder initialised by the JVM only when a skipped value is logged (IllTypedValueHandling.SKIP), so the policy and
@@ -66,7 +67,7 @@ object MaterializationPolicy {
    * process-wide default. Assigning changes the process-wide default (a running scope on this thread still wins).
    */
   @JvmStatic
-  var illTypedValues: IllTypedValueHandling
+  public var illTypedValues: IllTypedValueHandling
     get() = scopedIllTypedValues.get() ?: defaultIllTypedValues
     set(value) {
       defaultIllTypedValues = value
@@ -74,7 +75,7 @@ object MaterializationPolicy {
 
   /** Runs [block] with [handling] in effect for the current thread only, then restores the previous handling. */
   @JvmStatic
-  fun <T> withIllTypedValues(handling: IllTypedValueHandling, block: () -> T): T {
+  public fun <T> withIllTypedValues(handling: IllTypedValueHandling, block: () -> T): T {
     val previous = scopedIllTypedValues.get()
     scopedIllTypedValues.set(handling)
     try {
@@ -89,9 +90,14 @@ object MaterializationPolicy {
    * created), whenever and on whichever thread it is first read. Generated wrappers use it for their properties.
    */
   @JvmStatic
-  fun <T> lazyWithCurrentPolicy(initializer: () -> T): Lazy<T> {
+  public fun <T> lazyWithCurrentPolicy(initializer: () -> T): Lazy<T> {
     val handling = illTypedValues
-    return lazy { withIllTypedValues(handling, initializer) }
+    val capturedValidation = OntoMapper.currentValidationContext()
+    return lazy {
+      OntoMapper.withValidationContext(capturedValidation) {
+        withIllTypedValues(handling, initializer)
+      }
+    }
   }
 
   /**
@@ -101,7 +107,7 @@ object MaterializationPolicy {
    * @throws MaterializationException under [IllTypedValueHandling.THROW]
    */
   @JvmStatic
-  fun illTyped(literal: Literal, property: String, expected: String): Nothing? =
+  public fun illTyped(literal: Literal, property: String, expected: String): Nothing? =
     reject("Ill-typed value \"${abbreviate(literal.lexical)}\"^^<${literal.datatype.value}> for $property (expected $expected)")
 
   /** At most [MAX_LEXICAL_IN_MESSAGE] characters of [lexical], so a hostile literal cannot bloat an error message. */
@@ -119,7 +125,7 @@ object MaterializationPolicy {
    * @throws MaterializationException under [IllTypedValueHandling.THROW]
    */
   @JvmStatic
-  fun unexpectedTerm(value: RdfTerm, property: String, expected: String): Nothing? =
+  public fun unexpectedTerm(value: RdfTerm, property: String, expected: String): Nothing? =
     reject("Unexpected value ${abbreviate(value.toString())} for $property (expected $expected)")
 
   private fun reject(message: String): Nothing? {
@@ -136,6 +142,6 @@ object MaterializationPolicy {
    * @throws MaterializationException always
    */
   @JvmStatic
-  fun missingRequired(property: String): Nothing =
+  public fun missingRequired(property: String): Nothing =
     throw MaterializationException("Required value missing for $property")
 }

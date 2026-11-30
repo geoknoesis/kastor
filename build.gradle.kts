@@ -1,5 +1,18 @@
+import groovy.json.JsonGenerator
+import groovy.json.JsonOutput
+import groovy.json.JsonSlurper
+import java.net.URLDecoder
+import java.nio.charset.StandardCharsets
 import java.nio.file.Files
 import java.util.Comparator
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.transform.OutputKeys
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.stream.StreamResult
+import org.w3c.dom.Document
+import org.w3c.dom.Element
+import org.w3c.dom.Node
 
 plugins {
   alias(libs.plugins.kotlin.jvm) apply false
@@ -7,7 +20,7 @@ plugins {
   alias(libs.plugins.kotlin.serialization) apply false
   alias(libs.plugins.jmh) apply false
   alias(libs.plugins.dependency.analysis) apply false
-  alias(libs.plugins.dokka) apply false
+  alias(libs.plugins.dokka)
   alias(libs.plugins.cyclonedx) apply false
 }
 
@@ -18,70 +31,15 @@ apply(from = "gradle/quality-gates.gradle.kts")
 // The version is defined once, in gradle.properties (`version=`). Releases are tagged `vX.Y.Z`.
 allprojects {
   group = "com.geoknoesis.kastor"
-}
-
-/** Non-published platforms: the consumer BOM and the build-internal constraints platform. */
-val platformProjects = setOf(":bom", ":build-platform")
-
-/**
- * Line-coverage floors enforced by `jacocoTestCoverageVerification` (wired into `check`).
- * Ratcheted against the October remediation runs with modest headroom;
- * ratchet upwards as coverage improves. Every published module with unit tests has an entry, except:
- *  - :kastor-gen:gradle-plugin: its tests run the plugin in out-of-process Gradle TestKit builds, which
- *    the JaCoCo agent of the test JVM does not see (measured 0%). The plugin is gated by TestKit
- *    behaviour tests and release-plugin-smoke instead.
- * Non-published modules (examples, benchmarks, :rdf:conformance, :rdf:examples) are not gated.
- */
-val coverageFloors = mapOf(
-  ":rdf:core" to "0.78", // measured 80.7% with serialization dispatch and round-trip contract tests
-  ":rdf:holon" to "0.88", // measured 93.0% (2026-10-24)
-  ":rdf:jena" to "0.85",
-  ":rdf:rdf4j" to "0.90",
-  ":rdf:reasoning" to "0.65",
-  ":rdf:reasoning-hermit" to "0.50",
-  ":rdf:shacl-dsl" to "0.60",
-  ":rdf:shacl-validation" to "0.85",
-  ":rdf:sparql-lang" to "0.85", // measured 88.7% with DSL execution contract tests
-  ":rdf:sparql" to "0.55",
-  ":rdf:sparql-contract" to "0.80",
-  ":rdf:testkit" to "0.75",
-  ":rdf:jena-reasoning" to "0.80", // measured 92.5%
-  ":rdf:rdf4j-reasoning" to "0.85", // measured 94.3%
-  ":rdf:cli" to "0.70", // measured 80.5%
-  ":kastor-gen:processor" to "0.80",
-  ":kastor-gen:runtime" to "0.78", // measured 79.8% after predicate-write and property-delegate contract tests
-  ":kastor-gen:validation-jena" to "0.83",
-  ":kastor-gen:validation-rdf4j" to "0.85",
-  ":tools:onto-quality" to "0.85",
-  ":tools:onto-quality-metrics" to "0.80",
-  // Offline download, resource-budget, and similarity tests measured 66.8% (2026-10-18).
-  // Native ONNX inference remains opt-in and is also exercised by the weekly lifecycle workflow.
-  ":tools:onto-quality-embed" to "0.60",
-  // Offline transport-contract, retry, parsing, and redaction tests measured 85.3% (2026-10-18).
-  // Live provider calls stay opt-in; the normal CI floor now protects the offline behavior.
-  ":tools:onto-quality-llm-koog" to "0.80",
-  ":tools:onto-quality-cli" to "0.80", // measured 84.7% after CLI extraction
-)
-
-// Branch coverage protects decisions that high line coverage can miss. Native-only paths have a separate gate.
-val branchCoverageFloors = mapOf(
-  ":rdf:core" to "0.72", ":rdf:jena" to "0.75", ":rdf:rdf4j" to "0.78",
-  ":rdf:holon" to "0.72", // measured 77.1% (2026-10-24)
-  ":rdf:shacl-validation" to "0.72", ":kastor-gen:processor" to "0.65",
-  ":kastor-gen:runtime" to "0.68", ":tools:onto-quality" to "0.70",
-  ":tools:onto-quality-embed" to "0.45", ":tools:onto-quality-llm-koog" to "0.63",
-  ":rdf:sparql-contract" to "0.58", ":kastor-gen:validation-rdf4j" to "0.60",
-  ":kastor-gen:validation-jena" to "0.60", ":tools:onto-quality-cli" to "0.64",
-)
-
-subprojects {
-  dependencyLocking { lockAllConfigurations() }
-  // Tool classpaths (including Dokka) do not see :build-platform. Apply the same security
-  // floors there. None of this is published.
+  // Tool classpaths (including Dokka at root and subprojects) do not see :build-platform.
+  // Apply the same security floors to resolvable configurations. None of this is published.
   configurations.configureEach {
-    // This JVM build already declares kotlin-stdlib. The compatibility common module's metadata
-    // only redirects to that same module and contributes no files to a JVM classpath.
-    exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    if (isCanBeResolved) {
+      // This JVM build already declares kotlin-stdlib. The compatibility common module's metadata
+      // only redirects to that same module and contributes no files to a JVM classpath.
+      // Scoped to resolvable configurations so published apiElements/runtimeElements POMs stay clean.
+      exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-common")
+    }
     resolutionStrategy.eachDependency {
       when {
         requested.group.startsWith("com.fasterxml.jackson") -> useVersion(
@@ -100,11 +58,536 @@ subprojects {
         requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-io-") -> useVersion(rootProject.libs.versions.kotlinxIo.get())
         requested.group == "org.jetbrains.kotlinx" && requested.name.startsWith("kotlinx-serialization-") -> useVersion(rootProject.libs.versions.kotlinxSerializationJson.get())
         requested.group == "org.reactivestreams" && requested.name == "reactive-streams" -> useVersion(rootProject.libs.versions.reactiveStreams.get())
+        requested.group == "io.ktor" -> useVersion(rootProject.libs.versions.ktorclientcore.get())
+        requested.group == "io.github.oshai" && requested.name.startsWith("kotlin-logging") -> useVersion(rootProject.libs.versions.kotlinLogging.get())
         requested.group == "org.jetbrains.kotlin" &&
           (requested.name.startsWith("kotlin-stdlib") || requested.name == "kotlin-reflect") -> useVersion(rootProject.libs.versions.kotlin.get())
       }
     }
   }
+}
+
+extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
+  moduleName.set("Kastor")
+  dokkaPublications.named("html") {
+    outputDirectory.set(layout.buildDirectory.dir("dokka/html"))
+    failOnWarning.set(true)
+  }
+}
+
+// Lazy map of Gradle project path/name -> published Maven artifactId for CycloneDX SBOM normalization
+// and Dokka module naming (populated during configuration before task execution / CC serialization).
+val publishedProjectArtifactIds = objects.mapProperty(String::class.java, String::class.java)
+val publishedProjectNameToArtifactId = objects.mapProperty(String::class.java, String::class.java)
+gradle.projectsEvaluated {
+  val byPath = linkedMapOf<String, String>()
+  val byNameCandidates = linkedMapOf<String, MutableSet<String>>()
+  val byDirCandidates = linkedMapOf<String, MutableSet<String>>()
+  for (sub in rootProject.subprojects) {
+    if (!sub.plugins.hasPlugin("maven-publish")) continue
+    val pub = sub.extensions.findByType(PublishingExtension::class.java)
+      ?.publications
+      ?.withType(MavenPublication::class.java)
+      ?.firstOrNull { !it.name.endsWith("PluginMarkerMaven") }
+      ?: continue
+    byPath[sub.path] = pub.artifactId
+    byNameCandidates.getOrPut(sub.name) { linkedSetOf() }.add(pub.artifactId)
+    byDirCandidates.getOrPut(sub.projectDir.name) { linkedSetOf() }.add(pub.artifactId)
+  }
+  val resolvedNames = linkedMapOf<String, String>()
+  for ((dirName, candidates) in byDirCandidates) {
+    if (candidates.size == 1) resolvedNames[dirName] = candidates.single()
+  }
+  for ((projName, candidates) in byNameCandidates) {
+    if (candidates.size == 1) resolvedNames[projName] = candidates.single()
+  }
+  publishedProjectArtifactIds.set(byPath)
+  publishedProjectNameToArtifactId.set(resolvedNames)
+}
+
+@CacheableTask
+abstract class NormalizeCycloneDxSbomTask : DefaultTask() {
+  companion object {
+    /**
+     * Curated SPDX license overrides for upstream Maven POMs whose published license metadata
+     * is missing or misclassified by automated scanners (matching NOTICE).
+     */
+    private val UPSTREAM_LICENSE_OVERRIDES = mapOf(
+      "dk.brics.automaton:automaton" to "BSD-2-Clause",
+      "org.codehaus.woodstox:stax2-api" to "BSD-2-Clause",
+      "gnu.getopt:java-getopt" to "LGPL-2.1-or-later",
+      "jaxen:jaxen" to "BSD-3-Clause",
+    )
+  }
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val inputJson: RegularFileProperty
+
+  @get:InputFile
+  @get:PathSensitive(PathSensitivity.NONE)
+  abstract val inputXml: RegularFileProperty
+
+  @get:Input
+  abstract val projectGroup: Property<String>
+
+  @get:Input
+  abstract val rootArtifactId: Property<String>
+
+  @get:Input
+  abstract val vcsUrl: Property<String>
+
+  @get:Input
+  abstract val licenseId: Property<String>
+
+  @get:Input
+  abstract val projectPathToArtifactId: MapProperty<String, String>
+
+  @get:Input
+  abstract val projectNameToArtifactId: MapProperty<String, String>
+
+  @get:OutputFile
+  abstract val normalizedJsonOutput: RegularFileProperty
+
+  @get:OutputFile
+  abstract val normalizedXmlOutput: RegularFileProperty
+
+  @TaskAction
+  fun normalize() {
+    val group = projectGroup.get()
+    val rootArtifact = rootArtifactId.get()
+    val canonicalVcs = vcsUrl.get()
+    val spdxLicense = licenseId.get()
+    val byPath = projectPathToArtifactId.get()
+    val byName = projectNameToArtifactId.get()
+
+    normalizeJson(group, rootArtifact, canonicalVcs, spdxLicense, byPath, byName)
+    normalizeXml(group, rootArtifact, canonicalVcs, spdxLicense, byPath, byName)
+  }
+
+  private fun extractProjectPath(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    val queryStart = raw.indexOf('?')
+    if (queryStart < 0) return null
+    for (part in raw.substring(queryStart + 1).split('&')) {
+      if (part.startsWith("project_path=")) {
+        return URLDecoder.decode(part.removePrefix("project_path="), StandardCharsets.UTF_8)
+      }
+    }
+    return null
+  }
+
+  private fun parseMavenPurl(raw: String?, group: String): Pair<String, String>? {
+    if (raw.isNullOrBlank()) return null
+    val prefix = "pkg:maven/$group/"
+    if (!raw.startsWith(prefix)) return null
+    val rest = raw.removePrefix(prefix).substringBefore('?')
+    val at = rest.indexOf('@')
+    if (at <= 0 || at >= rest.lastIndex) return null
+    return rest.substring(0, at) to rest.substring(at + 1)
+  }
+
+  private fun resolveArtifactId(
+    rawRefOrPurl: String?,
+    currentName: String?,
+    group: String,
+    isRoot: Boolean,
+    rootArtifact: String,
+    byPath: Map<String, String>,
+    byName: Map<String, String>,
+  ): String {
+    val projPath = extractProjectPath(rawRefOrPurl)
+    if (projPath != null) {
+      byPath[projPath]?.let { return it }
+    }
+    if (isRoot && rootArtifact.isNotBlank()) {
+      return rootArtifact
+    }
+    if (!currentName.isNullOrBlank()) {
+      byName[currentName]?.let { return it }
+    }
+    val purlName = parseMavenPurl(rawRefOrPurl, group)?.first
+    if (purlName != null) {
+      byName[purlName]?.let { return it }
+      return purlName
+    }
+    return currentName.orEmpty()
+  }
+
+  private fun rewriteRef(
+    raw: String,
+    refRewrites: Map<String, String>,
+    group: String,
+    byPath: Map<String, String>,
+    byName: Map<String, String>,
+  ): String {
+    refRewrites[raw]?.let { return it }
+    val parsed = parseMavenPurl(raw, group) ?: return raw
+    val (rawName, version) = parsed
+    val needsRewrite = raw.contains("?project_path=") || rawName in byName
+    if (!needsRewrite) return raw
+    val artifactId = resolveArtifactId(raw, rawName, group, false, "", byPath, byName)
+    return "pkg:maven/$group/$artifactId@$version"
+  }
+
+  private fun toMutableJson(value: Any?): Any? = when (value) {
+    is Map<*, *> -> LinkedHashMap<String, Any?>().also { out ->
+      for ((k, v) in value) {
+        out[k.toString()] = toMutableJson(v)
+      }
+    }
+    is List<*> -> ArrayList<Any?>(value.size).also { out ->
+      for (item in value) {
+        out.add(toMutableJson(item))
+      }
+    }
+    else -> value
+  }
+
+  @Suppress("UNCHECKED_CAST")
+  private fun normalizeJson(
+    group: String,
+    rootArtifact: String,
+    canonicalVcs: String,
+    spdxLicense: String,
+    byPath: Map<String, String>,
+    byName: Map<String, String>,
+  ) {
+    val parsed = JsonSlurper().parse(inputJson.get().asFile)
+    val doc = toMutableJson(parsed) as MutableMap<String, Any?>
+    val refRewrites = linkedMapOf<String, String>()
+
+    fun normalizeComponent(comp: MutableMap<String, Any?>, isRoot: Boolean) {
+      val compGroup = comp["group"]?.toString()?.trim()
+      val currentName = comp["name"]?.toString()?.trim()
+      if (isRoot || compGroup == group) {
+        val oldPurl = comp["purl"]?.toString()
+        val oldRef = comp["bom-ref"]?.toString()
+        val version = comp["version"]?.toString().orEmpty()
+          .ifBlank { parseMavenPurl(oldPurl ?: oldRef, group)?.second.orEmpty() }
+        val artifactId = resolveArtifactId(oldPurl ?: oldRef, currentName, group, isRoot, rootArtifact, byPath, byName)
+        val cleanPurl = "pkg:maven/$group/$artifactId@$version"
+        if (!oldRef.isNullOrBlank()) refRewrites[oldRef] = cleanPurl
+        if (!oldPurl.isNullOrBlank()) refRewrites[oldPurl] = cleanPurl
+        comp["name"] = artifactId
+        comp["purl"] = cleanPurl
+        comp["bom-ref"] = cleanPurl
+        comp["licenses"] = mutableListOf(linkedMapOf("license" to linkedMapOf("id" to spdxLicense)))
+      } else if (!compGroup.isNullOrBlank() && !currentName.isNullOrBlank()) {
+        UPSTREAM_LICENSE_OVERRIDES["$compGroup:$currentName"]?.let { overrideLicense ->
+          comp["licenses"] = mutableListOf(linkedMapOf("license" to linkedMapOf("id" to overrideLicense)))
+        }
+      }
+      if (isRoot) {
+        val extRefs = (comp["externalReferences"] as? MutableList<Any?>)
+          ?: mutableListOf<Any?>().also { comp["externalReferences"] = it }
+        var updatedVcs = false
+        for (item in extRefs) {
+          val refMap = item as? MutableMap<String, Any?> ?: continue
+          if (refMap["type"]?.toString() == "vcs") {
+            refMap["url"] = canonicalVcs
+            updatedVcs = true
+          }
+        }
+        if (!updatedVcs) {
+          extRefs.add(linkedMapOf("type" to "vcs", "url" to canonicalVcs))
+        }
+      }
+    }
+
+    val metadata = doc["metadata"] as? MutableMap<String, Any?>
+    val rootComp = metadata?.get("component") as? MutableMap<String, Any?>
+    if (rootComp != null) {
+      normalizeComponent(rootComp, isRoot = true)
+    }
+
+    val components = doc["components"] as? MutableList<Any?>
+    if (components != null) {
+      for (item in components) {
+        val comp = item as? MutableMap<String, Any?> ?: continue
+        normalizeComponent(comp, isRoot = false)
+      }
+    }
+
+    val deps = doc["dependencies"] as? MutableList<Any?>
+    if (deps != null) {
+      for (entry in deps) {
+        val depMap = entry as? MutableMap<String, Any?> ?: continue
+        val ref = depMap["ref"]?.toString()
+        if (!ref.isNullOrBlank()) {
+          depMap["ref"] = rewriteRef(ref, refRewrites, group, byPath, byName)
+        }
+        val dependsOn = depMap["dependsOn"] as? MutableList<Any?>
+        if (dependsOn != null) {
+          val rewritten = LinkedHashSet<String>()
+          for (target in dependsOn) {
+            val s = target?.toString() ?: continue
+            rewritten.add(rewriteRef(s, refRewrites, group, byPath, byName))
+          }
+          depMap["dependsOn"] = rewritten.toMutableList()
+        }
+      }
+    }
+
+    val generator = JsonGenerator.Options().disableUnicodeEscaping().build()
+    val pretty = JsonOutput.prettyPrint(generator.toJson(doc)) + "\n"
+    normalizedJsonOutput.get().asFile.apply {
+      parentFile.mkdirs()
+      writeText(pretty, StandardCharsets.UTF_8)
+    }
+  }
+
+  private fun directChild(parent: Element, localName: String): Element? {
+    val children = parent.childNodes
+    for (i in 0 until children.length) {
+      val child = children.item(i) as? Element ?: continue
+      if (child.localName == localName) return child
+    }
+    return null
+  }
+
+  private fun directChildren(parent: Element, localName: String): List<Element> {
+    val result = mutableListOf<Element>()
+    val children = parent.childNodes
+    for (i in 0 until children.length) {
+      val child = children.item(i) as? Element ?: continue
+      if (child.localName == localName) result.add(child)
+    }
+    return result
+  }
+
+  private fun insertBeforeFirst(parent: Element, element: Element, beforeNames: Set<String>) {
+    val children = parent.childNodes
+    for (i in 0 until children.length) {
+      val child = children.item(i) as? Element ?: continue
+      if (child.localName in beforeNames) {
+        parent.insertBefore(element, child)
+        return
+      }
+    }
+    parent.appendChild(element)
+  }
+
+  private fun setOrCreateChildText(
+    doc: Document,
+    ns: String?,
+    parent: Element,
+    localName: String,
+    text: String,
+    beforeNames: Set<String> = emptySet(),
+  ) {
+    val existing = directChild(parent, localName)
+    if (existing != null) {
+      existing.textContent = text
+    } else {
+      val created = doc.createElementNS(ns, localName).apply { textContent = text }
+      insertBeforeFirst(parent, created, beforeNames)
+    }
+  }
+
+  private fun setLicensesXml(doc: Document, ns: String?, comp: Element, spdxLicense: String) {
+    val licenses = directChild(comp, "licenses") ?: doc.createElementNS(ns, "licenses").also {
+      insertBeforeFirst(comp, it, setOf("purl", "modified", "externalReferences", "properties"))
+    }
+    while (licenses.firstChild != null) {
+      licenses.removeChild(licenses.firstChild)
+    }
+    val licenseEl = doc.createElementNS(ns, "license")
+    val idEl = doc.createElementNS(ns, "id").apply { textContent = spdxLicense }
+    licenseEl.appendChild(idEl)
+    licenses.appendChild(licenseEl)
+  }
+
+  private fun setVcsXml(doc: Document, ns: String?, comp: Element, canonicalVcs: String) {
+    val extRefs = directChild(comp, "externalReferences") ?: doc.createElementNS(ns, "externalReferences").also {
+      insertBeforeFirst(comp, it, setOf("properties"))
+    }
+    var updatedVcs = false
+    for (refEl in directChildren(extRefs, "reference")) {
+      if (refEl.getAttribute("type") == "vcs") {
+        setOrCreateChildText(doc, ns, refEl, "url", canonicalVcs)
+        updatedVcs = true
+      }
+    }
+    if (!updatedVcs) {
+      val refEl = doc.createElementNS(ns, "reference").apply { setAttribute("type", "vcs") }
+      val urlEl = doc.createElementNS(ns, "url").apply { textContent = canonicalVcs }
+      refEl.appendChild(urlEl)
+      extRefs.appendChild(refEl)
+    }
+  }
+
+  private fun stripBlankTextNodes(node: Node) {
+    val children = node.childNodes
+    for (i in children.length - 1 downTo 0) {
+      val child = children.item(i)
+      if (child.nodeType == Node.TEXT_NODE && child.textContent.isBlank()) {
+        node.removeChild(child)
+      } else if (child.nodeType == Node.ELEMENT_NODE) {
+        stripBlankTextNodes(child)
+      }
+    }
+  }
+
+  private fun normalizeXml(
+    group: String,
+    rootArtifact: String,
+    canonicalVcs: String,
+    spdxLicense: String,
+    byPath: Map<String, String>,
+    byName: Map<String, String>,
+  ) {
+    val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+    val doc = factory.newDocumentBuilder().parse(inputXml.get().asFile)
+    val rootEl = doc.documentElement
+    val ns = rootEl.namespaceURI
+    val refRewrites = linkedMapOf<String, String>()
+
+    fun normalizeComponent(comp: Element, isRoot: Boolean) {
+      val compGroup = directChild(comp, "group")?.textContent?.trim()
+      val currentName = directChild(comp, "name")?.textContent?.trim()
+      if (isRoot || compGroup == group) {
+        val oldPurl = directChild(comp, "purl")?.textContent?.trim()
+        val oldRef = comp.getAttribute("bom-ref").takeIf { it.isNotBlank() }
+        val version = directChild(comp, "version")?.textContent?.trim().orEmpty()
+          .ifBlank { parseMavenPurl(oldPurl ?: oldRef, group)?.second.orEmpty() }
+        val artifactId = resolveArtifactId(oldPurl ?: oldRef, currentName, group, isRoot, rootArtifact, byPath, byName)
+        val cleanPurl = "pkg:maven/$group/$artifactId@$version"
+        if (!oldRef.isNullOrBlank()) refRewrites[oldRef] = cleanPurl
+        if (!oldPurl.isNullOrBlank()) refRewrites[oldPurl] = cleanPurl
+        comp.setAttribute("bom-ref", cleanPurl)
+        setOrCreateChildText(doc, ns, comp, "name", artifactId, setOf("version", "description", "hashes", "licenses", "purl"))
+        setOrCreateChildText(doc, ns, comp, "purl", cleanPurl, setOf("modified", "externalReferences", "properties"))
+        setLicensesXml(doc, ns, comp, spdxLicense)
+      } else if (!compGroup.isNullOrBlank() && !currentName.isNullOrBlank()) {
+        UPSTREAM_LICENSE_OVERRIDES["$compGroup:$currentName"]?.let { overrideLicense ->
+          setLicensesXml(doc, ns, comp, overrideLicense)
+        }
+      }
+      if (isRoot) {
+        setVcsXml(doc, ns, comp, canonicalVcs)
+      }
+    }
+
+    directChild(rootEl, "metadata")?.let { meta ->
+      directChild(meta, "component")?.let { comp -> normalizeComponent(comp, isRoot = true) }
+    }
+    directChild(rootEl, "components")?.let { comps ->
+      for (comp in directChildren(comps, "component")) {
+        normalizeComponent(comp, isRoot = false)
+      }
+    }
+    directChild(rootEl, "dependencies")?.let { depsEl ->
+      for (depEl in directChildren(depsEl, "dependency")) {
+        val ref = depEl.getAttribute("ref")
+        if (ref.isNotBlank()) {
+          depEl.setAttribute("ref", rewriteRef(ref, refRewrites, group, byPath, byName))
+        }
+        val seenNested = LinkedHashSet<String>()
+        for (nested in directChildren(depEl, "dependency")) {
+          val nestedRef = nested.getAttribute("ref")
+          if (nestedRef.isBlank()) continue
+          val rewritten = rewriteRef(nestedRef, refRewrites, group, byPath, byName)
+          if (!seenNested.add(rewritten)) {
+            depEl.removeChild(nested)
+          } else {
+            nested.setAttribute("ref", rewritten)
+          }
+        }
+      }
+    }
+
+    stripBlankTextNodes(rootEl)
+    val transformer = TransformerFactory.newInstance().newTransformer().apply {
+      setOutputProperty(OutputKeys.ENCODING, "UTF-8")
+      setOutputProperty(OutputKeys.INDENT, "yes")
+      setOutputProperty("{http://xml.apache.org/xslt}indent-amount", "2")
+    }
+    val outFile = normalizedXmlOutput.get().asFile.apply { parentFile.mkdirs() }
+    outFile.outputStream().use { stream ->
+      transformer.transform(DOMSource(doc), StreamResult(stream))
+    }
+  }
+}
+
+/** Non-published platforms: the consumer BOM and the build-internal constraints platform. */
+val platformProjects = setOf(":bom", ":build-platform")
+
+/**
+ * Line-coverage floors enforced by `jacocoTestCoverageVerification` (wired into `check`).
+ * Ratcheted against the October remediation runs with modest headroom;
+ * ratchet upwards as coverage improves. Every published JVM module with unit tests has an entry
+ * in both `coverageFloors` and `branchCoverageFloors`.
+ * Non-published modules (examples, benchmarks, :rdf:conformance, :rdf:examples) are not gated.
+ */
+val coverageFloors = mapOf(
+  ":rdf:core" to "0.78", // measured 83.6% with serialization dispatch and round-trip contract tests
+  ":rdf:holon" to "0.88", // measured 93.0% (2026-10-24)
+  ":rdf:jena" to "0.85",
+  ":rdf:rdf4j" to "0.90",
+  ":rdf:reasoning" to "0.87", // measured 90.1%
+  ":rdf:reasoning-hermit" to "0.70", // measured 72.9%
+  ":rdf:shacl-dsl" to "0.82", // measured 85.6%
+  ":rdf:shacl-validation" to "0.85",
+  ":rdf:sparql-lang" to "0.85", // measured 88.7% with DSL execution contract tests
+  ":rdf:sparql" to "0.92", // measured 95.2%
+  ":rdf:sparql-contract" to "0.80",
+  ":rdf:testkit" to "0.85", // measured 91.0%
+  ":rdf:jena-reasoning" to "0.80", // measured 94.7%
+  ":rdf:rdf4j-reasoning" to "0.85", // measured 91.6%
+  ":rdf:cli" to "0.83", // measured 86.5%
+  ":kastor-gen:gradle-plugin" to "0.84", // measured 87.0%
+  ":kastor-gen:processor" to "0.80",
+  ":kastor-gen:runtime" to "0.78", // measured 84.0% after predicate-write and property-delegate contract tests
+  ":kastor-gen:validation-jena" to "0.83",
+  ":kastor-gen:validation-rdf4j" to "0.85",
+  ":tools:onto-quality" to "0.85",
+  ":tools:onto-quality-metrics" to "0.80",
+  // Offline download, resource-budget, and similarity tests measured 66.2%.
+  // Native ONNX inference remains opt-in and is also exercised by the weekly lifecycle workflow.
+  ":tools:onto-quality-embed" to "0.63",
+  // Offline transport-contract, retry, parsing, and redaction tests measured 85.3%.
+  // Live provider calls stay opt-in; the normal CI floor now protects the offline behavior.
+  ":tools:onto-quality-llm-koog" to "0.80",
+  ":tools:onto-quality-cli" to "0.80", // measured 84.8% after CLI extraction
+)
+
+// Branch coverage protects decisions that high line coverage can miss. Native-only paths have a separate gate.
+val branchCoverageFloors = mapOf(
+  ":rdf:core" to "0.72",
+  ":rdf:holon" to "0.72", // measured 77.1% (2026-10-24)
+  ":rdf:jena" to "0.75",
+  ":rdf:rdf4j" to "0.78",
+  ":rdf:reasoning" to "0.80", // measured 83.1%
+  ":rdf:reasoning-hermit" to "0.45", // measured 48.7%
+  ":rdf:shacl-dsl" to "0.57", // measured 60.6%
+  ":rdf:shacl-validation" to "0.72",
+  ":rdf:sparql-lang" to "0.72", // measured 75.4%
+  ":rdf:sparql" to "0.83", // measured 86.6%
+  ":rdf:sparql-contract" to "0.61", // measured 64.3%
+  ":rdf:testkit" to "0.64", // measured 67.9%
+  ":rdf:jena-reasoning" to "0.68", // measured 71.1%
+  ":rdf:rdf4j-reasoning" to "0.70", // measured 74.5%
+  ":rdf:cli" to "0.70", // measured 73.3%
+  ":kastor-gen:gradle-plugin" to "0.56", // measured 59.2%
+  ":kastor-gen:processor" to "0.65",
+  ":kastor-gen:runtime" to "0.68",
+  ":kastor-gen:validation-jena" to "0.65", // measured 68.9%
+  ":kastor-gen:validation-rdf4j" to "0.69", // measured 72.8%
+  ":tools:onto-quality" to "0.70",
+  ":tools:onto-quality-metrics" to "0.65",
+  ":tools:onto-quality-embed" to "0.51", // measured 54.4%
+  ":tools:onto-quality-llm-koog" to "0.66", // measured 69.3%
+  ":tools:onto-quality-cli" to "0.68", // measured 71.9%
+)
+check(branchCoverageFloors.keys == coverageFloors.keys) {
+  val missingBranch = coverageFloors.keys - branchCoverageFloors.keys
+  val extraBranch = branchCoverageFloors.keys - coverageFloors.keys
+  "branchCoverageFloors keys must match coverageFloors keys (missing=$missingBranch, extra=$extraBranch)"
+}
+
+subprojects {
+  dependencyLocking { lockAllConfigurations() }
   // Platform modules must not apply Kotlin/java-library.
   val isPlatform = project.path in platformProjects
   val isJvmModule = !isPlatform && buildFile.isFile
@@ -122,9 +605,9 @@ subprojects {
     }
   }
 
-  // Apply KSP plugin to projects that need it (but not the processor itself or runtime).
-  if ((project.path.startsWith(":kastor-gen:") && project.path != ":kastor-gen:processor" && project.path != ":kastor-gen:runtime" && project.path != ":kastor-gen:gradle-plugin") ||
-      project.path.startsWith(":examples:")) {
+  // Apply KSP plugin only to example projects that run the processor on @Rdf sources.
+  // None of the :kastor-gen:* library/plugin/validation modules generate code via KSP.
+  if (project.path.startsWith(":examples:")) {
     apply(plugin = "com.google.devtools.ksp")
   }
 
@@ -154,7 +637,7 @@ subprojects {
     dependencies.add(buildPlatformScope.name, dependencies.platform(dependencies.project(mapOf("path" to ":build-platform"))))
     afterEvaluate {
       configurations.configureEach {
-        if (isCanBeResolved && hierarchy.any { c -> c.dependencies.any { it is ProjectDependency } }) {
+        if (isCanBeResolved && name != "sbomRuntimeClasspath" && hierarchy.any { c -> c.dependencies.any { it is ProjectDependency } }) {
           extendsFrom(buildPlatformScope.get())
         }
       }
@@ -167,10 +650,9 @@ subprojects {
       add("testRuntimeOnly", rootProject.libs.junit.engine)
       add("testRuntimeOnly", rootProject.libs.junit.platform.launcher)
 
-      // Add KSP dependencies for projects that use it (but not the processor itself or runtime).
+      // Add KSP processor dependency for example projects that run codegen.
       // Exclude simple hello-world and hello-codegen examples (they can enable KSP manually if needed).
-      if ((project.path.startsWith(":kastor-gen:") && project.path != ":kastor-gen:processor" && project.path != ":kastor-gen:runtime" && project.path != ":kastor-gen:gradle-plugin") ||
-          (project.path.startsWith(":examples:") && project.path != ":examples:hello-world" && project.path != ":examples:hello-codegen")) {
+      if (project.path.startsWith(":examples:") && project.path != ":examples:hello-world" && project.path != ":examples:hello-codegen") {
         add("ksp", project(":kastor-gen:processor"))
       }
     }
@@ -221,6 +703,9 @@ subprojects {
       }
     }
     apply(plugin = "jacoco")
+    extensions.configure<org.gradle.testing.jacoco.plugins.JacocoPluginExtension> {
+      toolVersion = "0.8.15"
+    }
     tasks.withType<org.gradle.testing.jacoco.tasks.JacocoReport>().configureEach {
       reports { xml.required.set(true); html.required.set(true) }
     }
@@ -241,10 +726,63 @@ subprojects {
       }
       tasks.named("check") { dependsOn(verification) }
     }
+    val automaticModuleName = "com.geoknoesis.kastor." +
+      project.path.removePrefix(":").removePrefix("kastor-").replace(":", ".").replace("-", ".")
+    val rootLicense = rootProject.file("LICENSE")
+    val rootNotice = rootProject.file("NOTICE")
     tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
       manifest.attributes["Implementation-Version"] = project.version.toString()
+      manifest.attributes["Automatic-Module-Name"] = automaticModuleName
       isPreserveFileTimestamps = false
       isReproducibleFileOrder = true
+      from(listOf(rootLicense, rootNotice)) {
+        into("META-INF")
+        duplicatesStrategy = org.gradle.api.file.DuplicatesStrategy.EXCLUDE
+      }
+    }
+
+    // Prevent LGPL-carrying dependencies (HermiT / Trove4j / GNU Getopt / OWL API) from leaking
+    // onto the compile or runtime classpaths of any Apache-2.0 module, plugin, or downstream consumer.
+    if (project.path != ":rdf:reasoning-hermit") {
+      val forbiddenLgplCoordinates = listOf(
+        ":rdf:reasoning-hermit",
+        "com.geoknoesis.kastor:rdf-reasoning-hermit",
+        "net.sourceforge.owlapi:org.semanticweb.hermit",
+        "net.sourceforge.owlapi:owlapi-",
+        "net.sf.trove4j:trove4j",
+        "gnu.getopt:java-getopt",
+      )
+      val projectPath = project.path
+      val compileIds = configurations.named("compileClasspath").map { cfg ->
+        cfg.incoming.resolutionResult.allComponents.map { it.id.displayName }.sorted()
+      }
+      val runtimeIds = configurations.named("runtimeClasspath").map { cfg ->
+        cfg.incoming.resolutionResult.allComponents.map { it.id.displayName }.sorted()
+      }
+      val checkNoLgplPropagation = tasks.register("checkNoLgplPropagation") {
+        group = "verification"
+        description = "Fails if LGPL-carrying dependencies (e.g. HermiT, Trove4j, GNU Getopt) appear on compile/runtime classpaths."
+        inputs.property("compileIds", compileIds)
+        inputs.property("runtimeIds", runtimeIds)
+        val stamp = layout.buildDirectory.file("verification/no-lgpl-propagation.ok")
+        outputs.file(stamp)
+        doLast {
+          val violations = buildList {
+            for ((scope, ids) in listOf("compileClasspath" to compileIds.get(), "runtimeClasspath" to runtimeIds.get())) {
+              for (id in ids) {
+                if (forbiddenLgplCoordinates.any { forbidden -> id.contains(forbidden) }) {
+                  add("$scope -> $id")
+                }
+              }
+            }
+          }
+          check(violations.isEmpty()) {
+            "LGPL propagation detected in $projectPath:\n" + violations.joinToString("\n") { "  - $it" }
+          }
+          stamp.get().asFile.apply { parentFile.mkdirs(); writeText("ok\n") }
+        }
+      }
+      tasks.named("check") { dependsOn(checkNoLgplPropagation) }
     }
 
     // Sources JAR
@@ -279,9 +817,33 @@ subprojects {
   pluginManager.withPlugin("maven-publish") {
     if (isJvmModule) {
       apply(plugin = "org.jetbrains.dokka")
+      val relativeProjectPath = project.projectDir.relativeTo(rootProject.projectDir).invariantSeparatorsPath
+      extensions.configure<org.jetbrains.dokka.gradle.DokkaExtension> {
+        moduleName.set(publishedProjectArtifactIds.getting(project.path).orElse(project.name))
+        dokkaPublications.configureEach {
+          failOnWarning.set(true)
+        }
+        dokkaSourceSets.configureEach {
+          perPackageOption {
+            matchingRegex.set(""".*\.internal(\..*)?""")
+            suppress.set(true)
+          }
+          sourceLink {
+            localDirectory.set(project.layout.projectDirectory.dir("src"))
+            remoteUrl("https://github.com/geoknoesis/kastor/blob/main/$relativeProjectPath/src")
+            remoteLineSuffix.set("#L")
+          }
+        }
+      }
+      rootProject.dependencies.add("dokka", rootProject.project(project.path))
       extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
         @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
         abiValidation { }
+      }
+      tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin") {
+        compilerOptions {
+          allWarningsAsErrors.set(true)
+        }
       }
       tasks.named<org.gradle.api.tasks.bundling.Jar>("javadocJar") {
         dependsOn("dokkaGeneratePublicationHtml")
@@ -289,17 +851,28 @@ subprojects {
       }
       // CycloneDX SBOM of the published runtime closure, attached to the module's publication as
       // <artifactId>-<version>-cyclonedx.{json,xml}. scripts/check-staged-publications.py requires both.
+      // Resolved via a locked dedicated configuration that excludes build-internal :build-platform so internal
+      // alignment BOMs (Netty, OpenTelemetry, etc.) never pollute published SBOMs.
+      val sbomRuntimeClasspath = configurations.resolvable("sbomRuntimeClasspath") {
+        description = "Published runtime dependency closure for CycloneDX SBOM generation (excludes :build-platform)."
+        attributes {
+          attribute(org.gradle.api.attributes.Usage.USAGE_ATTRIBUTE, objects.named(org.gradle.api.attributes.Usage.JAVA_RUNTIME))
+          attribute(org.gradle.api.attributes.Category.CATEGORY_ATTRIBUTE, objects.named(org.gradle.api.attributes.Category.LIBRARY))
+          attribute(org.gradle.api.attributes.Bundling.BUNDLING_ATTRIBUTE, objects.named(org.gradle.api.attributes.Bundling.EXTERNAL))
+          attribute(org.gradle.api.attributes.LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(org.gradle.api.attributes.LibraryElements.JAR))
+          attribute(org.gradle.api.attributes.java.TargetJvmEnvironment.TARGET_JVM_ENVIRONMENT_ATTRIBUTE, objects.named(org.gradle.api.attributes.java.TargetJvmEnvironment.STANDARD_JVM))
+        }
+        extendsFrom(
+          configurations.getByName("api"),
+          configurations.getByName("implementation"),
+          configurations.getByName("runtimeOnly"),
+        )
+      }
       apply(plugin = "org.cyclonedx.bom")
       val sbom = tasks.named<org.cyclonedx.gradle.CyclonedxDirectTask>("cyclonedxDirectBom") {
-        includeConfigs.set(listOf("runtimeClasspath"))
+        includeConfigs.set(listOf(sbomRuntimeClasspath.name))
       }
       val isPluginMarker = { publication: MavenPublication -> publication.name.endsWith("PluginMarkerMaven") }
-      extensions.configure<PublishingExtension> {
-        publications.withType<MavenPublication>().matching { !isPluginMarker(it) }.configureEach {
-          artifact(sbom.flatMap { it.jsonOutput }) { classifier = "cyclonedx"; extension = "json"; builtBy(sbom) }
-          artifact(sbom.flatMap { it.xmlOutput }) { classifier = "cyclonedx"; extension = "xml"; builtBy(sbom) }
-        }
-      }
       // Name the SBOM's root component after the published coordinates, not the Gradle project name.
       // Lazy: java-gradle-plugin creates its publication (and modules rename artifactIds) after this runs.
       val mainPublication = provider {
@@ -311,6 +884,85 @@ subprojects {
         componentName.set(mainPublication.map { it.artifactId })
         componentVersion.set(mainPublication.map { it.version })
       }
+      val normalizedSbom = tasks.register<NormalizeCycloneDxSbomTask>("normalizeCycloneDxSbom") {
+        group = "publishing"
+        description = "Normalizes CycloneDX JSON and XML SBOM metadata, VCS URL, licenses, and internal Kastor coordinates."
+        inputJson.set(sbom.flatMap { it.jsonOutput })
+        inputXml.set(sbom.flatMap { it.xmlOutput })
+        normalizedJsonOutput.set(layout.buildDirectory.file("reports/cyclonedx-normalized/bom.json"))
+        normalizedXmlOutput.set(layout.buildDirectory.file("reports/cyclonedx-normalized/bom.xml"))
+        projectGroup.set(project.group.toString())
+        rootArtifactId.set(publishedProjectArtifactIds.getting(project.path).orElse(project.name))
+        vcsUrl.set("https://github.com/geoknoesis/kastor")
+        licenseId.set("Apache-2.0")
+        projectPathToArtifactId.set(publishedProjectArtifactIds)
+        projectNameToArtifactId.set(publishedProjectNameToArtifactId)
+      }
+      extensions.configure<PublishingExtension> {
+        publications.withType<MavenPublication>().matching { !isPluginMarker(it) }.configureEach {
+          artifact(normalizedSbom.flatMap { it.normalizedJsonOutput }) { classifier = "cyclonedx"; extension = "json"; builtBy(normalizedSbom) }
+          artifact(normalizedSbom.flatMap { it.normalizedXmlOutput }) { classifier = "cyclonedx"; extension = "xml"; builtBy(normalizedSbom) }
+        }
+      }
+
+      // Hard release guard: a non-SNAPSHOT publication must never depend on any -SNAPSHOT dependency.
+      val projectPath = project.path
+      val projectVersionStr = project.version.toString()
+      val compileModuleVersions = configurations.named("compileClasspath").map { cfg ->
+        val rootId = cfg.incoming.resolutionResult.root.id
+        cfg.incoming.resolutionResult.allComponents
+          .filter { it.id != rootId }
+          .mapNotNull { component ->
+            val mv = component.moduleVersion ?: return@mapNotNull null
+            "${mv.group}:${mv.name}:${mv.version}"
+          }
+          .distinct()
+          .sorted()
+      }
+      val runtimeModuleVersions = configurations.named("runtimeClasspath").map { cfg ->
+        val rootId = cfg.incoming.resolutionResult.root.id
+        cfg.incoming.resolutionResult.allComponents
+          .filter { it.id != rootId }
+          .mapNotNull { component ->
+            val mv = component.moduleVersion ?: return@mapNotNull null
+            "${mv.group}:${mv.name}:${mv.version}"
+          }
+          .distinct()
+          .sorted()
+      }
+      val checkNoSnapshotDependencies = tasks.register("checkNoSnapshotDependencies") {
+        group = "verification"
+        description = "Fails if a non-SNAPSHOT release resolves any -SNAPSHOT compile or runtime dependency."
+        inputs.property("projectVersion", projectVersionStr)
+        inputs.property("compileModuleVersions", compileModuleVersions)
+        inputs.property("runtimeModuleVersions", runtimeModuleVersions)
+        val stamp = layout.buildDirectory.file("verification/no-snapshot-dependencies.ok")
+        outputs.file(stamp)
+        doLast {
+          if (!projectVersionStr.endsWith("-SNAPSHOT")) {
+            val violations = buildList {
+              for ((scope, coords) in listOf(
+                "compileClasspath" to compileModuleVersions.get(),
+                "runtimeClasspath" to runtimeModuleVersions.get(),
+              )) {
+                for (coord in coords) {
+                  if (coord.substringAfterLast(":").endsWith("-SNAPSHOT")) {
+                    add("$scope -> $coord")
+                  }
+                }
+              }
+            }
+            check(violations.isEmpty()) {
+              "Non-SNAPSHOT release $projectPath ($projectVersionStr) cannot depend on -SNAPSHOT dependencies:\n" +
+                violations.joinToString("\n") { "  - $it" }
+            }
+          }
+          stamp.get().asFile.apply { parentFile.mkdirs(); writeText("ok\n") }
+        }
+      }
+      tasks.withType<PublishToMavenRepository>().configureEach {
+        dependsOn(checkNoSnapshotDependencies)
+      }
     }
     extensions.configure<PublishingExtension> {
       repositories { maven { name = "staging"; url = rootProject.layout.buildDirectory.dir("release-repository").get().asFile.toURI() } }
@@ -319,10 +971,28 @@ subprojects {
           artifact(tasks.named("sourcesJar")); artifact(tasks.named("javadocJar"))
         }
         pom {
-          name.convention(artifactId)
-          description.convention("Kastor Kotlin RDF and ontology tools")
+          name.convention(provider { artifactId })
           url.set("https://github.com/geoknoesis/kastor")
-          licenses { license { name.set("Apache License, Version 2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0.txt") } }
+          if (project.path == ":rdf:reasoning-hermit") {
+            description.set(
+              "Optional Kastor OWL DL reasoner adapter for HermiT. Adapter source is Apache-2.0; " +
+                "runtime dependencies carry LGPL-3.0 (HermiT), LGPL-2.1(+) (GNU Trove, GNU Getopt), " +
+                "and dual LGPL-3.0/Apache-2.0 (OWL API). Excluded from kastor-bom."
+            )
+            licenses {
+              license {
+                name.set("Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+                comments.set(
+                  "Kastor adapter source is Apache-2.0; optional runtime dependencies carry LGPL-3.0 (HermiT) " +
+                    "and LGPL-2.1(+) (Trove4j, GNU Getopt). See NOTICE."
+                )
+              }
+            }
+          } else {
+            description.convention("Kastor Kotlin RDF and ontology tools")
+            licenses { license { name.set("Apache License, Version 2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0.txt") } }
+          }
           scm {
             url.set("https://github.com/geoknoesis/kastor")
             connection.set("scm:git:https://github.com/geoknoesis/kastor.git")
@@ -410,7 +1080,7 @@ val collectArtifacts = tasks.register<org.gradle.api.tasks.Sync>("collectArtifac
 }
 
 // Root aggregate build task
-tasks.register("build") {
+(if ("build" in tasks.names) tasks.named("build") else tasks.register("build")).configure {
   dependsOn(collectArtifacts)
   dependsOn("check")
   dependsOn(subprojects.filter { it.buildFile.isFile }.map { "${it.path}:check" })

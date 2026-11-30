@@ -49,7 +49,7 @@ annotation class Rdf(
 | `generateInterfaces` / `generateWrappers` | `true` / `true` | Emit the domain interfaces and their RDF-backed wrappers. |
 | `generateDsl`, `dslName`, `ontologyPath` | `false`, `""`, `""` | Emit an instance-building DSL (see [ontology generation](../tutorials/ontology-generation.md)). |
 | `validationMode` | `EMBEDDED` | How wrappers validate: `EMBEDDED` (generated SHACL checks), `EXTERNAL` (through `externalValidatorClass`) or `NONE`. |
-| `validationAnnotations` | `JAKARTA` | Bean Validation annotations on generated interfaces (`@get:`) and data classes (`@field:`): `@NotNull` for a required single value, `@NotEmpty` for a required list, `@Size(min, max)` for a bounded list. `JAKARTA` uses `jakarta.validation-api`, which `kastor-gen-runtime` provides at compile time (Gradle `compileOnlyApi`, so it is not on your runtime class path); `JAVAX` needs `javax.validation:validation-api` in your dependencies; `NONE` emits none. If the API of the selected flavour is missing, the processor reports an error at the annotation naming the dependency to add. |
+| `validationAnnotations` | `JAKARTA` | Bean Validation annotations on generated interfaces (`@get:`) and data classes (`@field:`): `@NotNull` for a required single value, `@NotEmpty` for a required list, `@Size(min, max)` for a bounded list or string length, `@Pattern` for `sh:pattern`, `@DecimalMin`/`@DecimalMax` for numeric bounds, and `@Valid` for nested object properties. `JAKARTA` uses `jakarta.validation-api`, which `kastor-gen-runtime` provides at compile time (Gradle `compileOnlyApi`, so it is not on your runtime class path); `JAVAX` needs `javax.validation:validation-api` in your dependencies; `NONE` emits none. If the API of the selected flavour is missing, the processor reports an error at the annotation naming the dependency to add. |
 | `externalValidatorClass` | `""` | Validator class for `ValidationMode.EXTERNAL`. |
 
 A problem with a request's input (a missing, unreadable or invalid shapes, context or ontology file, shapes that
@@ -112,7 +112,7 @@ With `generateWriteSupport = true` the factory gains `toTriples` and `replaceInG
 object PersonRecordFactory {
     init { OntoMapper.register(PersonRecord::class.java) { handle -> from(handle) } }
 
-    fun from(handle: RdfHandle): PersonRecord { ... }
+    fun from(handle: RdfHandle): PersonRecord { /* body omitted in this API sketch */ }
 
     fun toTriples(record: PersonRecord, subject: Iri): List<RdfTriple> {
         val triples = mutableListOf<RdfTriple>()
@@ -123,7 +123,7 @@ object PersonRecordFactory {
     }
 
     // Replaces only the predicates toTriples writes (and adds rdf:type), in one atomic edit.
-    fun replaceInGraph(graph: MutableRdfGraph, record: PersonRecord, subject: Iri) { ... }
+    fun replaceInGraph(graph: MutableRdfGraph, record: PersonRecord, subject: Iri) { /* body omitted in this API sketch */ }
 }
 ```
 
@@ -433,7 +433,7 @@ Generation is configured through the `@Rdf` fields above; the processor needs no
   cannot be parsed is a KSP error. Its named classes are logged; **anonymous class expressions**
   (`[ a owl:Class ; owl:unionOf (...) ]`, `rdfs:subClassOf [ a owl:Restriction ; ... ]`) are not generation
   targets - they are skipped, as classes and as superclasses, and what was skipped is reported at info level.
-- An instance block (`person("urn:p") { ... }`) builds the instance in a scratch graph and writes it to the
+- An instance block (`person("urn:p") { /* body omitted in this API sketch */ }`) builds the instance in a scratch graph and writes it to the
   DSL's graph only after the block ran and `validate()` passed: a rejected value or a failed validation leaves
   no triple of that instance behind. A second block for the same resource is validated together with what
   the first one wrote, and replaces it.

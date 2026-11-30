@@ -12,6 +12,10 @@ plugins {
 // API / tooling jars onto user classpaths.
 val buildTimeOnly = setOf(":kastor-gen:processor", ":kastor-gen:gradle-plugin")
 
+// Optional LGPL-carrying provider excluded from the default Apache-2.0 BOM so downstream
+// Apache-2.0 and commercial consumers only opt into LGPL-3.0 / LGPL-2.1 explicitly by coordinate.
+val lgplOptIn = setOf(":rdf:reasoning-hermit")
+
 val bomProjects = listOf(
     ":rdf:core",
     ":rdf:holon",
@@ -24,7 +28,6 @@ val bomProjects = listOf(
     ":rdf:rdf4j-reasoning",
     ":rdf:sparql",
     ":rdf:reasoning",
-    ":rdf:reasoning-hermit",
     ":rdf:shacl-validation",
     ":rdf:testkit",
     ":rdf:cli",
@@ -58,7 +61,7 @@ val verifyBomCoverage = tasks.register("verifyBomCoverage") {
     group = "verification"
     description = "Fails when a published Kastor module is missing from (or stale in) kastor-bom."
     val declared = bomProjects.toSortedSet()
-    val excluded = buildTimeOnly.toSortedSet()
+    val excluded = (buildTimeOnly + lgplOptIn).toSortedSet()
     val published = publishedProjects
     inputs.property("declared", declared)
     inputs.property("excluded", excluded)

@@ -17,6 +17,7 @@ Instead of using full IRIs in your annotations:
 
 ```kotlin
 @Rdf(iri = "http://www.w3.org/ns/dcat#Catalog")
+
 interface Catalog {
     @Rdf(iri = "http://purl.org/dc/terms/title")
     val title: String
@@ -39,6 +40,7 @@ import com.geoknoesis.kastor.gen.annotations.Prefix
 import com.geoknoesis.kastor.gen.annotations.Rdf
 
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog {
     @Rdf(iri = "dcterms:title")
     val title: String
@@ -81,6 +83,7 @@ import com.geoknoesis.kastor.gen.annotations.Prefix
 import com.geoknoesis.kastor.gen.annotations.Rdf
 
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog {
     @Rdf(iri = "dcterms:title")
     val title: String
@@ -111,12 +114,14 @@ import com.geoknoesis.kastor.gen.annotations.Prefix
 import com.geoknoesis.kastor.gen.annotations.Rdf
 
 @Rdf(iri = "vcard:Individual")
+
 interface Person {
     @Rdf(iri = "vcard:fn")
     val fullName: String
 }
 
 @Rdf(iri = "org:Organization")
+
 interface Organization {
     @Rdf(iri = "vcard:fn")
     val name: String
@@ -268,9 +273,11 @@ Use file-level mappings when multiple classes share the same prefixes:
 
 // All classes in this file can use vcard: and org: prefixes
 @Rdf(iri = "vcard:Individual")
+
 interface Person { /* ... */ }
 
 @Rdf(iri = "org:Organization")
+
 interface Organization { /* ... */ }
 ```
 
@@ -311,6 +318,7 @@ Ensure your prefix mappings are correct:
 )
 
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog {
     @Rdf(iri = "dcterms:title")
     val title: String
@@ -329,6 +337,7 @@ interface Catalog {
 }
 
 @Rdf(iri = "dcat:Dataset")
+
 interface Dataset {
     @Rdf(iri = "dcterms:title")
     val title: String
@@ -344,6 +353,7 @@ interface Dataset {
 }
 
 @Rdf(iri = "dcat:Distribution")
+
 interface Distribution {
     @Rdf(iri = "dcterms:title")
     val title: String
@@ -359,6 +369,7 @@ interface Distribution {
 }
 
 @Rdf(iri = "foaf:Agent")
+
 interface Agent {
     @Rdf(iri = "foaf:name")
     val name: String
@@ -379,6 +390,7 @@ interface Agent {
 )
 
 @Rdf(iri = "schema:Place")
+
 interface Place {
     @Rdf(iri = "schema:name")
     val name: String
@@ -394,6 +406,7 @@ interface Place {
 }
 
 @Rdf(iri = "schema:Person")
+
 interface Person {
     @Rdf(iri = "schema:name")
     val name: String
@@ -406,6 +419,7 @@ interface Person {
 }
 
 @Rdf(iri = "schema:Organization")
+
 interface Organization {
     @Rdf(iri = "schema:name")
     val name: String
@@ -427,6 +441,7 @@ interface Organization {
 )
 
 @Rdf(iri = "ex:Event")
+
 interface Event {
     @Rdf(iri = "ex:name")
     val name: String
@@ -445,6 +460,7 @@ interface Event {
 }
 
 @Rdf(iri = "ex:Place")
+
 interface Place {
     @Rdf(iri = "ex:name")
     val name: String
@@ -481,10 +497,12 @@ import com.geoknoesis.kastor.gen.annotations.Prefix
 import com.geoknoesis.kastor.gen.annotations.Rdf
 
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog
 
 // ❌ Incorrect — missing prefix declaration
 @Rdf(iri = "dcat:Catalog")
+
 interface BrokenCatalog
 ```
 
@@ -508,10 +526,12 @@ import com.geoknoesis.kastor.gen.annotations.Prefix
 import com.geoknoesis.kastor.gen.annotations.Rdf
 
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog
 
 // ❌ Incorrect - case mismatch
 @Rdf(iri = "DCAT:Catalog")
+
 interface BrokenCatalog
 ```
 
@@ -546,12 +566,16 @@ interface BrokenCatalog
 ```kotlin
 // ✅ Correct
 @Rdf(iri = "dcat:Catalog")
+interface PrefixExample1
 
 // ❌ Incorrect - missing prefix
 @Rdf(iri = ":Catalog")
+interface PrefixExample2
 
 // ❌ Incorrect - missing local name
 @Rdf(iri = "dcat:")
+interface PrefixExample3
+
 ```
 
 ### Debugging Tips
@@ -576,9 +600,12 @@ If QNames aren't working, try using full IRIs temporarily:
 ```kotlin
 // Test with full IRI
 @Rdf(iri = "http://www.w3.org/ns/dcat#Catalog")
+interface PrefixExample4
 
 // Then convert to QName
 @Rdf(iri = "dcat:Catalog")
+interface PrefixExample5
+
 ```
 
 #### 3. Check Annotation Processing
@@ -593,6 +620,7 @@ Ensure KSP is processing your annotations:
     ]
 )
 @Rdf(iri = "dcat:Catalog")
+
 interface Catalog {
     // Check build logs for annotation processing messages
 }

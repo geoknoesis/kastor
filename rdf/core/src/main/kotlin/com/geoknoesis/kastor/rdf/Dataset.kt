@@ -1,6 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
-
-import java.io.Closeable
 
 /**
  * Represents a Dataset as defined in SPARQL 1.1 specification.
@@ -45,7 +44,7 @@ import java.io.Closeable
  * @see SparqlMutable for mutable query operations
  * @see <a href="https://www.w3.org/TR/sparql11-query/#datasets">SPARQL 1.1 Dataset Specification</a>
  */
-interface Dataset : SparqlQueryable {
+public interface Dataset : SparqlQueryable {
     
     /**
      * List of graphs whose union forms the default graph.
@@ -55,7 +54,7 @@ interface Dataset : SparqlQueryable {
      * 
      * @return List of graphs that form the default graph (union)
      */
-    val defaultGraphs: List<RdfGraph>
+    public val defaultGraphs: List<RdfGraph>
     
     /**
      * Map of graph names to graphs for named graph access.
@@ -64,7 +63,7 @@ interface Dataset : SparqlQueryable {
      * 
      * @return Map of graph IRIs to their corresponding graphs
      */
-    val namedGraphs: Map<Iri, RdfGraph>
+    public val namedGraphs: Map<Iri, RdfGraph>
     
     /**
      * Get the union of all default graphs as a single graph view.
@@ -74,7 +73,7 @@ interface Dataset : SparqlQueryable {
      * 
      * @return A graph representing the union of all default graphs
      */
-    override val defaultGraph: RdfGraph
+    public override val defaultGraph: RdfGraph
     
     /**
      * Get a named graph by IRI.
@@ -82,7 +81,7 @@ interface Dataset : SparqlQueryable {
      * @param name The IRI of the named graph
      * @return The named graph, or null if it doesn't exist in this dataset
      */
-    fun getNamedGraph(name: Iri): RdfGraph?
+    public fun getNamedGraph(name: Iri): RdfGraph?
     
     /**
      * Check if a named graph exists in this dataset.
@@ -90,14 +89,14 @@ interface Dataset : SparqlQueryable {
      * @param name The IRI of the named graph
      * @return true if the named graph exists, false otherwise
      */
-    fun hasNamedGraph(name: Iri): Boolean
+    public fun hasNamedGraph(name: Iri): Boolean
     
     /**
      * List all named graph IRIs in this dataset.
      * 
      * @return List of IRIs for all named graphs in this dataset
      */
-    fun listNamedGraphs(): List<Iri>
+    public fun listNamedGraphs(): List<Iri>
     
     /**
      * The named graph [name] of this dataset, or an empty graph if the dataset has no graph of that name - as
@@ -109,7 +108,7 @@ interface Dataset : SparqlQueryable {
      * @param name The IRI of the named graph
      * @return The named graph, or an immutable empty graph
      */
-    override fun graph(name: Iri): RdfGraph = getNamedGraph(name) ?: AbsentNamedGraph
+    public override fun graph(name: Iri): RdfGraph = getNamedGraph(name) ?: AbsentNamedGraph
 }
 
 /** What [Dataset.graph] returns for a name the dataset does not have: a graph without triples. */
@@ -133,7 +132,7 @@ private object AbsentNamedGraph : RdfGraph {
  * on a store that labels blank nodes anew for every request (where a lookup of a described blank node cannot
  * succeed). Do not implement it for a store that describes resources from every graph it holds.
  */
-interface DescribesQueryDataset
+public interface DescribesQueryDataset
 
 /**
  * Builder for constructing datasets.
@@ -151,7 +150,7 @@ interface DescribesQueryDataset
  * }
  * ```
  */
-class DatasetBuilder {
+public class DatasetBuilder {
     private val defaultGraphs = mutableListOf<RdfGraph>()
     private val namedGraphs = mutableMapOf<Iri, RdfGraph>()
     
@@ -161,7 +160,7 @@ class DatasetBuilder {
      * @param graph The graph to add to the default graph union
      * @return This builder for method chaining
      */
-    fun defaultGraph(graph: RdfGraph): DatasetBuilder {
+    public fun defaultGraph(graph: RdfGraph): DatasetBuilder {
         defaultGraphs.add(graph)
         return this
     }
@@ -172,7 +171,7 @@ class DatasetBuilder {
      * @param repository The repository whose default graph to add
      * @return This builder for method chaining
      */
-    fun defaultGraph(repository: RdfRepository): DatasetBuilder {
+    public fun defaultGraph(repository: RdfRepository): DatasetBuilder {
         return defaultGraph(repository.defaultGraph.asGraphRef(repository, null))
     }
     
@@ -184,7 +183,7 @@ class DatasetBuilder {
      * @return This builder for method chaining
      * @throws IllegalArgumentException when [name] was already added
      */
-    fun namedGraph(name: Iri, graph: RdfGraph): DatasetBuilder {
+    public fun namedGraph(name: Iri, graph: RdfGraph): DatasetBuilder {
         require(name !in namedGraphs) { "Duplicate named graph name: ${name.value}" }
         namedGraphs[name] = graph
         return this
@@ -199,7 +198,7 @@ class DatasetBuilder {
      * @return This builder for method chaining
      * @throws IllegalArgumentException if a named graph called [name] was already added
      */
-    fun namedGraph(name: Iri, repository: RdfRepository, sourceGraphName: Iri? = null): DatasetBuilder {
+    public fun namedGraph(name: Iri, repository: RdfRepository, sourceGraphName: Iri? = null): DatasetBuilder {
         val graph = sourceGraphName?.let { repository.getGraph(it) } ?: repository.defaultGraph
         return namedGraph(name, graph.asGraphRef(repository, sourceGraphName))
     }
@@ -210,7 +209,7 @@ class DatasetBuilder {
      * @param graphs The graphs to add to the default graph union
      * @return This builder for method chaining
      */
-    fun defaultGraphs(vararg graphs: RdfGraph): DatasetBuilder {
+    public fun defaultGraphs(vararg graphs: RdfGraph): DatasetBuilder {
         graphs.forEach { defaultGraph(it) }
         return this
     }
@@ -222,7 +221,7 @@ class DatasetBuilder {
      * @return This builder for method chaining
      * @throws IllegalArgumentException if a name occurs twice, or was already added
      */
-    fun namedGraphs(vararg pairs: Pair<Iri, RdfGraph>): DatasetBuilder {
+    public fun namedGraphs(vararg pairs: Pair<Iri, RdfGraph>): DatasetBuilder {
         pairs.forEach { (name, graph) -> namedGraph(name, graph) }
         return this
     }
@@ -233,7 +232,7 @@ class DatasetBuilder {
      * @return A new Dataset instance
      * @throws IllegalArgumentException if no default graph was added
      */
-    fun build(): Dataset {
+    public fun build(): Dataset {
         require(defaultGraphs.isNotEmpty()) { 
             "At least one default graph is required for a dataset" 
         }
@@ -258,7 +257,7 @@ class DatasetBuilder {
  * @param configure Lambda to configure the dataset builder
  * @return A new Dataset instance
  */
-fun Dataset(configure: DatasetBuilder.() -> Unit): Dataset {
+public fun Dataset(configure: DatasetBuilder.() -> Unit): Dataset {
     return DatasetBuilder().apply(configure).build()
 }
 

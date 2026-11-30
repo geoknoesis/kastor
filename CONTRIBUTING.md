@@ -74,8 +74,18 @@ Check that new checksums belong to the artifacts the PR updates. This step is de
 `./gradlew check` runs the repository-level Python gates as the root task `verifyQualityGates`, alongside
 the module checks: the unit tests of the gate scripts, `check-doc-versions.py`, `check-build-pins.py`,
 `check-readme-imports.py` and the complexity ratchet `check-code-complexity.py`. CI runs the same task through
-`check`, so a gate that fails in CI also fails locally. Run the gates alone with `./gradlew verifyQualityGates`. They
+`check`, so a gate that fails in CI also fails locally. Source documentation links,
+headings, navigation and fences are checked by `checkDocLinks`. Run the gates alone with `./gradlew verifyQualityGates`. They
 need Python 3: `python` on Windows, `python3` elsewhere, or `-Pkastor.python=<path>`.
+
+Documentation changes also run `:examples:hello-world:verifyDocumentationExamples`
+through that module's `check`: it compiles selected examples directly from Markdown
+and executes the local fixtures. The reviewed selections live in the example
+module's `documentation-examples.json`; update them deliberately when a source
+block moves. The Pages workflow builds PRs without deploying and checks real
+rendered links/anchors before accepting the site artifact. To repeat that check
+after a local Jekyll build, run
+`python scripts/check-doc-links.py --rendered <site-output> --baseurl /kastor`.
 
 The complexity ratchet prevents growth beyond reviewed Kotlin file and function ceilings in
 `scripts/code-complexity-baseline.json`. Prefer extracting responsibilities to raising a ceiling. After you shrink a
@@ -140,8 +150,8 @@ Useful variants:
 
 ## Documentation
 
-- User-facing docs live under [`docs/`](docs/). The **published site** is built with **Jekyll** by [`pages.yml`](.github/workflows/pages.yml). Internal material (`docs/project/reviews/`, `docs/superpowers/`) is excluded from the site.
-- **Local preview:** from the `docs/` directory, run `bundle install` then `bundle exec jekyll serve --livereload` (see [`docs/Gemfile`](docs/Gemfile)).
+- User-facing docs live under [`docs/`](docs/). The **published site** is built with **Astro + Starlight** from [`site/`](site/) by [`pages.yml`](.github/workflows/pages.yml). Internal design proposals (`docs/kastor/design/`) and maintainer runbooks are excluded from the public site.
+- **Local preview:** run `pnpm --dir site install` then `pnpm --dir site dev` (see [`site/package.json`](site/package.json)).
 - **Versions in docs:** the version is defined once, in `gradle.properties`. `python scripts/check-doc-versions.py` (run in CI) fails if README or docs show a different Kastor version in dependency coordinates.
 - **README code samples must compile.** Every Kotlin snippet in the root `README.md` is mirrored in [`examples/hello-world/src/main/kotlin/ReadmeSnippets.kt`](examples/hello-world/src/main/kotlin/ReadmeSnippets.kt), which the build compiles. When you edit a README sample, update the mirror in the same PR.
 - If you change public API or behavior, update the relevant **tutorial** or **reference** page in the same PR when practical.

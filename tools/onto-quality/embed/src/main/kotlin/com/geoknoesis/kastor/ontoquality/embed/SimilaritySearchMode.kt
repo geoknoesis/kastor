@@ -1,12 +1,15 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.embed
 
+import java.util.Objects
+
 /** How [SimilarityIndex] enumerates pairs above a cosine threshold. */
-sealed class SimilaritySearchMode {
+public sealed class SimilaritySearchMode {
     /** Provenance label recorded on the enrichment node (`oqsh:similaritySearchMode`). */
-    abstract val label: String
+    public abstract val label: String
 
     /** Exact metric-tree search: every pair above the threshold is found (default). */
-    object Exact : SimilaritySearchMode() {
+    public object Exact : SimilaritySearchMode() {
         override val label: String = "exact"
 
         override fun toString(): String = label
@@ -21,10 +24,10 @@ sealed class SimilaritySearchMode {
      * 1 − (1 − (1 − θ/π)^bitsPerTable)^tables with θ = arccos(c) — about 95 % at c = 0.85 with the defaults,
      * and higher for closer pairs. Hyperplanes are drawn from [seed], so runs are reproducible.
      */
-    data class ApproximateLsh(
-        val tables: Int = 20,
-        val bitsPerTable: Int = 10,
-        val seed: Long = 42L,
+    public class ApproximateLsh @JvmOverloads public constructor(
+        public val tables: Int = 20,
+        public val bitsPerTable: Int = 10,
+        public val seed: Long = 42L,
     ) : SimilaritySearchMode() {
         init {
             require(tables in 1..256) { "tables must be between 1 and 256" }
@@ -33,5 +36,21 @@ sealed class SimilaritySearchMode {
 
         override val label: String
             get() = "approximate-lsh(tables=$tables,bitsPerTable=$bitsPerTable,seed=$seed)"
+
+        public fun copy(
+            tables: Int = this.tables,
+            bitsPerTable: Int = this.bitsPerTable,
+            seed: Long = this.seed,
+        ): ApproximateLsh = ApproximateLsh(tables = tables, bitsPerTable = bitsPerTable, seed = seed)
+
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is ApproximateLsh) return false
+            return tables == other.tables && bitsPerTable == other.bitsPerTable && seed == other.seed
+        }
+
+        override fun hashCode(): Int = Objects.hash(tables, bitsPerTable, seed)
+
+        override fun toString(): String = "ApproximateLsh(tables=$tables, bitsPerTable=$bitsPerTable, seed=$seed)"
     }
 }

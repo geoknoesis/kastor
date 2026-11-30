@@ -236,7 +236,7 @@ Not yet supported:
 
 Map custom datatypes to Kotlin types:
 
-```kotlin
+```text
 // In SHACL
 sh:property [
     sh:path custom:customDate ;

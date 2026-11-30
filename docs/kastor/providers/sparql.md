@@ -153,14 +153,14 @@ The client follows redirects itself (up to `maxRedirects`):
 - `307` and `308` are followed for every request and keep the method and body.
 - `301`, `302` and `303` are followed only for GET queries. When a POST gets one of these statuses, the call fails with `RdfQueryException` instead of silently turning into a GET without the query. Configure the redirect target as the endpoint URL instead.
 - A redirect to another origin (different scheme, host or port) fails by default. With `followCrossOriginRedirects = true` it is followed, but custom `headers` and credentials are not sent to the other origin (a warning is logged when they are dropped).
-- A followed cross-origin redirect must also pass `redirectAddressPolicy`, checked before anything is sent to the target. The default, `UrlAddressPolicy.PUBLIC_ADDRESSES` (the same default as URL loading in `rdf-core`), refuses loopback, private and link-local addresses (a cloud metadata service such as `169.254.169.254`) and host names that resolve to one or do not resolve. Set `UrlAddressPolicy.ALLOW_ALL` when an internal endpoint legitimately redirects to another internal host. The check (a host name lookup) runs on a daemon thread and counts against the header wait, so a resolver that hangs ends the call with the request's timeout. Redirects within the configured origin are not checked.
+- A followed cross-origin redirect must also pass `redirectAddressPolicy`, checked before anything is sent to the target. The default, `UrlAddressPolicy.PUBLIC_ADDRESSES` (the same default as URL loading in `rdf-core`), refuses loopback, private and link-local addresses (a cloud metadata service such as `169.254.169.254`) and host names that resolve to one or do not resolve, and connects through `PinnedHttpTransport` with `Proxy.NO_PROXY` pinned to the validated IP address (closing the DNS-rebinding TOCTOU window). Set `UrlAddressPolicy.ALLOW_ALL` when an internal endpoint legitimately redirects to another internal host. The check (a host name lookup) runs on a daemon thread and counts against the header wait, so a resolver that hangs ends the call with the request's timeout. Redirects within the configured origin are not checked.
 - A redirect from `https` to plain `http` is always refused, also with `followCrossOriginRedirects = true`: the query, and for `307`/`308` the request body, would be re-sent unencrypted. Configure the `http` URL as the endpoint if cleartext is intended.
 - All hops share the one budget for the wait for response headers (see [Timeouts](#timeouts)); a redirect does not restart it.
 - A redirect without a `Location` header, or to a non-http(s) URL or a URL with embedded credentials, fails.
 
 ## Result decoding
 
-SELECT and ASK results are read as SPARQL 1.1 Query Results JSON (`application/sparql-results+json`), by a streaming decoder that holds one row at a time.
+SELECT and ASK results are read as SPARQL 1.1 and SPARQL 1.2 Query Results JSON (`application/sparql-results+json`), by a streaming decoder that holds one row at a time.
 
 - **Content-Type**: with `strictContentType = true` (default) a successful response must declare `application/sparql-results+json`, `application/json` or another `+json` type (`text/plain` is also accepted for ASK, for endpoints that answer a bare `true`/`false`); a response without a Content-Type is parsed. Anything else, such as the HTML of a login page, fails with `RdfQueryException` naming the type. Set `strictContentType = false` for a legacy server that labels its JSON `text/json` or similar; the body must still be SPARQL JSON.
 - **Encoding**: UTF-8. One leading byte order mark is ignored; malformed UTF-8 is an error and is never replaced with U+FFFD.
@@ -197,18 +197,16 @@ val repo = SparqlRepository(
 `SKIP_ROW` is the counterpart of the RDF4J provider's `lenientRead` for graph reads: what cannot be represented is skipped with a logged count, never repaired or guessed at.
 
 - The row is skipped as a whole. It is never delivered with the offending variable unbound, because that could not be told from a solution in which the variable really is unbound (an `OPTIONAL` that did not match).
-- Only terms are concerned. A response that is not JSON or not a SPARQL JSON result (everything listed under [Result decoding](#result-decoding): repeated members, members that are not strings, undeclared variables, RDF 1.2 terms) fails under both policies, as do the size limits and I/O errors. An unpaired surrogate outside the rows fails too.
+- Only terms are concerned. A response that is not JSON or not a SPARQL JSON result (everything listed under [Result decoding](#result-decoding): repeated members, members that are not strings, undeclared variables, invalid triple term structure) fails under both policies, as do the size limits and I/O errors. An unpaired surrogate outside the rows fails too. Malformed components inside a SPARQL 1.2 triple term (`"type": "triple"`) follow `malformedTerms`.
 - The endpoint does not know about skipped rows: `COUNT` and other aggregates include them, so `SparqlGraph.size()` can be larger than the number of triples `getTriples()` returns, and `LIMIT`/`OFFSET` are applied before rows are skipped, so a page can hold fewer rows than requested.
 - ASK results hold no terms and are not affected.
 
-### RDF 1.2 results are not supported
+### RDF 1.2 / SPARQL 1.2 results
 
-The adapter decodes SPARQL 1.1 terms only: `uri`, `bnode`, `literal` (and the legacy `typed-literal`). Results of a SPARQL 1.2 server that contain
+The adapter decodes both SPARQL 1.1 and SPARQL 1.2 Query Results JSON terms: `uri`, `bnode`, `literal` (including legacy `typed-literal`), directional language-tagged literals, and triple terms:
 
-- a triple term (`"type": "triple"`), or
-- a literal with a base direction (`"its:dir"`, or `"direction"` in older drafts)
-
-fail with `RdfQueryException`, and the message says that RDF 1.2 result terms are not supported. They are never silently dropped or turned into something else. Queries can still *use* SPARQL 1.2 syntax if the server accepts it, as long as the result rows hold RDF 1.1 terms; project the parts of a triple term (`SUBJECT(?t)`, `PREDICATE(?t)`, `OBJECT(?t)`) or use a Jena- or RDF4J-backed repository to read such results.
+- **Triple terms (`"type": "triple"`)**: decoded recursively into `TripleTerm` values up to a maximum nesting depth of `60`. Structural errors (such as missing or non-object `value`, missing `subject`/`predicate`/`object`, or exceeding nesting depth `60`) fail with `RdfQueryException`. Malformed term values inside a triple term's components are governed by `MalformedTermPolicy` (`FAIL` or `SKIP_ROW`).
+- **Directional language strings (`"its:dir"`)**: literals carrying `"its:dir"` (`"ltr"` or `"rtl"`, alongside `"xml:lang"`) decode to `LangString` with base direction (`rdf:dirLangString`).
 
 ## Streaming and Initial Bindings
 

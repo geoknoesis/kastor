@@ -17,12 +17,12 @@ The provider capability system includes:
 
 ### ProviderCapabilities
 
-The main capability data class with comprehensive feature descriptions:
+The main capability immutable class with comprehensive feature descriptions:
 
 Declared in `rdf-core` (package `com.geoknoesis.kastor.rdf`). Every flag defaults to `false` and every list to empty, so a provider advertises only what it sets explicitly:
 
 ```kotlin
-data class ProviderCapabilities(
+class ProviderCapabilities(
     // === RDF 1.2 ===
     val rdfVersion: String = "1.1",
     val supportsTripleTerms: Boolean = false,
@@ -66,7 +66,7 @@ data class ProviderCapabilities(
 More granular capability information for advanced use cases:
 
 ```kotlin
-data class DetailedProviderCapabilities(
+class DetailedProviderCapabilities(
     val basic: ProviderCapabilities,
     val providerCategory: ProviderCategory,
     val supportedSparqlFeatures: Map<String, Boolean>,

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.llm
 
 import java.time.Duration
@@ -34,6 +35,19 @@ class LlmFailureClassifierTest {
         assertEquals(LlmFailureKind(true, "HTTP 429", null), LlmFailureClassifier.classify(prose))
         val header = HttpFailure(429, "Status code: 429\nError body: Retry-After: 30")
         assertEquals(LlmFailureKind(true, "HTTP 429", Duration.ofSeconds(30)), LlmFailureClassifier.classify(header))
+
+        // RFC 7231 HTTP-date (IMF-fixdate / RFC 1123) and RFC 850 date support.
+        val nowMs = java.time.Instant.parse("2015-10-21T07:27:00Z").toEpochMilli()
+        val httpDate = HttpFailure(429, "Status code: 429\nRetry-After: Wed, 21 Oct 2015 07:28:00 GMT")
+        assertEquals(
+            LlmFailureKind(true, "HTTP 429", Duration.ofSeconds(60)),
+            LlmFailureClassifier.classify(httpDate, nowEpochMillis = nowMs),
+        )
+        val rfc850 = LlmFailureClassifier.parseRetryAfterValue("Wednesday, 21-Oct-15 07:28:00 GMT", nowEpochMillis = nowMs)
+        assertEquals(Duration.ofSeconds(60), rfc850)
+        // Past HTTP-date clamps to zero.
+        val past = LlmFailureClassifier.parseRetryAfterValue("Wed, 21 Oct 2015 07:20:00 GMT", nowEpochMillis = nowMs)
+        assertEquals(Duration.ZERO, past)
     }
 }
 

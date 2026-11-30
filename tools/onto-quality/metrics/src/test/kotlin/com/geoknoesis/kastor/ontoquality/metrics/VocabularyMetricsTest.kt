@@ -1,6 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics
 
+import com.geoknoesis.kastor.ontoquality.metrics.compute.TermKeys
+import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Rdf
+import com.geoknoesis.kastor.rdf.RdfTerm
+import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.TripleTerm
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -8,6 +14,7 @@ import org.apache.jena.rdf.model.ModelFactory
 import java.io.StringReader
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -130,6 +137,41 @@ class VocabularyMetricsTest {
     }
 
     @Test
+    fun `deeply nested RDF 1_2 triple terms do not overflow the stack`() {
+        val s = Iri("http://example.org/tt#s")
+        val p = Iri("http://example.org/tt#p")
+        var current: RdfTerm = Iri("http://example.org/tt#leaf")
+        repeat(5_000) {
+            current = TripleTerm(RdfTriple(s, p, current))
+        }
+        val key = TermKeys.objectKey(current)
+        assertTrue(key != null && key.contains("T(<depth-limit>)"), "expected depth-capped key, got: $key")
+    }
+
+    @Test
+    fun `SKOS hasTopConcept prevents false orphans, prefLabelsPerLanguage normalizes tags, and blank-node collections are counted`() {
+        val ttl =
+            """
+            @prefix : <http://example.org/skos#> .
+            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+            :Scheme a skos:ConceptScheme ; skos:hasTopConcept :Top .
+            :Top a skos:Concept ; skos:prefLabel "Top"@EN , "Top-US"@en-US .
+            :Child a skos:Concept ; skos:inScheme :Scheme ; skos:prefLabel "Child"@en , "Child-US"@en-us .
+            :Orphan a skos:Concept ; skos:prefLabel "Orphan"@fr .
+            :NamedCol a skos:Collection ; skos:member :Top .
+            [ a skos:Collection ; skos:member :Child ] .
+            [ a skos:OrderedCollection ; skos:memberList ( :Top :Child ) ] .
+            """.trimIndent()
+        val sk = VocabularyMetrics.compute(parse(ttl)).skos
+        assertEquals(3L, sk.conceptCount.rawValue.toLong())
+        // :Top is linked via :Scheme skos:hasTopConcept :Top, :Child via skos:inScheme, only :Orphan is orphaned.
+        assertEquals(1L, sk.orphanConceptCount.rawValue.toLong())
+        assertEquals(mapOf("en" to 2L, "en-us" to 2L, "fr" to 1L), sk.prefLabelsPerLanguage)
+        assertEquals(2L, sk.collectionCount)
+        assertEquals(1L, sk.orderedCollectionCount)
+    }
+
+    @Test
     fun `Kastor-adapted variants are serialised under their own names`() {
         val r = VocabularyMetrics.compute(parse(loadFixture("diamond.ttl")))
         val json = Json.parseToJsonElement(r.toJson()).jsonObject.getValue("owl").jsonObject
@@ -193,10 +235,88 @@ class VocabularyMetricsTest {
     }
 
     @Test
-    fun `cycle A B A - cycle participants counted`() {
+    fun `cycle A B A - cycle participants counted and DITOnto is not computable`() {
         val r = VocabularyMetrics.compute(parse(loadFixture("cycle.ttl")))
         assertEquals(2L, r.owl.extensions.classHierarchyDepth.cyclesDetected)
         assertEquals(2, r.owl.extensions.classHierarchyDepth.cycleParticipants.size)
+        assertFalse(r.owl.oquare.depthOfInheritanceTree.computable)
+        assertEquals(null, r.owl.oquare.depthOfInheritanceTree.score)
+    }
+
+    @Test
+    fun `ANOnto counts skos, dcterms, and custom annotation properties and ontologyHeaders detects alternate metadata`() {
+        val ttl =
+            """
+            @prefix : <http://example.org/ann#> .
+            @prefix owl: <http://www.w3.org/2002/07/owl#> .
+            @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+            @prefix dct: <http://purl.org/dc/terms/> .
+            @prefix cc: <http://creativecommons.org/ns#> .
+            @prefix schema: <https://schema.org/> .
+            <http://example.org/ann> a owl:Ontology ;
+                dct:title "My Ontology" ;
+                dct:description "Description" ;
+                owl:versionInfo "1.2.3" ;
+                cc:license <https://creativecommons.org/licenses/by/4.0/> .
+            <http://example.org/ann2> a owl:Ontology ;
+                schema:license <https://spdx.org/licenses/Apache-2.0> .
+            :editorialNote a owl:AnnotationProperty .
+            :A a owl:Class ;
+                skos:prefLabel "A" ;
+                skos:altLabel "Alpha" ;
+                dct:title "Title A" ;
+                dct:description "Desc A" ;
+                :editorialNote "Note A" .
+            """.trimIndent()
+        val r = VocabularyMetrics.compute(parse(ttl))
+        assertEquals(5.0, r.owl.oquare.annotationRichness.rawValue, EPS)
+        val headers = r.owl.extensions.ontologyHeaders.associateBy { it.ontologyIri }
+        val h1 = headers.getValue("http://example.org/ann")
+        assertTrue(h1.hasLabel && h1.hasComment && h1.hasVersionIri && h1.hasLicense)
+        assertTrue(headers.getValue("http://example.org/ann2").hasLicense)
+    }
+
+    @Test
+    fun `JSON topNByFanOut stays sorted descending by directChildCount and deterministic clock plus turtle IRI work`() {
+        val ttl =
+            """
+            @prefix : <http://example.org/fan#> .
+            @prefix owl: <http://www.w3.org/2002/07/owl#> .
+            @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+            :Alpha a owl:Class .
+            :Zeta a owl:Class .
+            :A1 rdfs:subClassOf :Alpha .
+            :Z1 rdfs:subClassOf :Zeta .
+            :Z2 rdfs:subClassOf :Zeta .
+            :Z3 rdfs:subClassOf :Zeta .
+            """.trimIndent()
+        val fixedClock = java.time.Clock.fixed(java.time.Instant.parse("2026-06-01T00:00:00Z"), java.time.ZoneOffset.UTC)
+        val r1 = VocabularyMetrics.compute(parse(ttl), MetricsConfig.default(), fixedClock)
+        val r2 = VocabularyMetrics.compute(parse(ttl), MetricsConfig.default(), fixedClock)
+        assertEquals(r1, r2)
+        assertEquals(r1.toTurtle("urn:kastor:metrics:fixed"), r2.toTurtle("urn:kastor:metrics:fixed"))
+        assertEquals(VocabularyMetricsReport.resolvedModuleVersion(), r1.moduleVersion)
+
+        val topN =
+            Json.parseToJsonElement(r1.toJson())
+                .jsonObject.getValue("owl")
+                .jsonObject.getValue("extensions")
+                .jsonObject.getValue("subClassFanOut")
+                .jsonObject.getValue("topNByFanOut")
+        val array = topN as kotlinx.serialization.json.JsonArray
+        assertEquals("http://example.org/fan#Zeta", array[0].jsonObject.getValue("parent").jsonPrimitive.content)
+        assertEquals("3", array[0].jsonObject.getValue("directChildCount").jsonPrimitive.content)
+        assertEquals("http://example.org/fan#Alpha", array[1].jsonObject.getValue("parent").jsonPrimitive.content)
+
+        // Guard non-finite doubles in JSON serialization.
+        val nanReport = r1.copy(
+            owl = r1.owl.copy(
+                oquare = r1.owl.oquare.copy(
+                    annotationRichness = r1.owl.oquare.annotationRichness.copy(rawValue = Double.NaN),
+                ),
+            ),
+        )
+        Json.parseToJsonElement(nanReport.toJson())
     }
 
     @Test
@@ -263,6 +383,19 @@ class VocabularyMetricsTest {
         assertTrue(skos.contains("[SKOS]") && !skos.contains("[OQuaRE]") && !skos.contains("[Graph]"), skos)
         val md = r.describeMarkdown(setOf(MetricsSection.OWL))
         assertTrue(md.contains("### Structural") && !md.contains("## SKOS extensions") && !md.contains("VoID-style"), md)
+    }
+
+    @Test
+    fun `MetricsConfig validates maxDepthCap and topNHotSpots bounds`() {
+        val minValid = MetricsConfig(maxDepthCap = 1, topNHotSpots = 0)
+        assertEquals(1, minValid.maxDepthCap)
+        assertEquals(0, minValid.topNHotSpots)
+
+        assertFailsWith<IllegalArgumentException> { MetricsConfig(maxDepthCap = 0) }
+        assertFailsWith<IllegalArgumentException> { MetricsConfig(maxDepthCap = -5) }
+        assertFailsWith<IllegalArgumentException> { MetricsConfig(topNHotSpots = -1) }
+        assertFailsWith<IllegalArgumentException> { MetricsConfig.builder().maxDepthCap(0).build() }
+        assertFailsWith<IllegalArgumentException> { MetricsConfig.builder().topNHotSpots(-2).build() }
     }
 
     companion object {

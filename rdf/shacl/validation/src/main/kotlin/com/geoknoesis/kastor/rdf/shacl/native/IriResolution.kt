@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.native
 
 /** RFC 3986 Appendix B: the scheme, authority, path, query and fragment of an IRI reference. */

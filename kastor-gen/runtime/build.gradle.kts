@@ -24,11 +24,22 @@ dependencies {
   testRuntimeOnly(project(":rdf:jena"))
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
 // GraphStateCache and its settings are shared with the validation adapters only (@KastorGenInternalApi, opt-in at
 // ERROR level): they are not part of the supported ABI and stay out of the dump.
 kotlin {
-  // The shared XSD lexical parsers of :rdf:core (com.geoknoesis.kastor.rdf.xsd) are internal Kastor API.
-  compilerOptions { optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi") }
+  // The shared XSD lexical parsers of :rdf:core and internal helpers of :rdf:sparql-contract are internal Kastor API.
+  compilerOptions {
+    optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi")
+    optIn.add("com.geoknoesis.kastor.rdf.sparql.internal.InternalSparqlContractApi")
+  }
   @OptIn(org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation::class)
   abiValidation {
     filters {

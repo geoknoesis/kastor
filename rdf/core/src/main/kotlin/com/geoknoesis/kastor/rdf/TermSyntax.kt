@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 // The lexical rules of the term model: which strings are absolute IRIs ([Iri]) and how a [BlankNode] id is

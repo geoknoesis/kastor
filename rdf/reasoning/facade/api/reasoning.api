@@ -1,11 +1,6 @@
 public final class com/geoknoesis/kastor/rdf/reasoning/ClassificationResult {
 	public fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
 	public synthetic fun <init> (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/util/Map;
-	public final fun component2 ()Ljava/util/Map;
-	public final fun component3 ()Ljava/util/Map;
-	public final fun component4 ()Ljava/util/Map;
-	public final fun component5 ()Ljava/util/Map;
 	public final fun copy (Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;
 	public fun equals (Ljava/lang/Object;)Z
@@ -21,10 +16,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ClassificationResult {
 public final class com/geoknoesis/kastor/rdf/reasoning/ConsistencyResult {
 	public fun <init> (ZLjava/util/List;Ljava/util/List;Ljava/util/List;)V
 	public synthetic fun <init> (ZLjava/util/List;Ljava/util/List;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Ljava/util/List;
 	public final fun copy (ZLjava/util/List;Ljava/util/List;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;ZLjava/util/List;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;
 	public fun equals (Ljava/lang/Object;)Z
@@ -39,10 +30,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ConsistencyResult {
 public final class com/geoknoesis/kastor/rdf/reasoning/CustomRule {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Ljava/lang/String;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/reasoning/CustomRule;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/CustomRule;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/CustomRule;
 	public fun equals (Ljava/lang/Object;)Z
@@ -56,9 +43,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/CustomRule {
 
 public final class com/geoknoesis/kastor/rdf/reasoning/Explanation {
 	public fun <init> (Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/RdfTriple;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Lcom/geoknoesis/kastor/rdf/RdfTriple;
 	public final fun copy (Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/RdfTriple;)Lcom/geoknoesis/kastor/rdf/reasoning/Explanation;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/Explanation;Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/RdfTriple;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/Explanation;
 	public fun equals (Ljava/lang/Object;)Z
@@ -72,10 +56,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/Explanation {
 public final class com/geoknoesis/kastor/rdf/reasoning/Inconsistency {
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/InconsistencyType;Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/InconsistencyType;Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/reasoning/InconsistencyType;
-	public final fun component2 ()Ljava/lang/String;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Lcom/geoknoesis/kastor/rdf/reasoning/Severity;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/reasoning/InconsistencyType;Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;)Lcom/geoknoesis/kastor/rdf/reasoning/Inconsistency;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/Inconsistency;Lcom/geoknoesis/kastor/rdf/reasoning/InconsistencyType;Ljava/lang/String;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/Inconsistency;
 	public fun equals (Ljava/lang/Object;)Z
@@ -134,11 +114,11 @@ public final class com/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider$Defau
 
 public final class com/geoknoesis/kastor/rdf/reasoning/RdfReasoning {
 	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoning;
-	public final fun isSupported (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Z
-	public final fun reasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
-	public final fun reasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
-	public final fun reasonerProviders ()Ljava/util/List;
-	public final fun supportedReasonerTypes ()Ljava/util/List;
+	public static final fun isSupported (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Z
+	public static final fun reasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
+	public static final fun reasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
+	public static final fun reasonerProviders ()Ljava/util/List;
+	public static final fun supportedReasonerTypes ()Ljava/util/List;
 }
 
 public final class com/geoknoesis/kastor/rdf/reasoning/RdfsAxioms {
@@ -151,14 +131,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/RdfsAxioms {
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerCapabilities {
 	public fun <init> (Ljava/util/Set;ZZZZZJLcom/geoknoesis/kastor/rdf/reasoning/PerformanceProfile;)V
 	public synthetic fun <init> (Ljava/util/Set;ZZZZZJLcom/geoknoesis/kastor/rdf/reasoning/PerformanceProfile;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Ljava/util/Set;
-	public final fun component2 ()Z
-	public final fun component3 ()Z
-	public final fun component4 ()Z
-	public final fun component5 ()Z
-	public final fun component6 ()Z
-	public final fun component7 ()J
-	public final fun component8 ()Lcom/geoknoesis/kastor/rdf/reasoning/PerformanceProfile;
 	public final fun copy (Ljava/util/Set;ZZZZZJLcom/geoknoesis/kastor/rdf/reasoning/PerformanceProfile;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerCapabilities;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerCapabilities;Ljava/util/Set;ZZZZZJLcom/geoknoesis/kastor/rdf/reasoning/PerformanceProfile;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerCapabilities;
 	public fun equals (Ljava/lang/Object;)Z
@@ -178,18 +150,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig {
 	public static final field Companion Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Companion;
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJ)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;
-	public final fun component10 ()Z
-	public final fun component11 ()Z
-	public final fun component12 ()J
-	public final fun component2 ()Ljava/util/Set;
-	public final fun component3 ()Ljava/time/Duration;
-	public final fun component4 ()Z
-	public final fun component5 ()Ljava/util/List;
-	public final fun component6 ()Ljava/util/Map;
-	public final fun component7 ()Z
-	public final fun component8 ()J
-	public final fun component9 ()J
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJ)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public fun equals (Ljava/lang/Object;)Z
@@ -222,15 +182,15 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Companion 
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerRegistry {
 	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerRegistry;
-	public final fun createReasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
-	public final fun createReasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
-	public final fun discoverProviders ()Ljava/util/List;
-	public final fun findProviderForType (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider;
-	public final fun getDiscoveryErrors ()Ljava/util/List;
-	public final fun getProviders ()Ljava/util/List;
-	public final fun getSupportedTypes ()Ljava/util/List;
-	public final fun isSupported (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Z
-	public final fun register (Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider;)V
+	public static final fun createReasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
+	public static final fun createReasoner (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasoner;
+	public static final fun discoverProviders ()Ljava/util/List;
+	public static final fun findProviderForType (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider;
+	public static final fun getDiscoveryErrors ()Ljava/util/List;
+	public static final fun getProviders ()Ljava/util/List;
+	public static final fun getSupportedTypes ()Ljava/util/List;
+	public static final fun isSupported (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Z
+	public static final fun register (Lcom/geoknoesis/kastor/rdf/reasoning/RdfReasonerProvider;)V
 }
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerType : java/lang/Enum {
@@ -249,14 +209,15 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerType : java/lang/
 	public static fun values ()[Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;
 }
 
+public class com/geoknoesis/kastor/rdf/reasoning/ReasoningException : com/geoknoesis/kastor/rdf/RdfExtensionException {
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfErrorCode;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfErrorCode;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfErrorCode;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+}
+
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasoningResult {
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;Ljava/time/Duration;Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;)V
-	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;
-	public final fun component4 ()Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;
-	public final fun component5 ()Ljava/time/Duration;
-	public final fun component6 ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;Ljava/time/Duration;Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningResult;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningResult;Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ClassificationResult;Lcom/geoknoesis/kastor/rdf/reasoning/ConsistencyResult;Ljava/time/Duration;Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningResult;
 	public fun equals (Ljava/lang/Object;)Z
@@ -294,13 +255,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasoningRule : java/lang
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics {
 	public fun <init> (IIIILjava/util/Map;JLjava/time/Duration;)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun component5 ()Ljava/util/Map;
-	public final fun component6 ()J
-	public final fun component7 ()Ljava/time/Duration;
 	public final fun copy (IIIILjava/util/Map;JLjava/time/Duration;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;IIIILjava/util/Map;JLjava/time/Duration;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasoningStatistics;
 	public fun equals (Ljava/lang/Object;)Z
@@ -327,10 +281,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/Severity : java/lang/Enum
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ValidationReport {
 	public fun <init> (ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Ljava/util/List;
-	public final fun component3 ()Ljava/util/List;
-	public final fun component4 ()Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;
 	public final fun copy (ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationReport;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ValidationReport;ZLjava/util/List;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationReport;
 	public fun equals (Ljava/lang/Object;)Z
@@ -344,10 +294,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ValidationReport {
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ValidationStatistics {
 	public fun <init> (IIILjava/time/Duration;)V
-	public final fun component1 ()I
-	public final fun component2 ()I
-	public final fun component3 ()I
-	public final fun component4 ()Ljava/time/Duration;
 	public final fun copy (IIILjava/time/Duration;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;IIILjava/time/Duration;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationStatistics;
 	public fun equals (Ljava/lang/Object;)Z
@@ -361,10 +307,6 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ValidationStatistics {
 
 public final class com/geoknoesis/kastor/rdf/reasoning/ValidationViolation {
 	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;)V
-	public final fun component1 ()Ljava/lang/String;
-	public final fun component2 ()Lcom/geoknoesis/kastor/rdf/RdfTerm;
-	public final fun component3 ()Ljava/lang/String;
-	public final fun component4 ()Lcom/geoknoesis/kastor/rdf/reasoning/Severity;
 	public final fun copy (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationViolation;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ValidationViolation;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/reasoning/Severity;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ValidationViolation;
 	public fun equals (Ljava/lang/Object;)Z

@@ -188,7 +188,7 @@ class JenaValidation : ValidationContext {
     constructor()                      // shapes read from the data graph
     constructor(shapes: RdfGraph)      // separate shapes graph
     constructor(shapes: RdfGraph?, maxCachedGraphs: Int)
-    constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = /* configured */, assumeImmutable: Boolean)
+    constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean)
     val maxCachedGraphs: Int
     val assumeImmutable: Boolean
     companion object {
@@ -219,7 +219,7 @@ class Rdf4jValidation : ValidationContext, AutoCloseable {
     constructor()                      // shapes read from the data graph
     constructor(shapes: RdfGraph)      // separate shapes graph
     constructor(shapes: RdfGraph?, maxCachedGraphs: Int)
-    constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = /* configured */, assumeImmutable: Boolean)
+    constructor(shapes: RdfGraph? = null, maxCachedGraphs: Int = configuredMaxCachedGraphs(), assumeImmutable: Boolean)
     val maxCachedGraphs: Int
     val assumeImmutable: Boolean
     companion object {

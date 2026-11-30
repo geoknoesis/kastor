@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -14,7 +15,7 @@ internal fun MutableRdfGraph.atomicEdit(operations: () -> Unit) {
 }
 
 /** Atomically replaces a predicate's values. Rejects out-of-scope triples before editing. */
-fun MutableRdfGraph.replaceValues(
+public fun MutableRdfGraph.replaceValues(
     subject: RdfResource,
     predicate: Iri,
     newTriples: Collection<RdfTriple>,
@@ -40,7 +41,7 @@ fun MutableRdfGraph.replaceValues(
  * complex-path triples survive, unlike [replaceResource]. Out-of-scope subjects are rejected before editing;
  * graphs without atomic mutation support fail before changing data.
  */
-fun MutableRdfGraph.replacePredicates(
+public fun MutableRdfGraph.replacePredicates(
     subject: RdfResource,
     predicates: Collection<Iri>,
     triples: Collection<RdfTriple>,
@@ -61,7 +62,7 @@ fun MutableRdfGraph.replacePredicates(
  * use [replacePredicates] (or the generated `replaceInGraph`). Graphs without atomic mutation support fail before
  * changing data.
  */
-fun MutableRdfGraph.replaceResource(
+public fun MutableRdfGraph.replaceResource(
     subject: RdfResource,
     triples: Collection<RdfTriple>,
 ) {

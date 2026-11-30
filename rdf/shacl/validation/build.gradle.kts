@@ -23,8 +23,21 @@ dependencies {
     testImplementation(libs.jena.shacl)
 }
 
-// The shared XSD lexical parsers of :rdf:core (com.geoknoesis.kastor.rdf.xsd) are internal Kastor API.
-kotlin { compilerOptions { optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi") } }
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+    compilerOptions {
+        freeCompilerArgs.add("-Xexplicit-api=strict")
+    }
+}
+
+// Shared internal XSD parsers and sandbox/regex helpers of :rdf:core and :rdf:sparql-contract.
+kotlin {
+    compilerOptions {
+        optIn.add("com.geoknoesis.kastor.rdf.InternalKastorApi")
+        optIn.add("com.geoknoesis.kastor.rdf.sparql.internal.InternalSparqlContractApi")
+    }
+}
 
 tasks.withType<Test>().configureEach {
     // CLI system properties are not automatically forwarded to forked test JVMs.

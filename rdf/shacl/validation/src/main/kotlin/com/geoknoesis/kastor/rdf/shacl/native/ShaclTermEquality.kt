@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.native
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -61,7 +62,7 @@ internal fun shaclRdfTermHash(term: RdfTerm): Int =
  * RDF term equality aligned with SHACL / RDF 1.2 usage (language literals compare lang;
  * triple terms recurse).
  */
-fun shaclRdfTermEquals(a: RdfTerm, b: RdfTerm): Boolean = when {
+internal fun shaclRdfTermEquals(a: RdfTerm, b: RdfTerm): Boolean = when {
     a is Iri && b is Iri -> a.value == b.value
     a is BlankNode && b is BlankNode -> a.id == b.id
     a is TripleTerm && b is TripleTerm ->
@@ -85,17 +86,17 @@ internal fun distinctShaclTerms(values: List<RdfTerm>): List<RdfTerm> {
     return seen.values.toList()
 }
 
-fun literalLexicalString(term: RdfTerm): String? =
+internal fun literalLexicalString(term: RdfTerm): String? =
     when (term) {
         is Literal -> term.lexical
         is Iri -> term.value
         else -> null
     }
 
-fun isLexicallyTrue(term: RdfTerm): Boolean =
+internal fun isLexicallyTrue(term: RdfTerm): Boolean =
     term == TrueLiteral ||
         (term is TypedLiteral && term.datatype == XSD.boolean && term.lexical == "true")
 
-fun isLexicallyFalse(term: RdfTerm): Boolean =
+internal fun isLexicallyFalse(term: RdfTerm): Boolean =
     term == FalseLiteral ||
         (term is TypedLiteral && term.datatype == XSD.boolean && term.lexical == "false")

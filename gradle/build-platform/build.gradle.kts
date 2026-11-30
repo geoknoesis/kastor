@@ -36,5 +36,6 @@ dependencies {
         api(libs.jsoup)
         api(libs.commons.lang3)
         api(libs.lz4.java)
+        api(libs.jna)
     }
 }

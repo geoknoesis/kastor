@@ -56,7 +56,7 @@ For a deeper explanation, see the [Design Philosophy](philosophy.md) page.
 
 ### 5-Minute Setup
 
-> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or include the Kastor checkout as a Gradle composite build (`includeBuild("../kastor")`). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
+> **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](getting-started/installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
 
 ```kotlin
 // Add to your build.gradle.kts
@@ -83,7 +83,7 @@ fun main() {
         alice has FOAF.name with "Alice Johnson"
         alice has FOAF.age with 30
         alice has FOAF.mbox with "alice@example.org"
-        alice is FOAF.Person
+        alice `is` FOAF.Person
     }
     
     // Query the data
@@ -92,7 +92,7 @@ fun main() {
             ?person ${FOAF.name} ?name .
             ?person ${FOAF.age} ?age .
         }
-    """)))
+    """))
     
     results.forEach { binding ->
         println("${binding.getString("name")} is ${binding.getInt("age")} years old")
@@ -111,7 +111,9 @@ The documentation is organized into four distinct pillars:
 
 ### **Getting Started**
 - **[Getting Started Guide](getting-started/README.md)** - Complete setup and introduction
-- **[Quick Start Examples](getting-started/quick-start.md)** - Copy-paste examples for immediate success
+- **[Quick Start Examples](getting-started/quick-start.md)** - Copy-paste Kotlin examples for immediate success
+- **[Java 21 Quick Start](getting-started/java-quickstart.md)** - Pure Java 21 usage with `RdfJava`
+- **[Spring Boot 3 Quick Start](getting-started/spring-boot-quickstart.md)** - Spring Boot 3 integration (Java 21 & Kotlin)
 - **[Hello World Tutorial](tutorials/hello-world.md)** - Step-by-step first program
 - **[How-To Guides](guides/README.md)** - Task-oriented workflows
 
@@ -155,7 +157,7 @@ import com.geoknoesis.kastor.rdf.vocab.DCTERMS
 
 val catalog = Rdf.graph {
     val dataset = iri("http://example.org/dataset1")
-    dataset is DCAT.Dataset
+    dataset `is` DCAT.Dataset
     dataset has DCTERMS.title with "My Dataset"
     dataset has DCTERMS.description with "A sample dataset"
     dataset has DCAT.contactPoint with "admin@example.org"
@@ -213,7 +215,7 @@ val results = repo.select(SparqlSelectQuery("""
         ?person rdfs:label ?name .
         ?person dbo:birthPlace <http://dbpedia.org/resource/Paris> .
     } LIMIT 10
-""")))
+"""))
 ```
 
 ## 🏗️ Architecture
@@ -289,7 +291,7 @@ If Kastor is valuable to you or your organization, your financial support helps 
 
 **Ways to support:**
 - 💰 **[GitHub Sponsors](https://github.com/sponsors/geoknoesis)** - Monthly or one-time sponsorship
-- ☕ **[Ko-fi](https://ko-fi.com/geoknoesis)** - One-time donations
+- ☕ **[Ko-fi](https://ko-fi.com/fellahst)** - One-time donations
 - 🏢 **Enterprise Support** - For organizations needing priority support, custom features, or commercial licensing: [stephanef@geoknoesis.com](mailto:stephanef@geoknoesis.com)
 - 🌟 **Star the repository** - Help others discover Kastor on [GitHub](https://github.com/geoknoesis/kastor)
 
@@ -297,7 +299,7 @@ If Kastor is valuable to you or your organization, your financial support helps 
 
 ## 📄 License
 
-Kastor is open source and available under the [Apache License 2.0](../../LICENSE).
+Kastor is open source and available under the [Apache License 2.0](https://github.com/geoknoesis/kastor/blob/main/LICENSE).
 
 ---
 

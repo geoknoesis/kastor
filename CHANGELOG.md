@@ -19,6 +19,88 @@ entry of rounds eleven and twelve starts with its Keep a Changelog kind (**Added
 **Removed**, **Fixed** or **Security**, with a qualifier such as "breaking" or "API" in parentheses). At release the
 entries are regrouped under those kind headings.
 
+### Breaking changes
+
+> See the step-by-step [0.2.x → 0.3 Migration Guide](docs/kastor/guides/migrating-to-0.3.md) for before/after Kotlin and Gradle examples.
+
+- **Package reorganization (JPMS split-package elimination):** moved `:rdf:shacl-dsl` to
+  `com.geoknoesis.kastor.rdf.shacl.dsl` and `:rdf:sparql-lang` to `com.geoknoesis.kastor.rdf.sparql.lang`,
+  eliminating all JPMS split packages across the 25 published modules. Update imports accordingly.
+- **Internalized `:rdf:sparql-contract`:** `:rdf:sparql-contract` is now an internal-only `implementation`
+  dependency of `:rdf:core` under `com.geoknoesis.kastor.rdf.sparql.internal`; query marker types
+  (`SparqlSelectQuery`, `UpdateQuery`) live directly in `:rdf:core`.
+- **Removed deprecated and unused APIs:** removed the 6 previously deprecated no-op `ValidationConfig` fields
+  (`batchSize`, `enableExplanations`, `enableSuggestions`, `validateInactiveShapes`, `customParameters`,
+  `streaming`), removed `MetricsConfig.includeSubPropertyMetrics`, and removed `Rdf4jValidation.MAX_CACHED_GRAPHS`.
+- **Binary ABI hardening (non-`data` value classes):** converted evolving public configuration, capability,
+  result, and report `data class`es across `:rdf:core`, `:rdf:reasoning`, `:rdf:shacl-validation`, and
+  `tools/onto-quality*` to immutable non-`data` classes (preserving `equals`, `hashCode`, `toString`, and `copy`
+  while removing `componentN()` destructuring). Replace destructuring declarations with property access.
+- **`ValidatorRegistry` provider ordering:** `ValidatorRegistry` now selects providers highest `priority()`
+  first, matching `ProviderRegistry` and `ReasonerRegistry`.
+- **Unified exception hierarchy:** `ShaclValidationException` and `ReasoningException` now extend
+  `RdfExtensionException` (part of the `RdfException` hierarchy).
+- **Strict API and compiler enforcement:** `-Xexplicit-api=strict` and `-Werror` are now enabled across all 25
+  published Kotlin library modules.
+
+### Added
+
+- **Bean Validation codegen:** extended `Rdf.validationAnnotations` with `@Pattern`, `@DecimalMin`/`@DecimalMax`,
+  and `@Valid` in addition to `@NotNull`, `@NotEmpty`, and `@Size`.
+- **Java and Spring Boot ergonomics:** added `@JvmStatic`/`@JvmOverloads` Java factories on
+  `OnnxEmbeddingModel.Companion`, plus Java 21 (`RdfJava`) and Spring Boot 3 quickstart guides.
+- **SPARQL 1.2 JSON results:** added SPARQL 1.2 JSON result decoding (`triple` terms up to depth 60 and
+  `its:dir` directional language strings) in `:rdf:sparql`.
+- **Supply-chain and release tooling:** added CycloneDX SBOM normalization with curated upstream license
+  overrides, `META-INF/LICENSE` + `META-INF/NOTICE` bundling in all JARs and distributions, the
+  `checkNoSnapshotDependencies` release guard, and Dokka `failOnWarning = true`.
+
+### Changed
+
+- **SHACL `sh:pattern` engine:** `:rdf:shacl-validation` evaluates `sh:pattern` with linear-time RE2/J at
+  200,000 steps/ms (no `java.util.regex` translation or 16 MiB stack thread).
+- **Provider selection and exception hierarchy:** aligned `ValidatorRegistry` priority ordering with
+  `ProviderRegistry` / `ReasonerRegistry` and unified `ShaclValidationException` / `ReasoningException` under
+  `RdfExtensionException` (see *Breaking changes* above).
+
+### Deprecated
+
+- **SHACL validator alias:** deprecated `MemoryShaclValidator` and provider id `"memory"` in favor of
+  `NativeShaclValidatorProvider` and provider id `"kastor"`.
+
+### Removed
+
+- **No-op / unused members:** removed `ValidationConfig.batchSize`, `enableExplanations`, `enableSuggestions`,
+  `validateInactiveShapes`, `customParameters`, and `streaming`; `MetricsConfig.includeSubPropertyMetrics`; and
+  `Rdf4jValidation.MAX_CACHED_GRAPHS`.
+
+### Security
+
+- **End-to-end DNS pinning:** enforced DNS pinning for `UrlAddressPolicy.PUBLIC_ADDRESSES` on both `https:`
+  (SNI-preserving `PinnedSSLSocketFactory`) and plain `http:` (literal IP URI + `Host` header +
+  `Proxy.NO_PROXY`), including across cross-origin redirects in `:rdf:sparql`.
+- **Bounded JSON-LD expansion:** implemented single-pass bounded JSON-LD expansion in `JenaJsonLd` and
+  `Rdf4jJsonLd`.
+- **Reasoning deadlines and cancellation:** added a shared deadline budget and interruption checks in
+  `MemoryReasonerProvider.performClassification()`.
+- **Fail-fast input validation:** added fail-fast validation on unknown pipeline stages in `WordPieceTokenizer`
+  and bounds validation in `MetricsConfig` (`maxDepthCap >= 1`, `topNHotSpots >= 0`).
+
+### Repository review fixes
+
+- **Removed (`rdf:lens`):** removed the experimental `:rdf:lens` module from this repository.
+- **Changed (`onto-quality`, `kastor-bom`):** decoupled `:tools:onto-quality` from `:rdf:reasoning-hermit`
+  so LGPL-3.0 / LGPL-2.1 runtime dependencies (HermiT, Trove4j, GNU Getopt) do not propagate to
+  `:tools:onto-quality*` or downstream consumers. `OntoQualityReasoning` now discovers HermiT optionally
+  through `ReasonerRegistry` SPI when explicitly added to the runtime classpath, `:rdf:reasoning-hermit`
+  is excluded from `kastor-bom`, and `checkNoLgplPropagation` enforces zero LGPL leakage across all other modules.
+
+- **Fixed (`rdf-rdf4j`):** read transactions pin a snapshot for graph operations, SPARQL and graph stamps.
+- **Fixed (`kastor-gen-processor`):** generated instance DSLs match `sh:hasValue` by RDF term equality.
+  Deactivated node shapes can declare incompatible constraints without applying them to descendants.
+- **Changed (`kastor-gen-processor`, binary breaking):** `ShaclProperty` and `PropertyConstraints` expose exact
+  `hasValueTerms`. Recompile callers built against an earlier 0.3.0 snapshot.
+
 ### Round seventeen
 
 #### SHACL-SPARQL query templates (Jena)

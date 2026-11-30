@@ -19,6 +19,7 @@ Notes:
 - Jena and RDF4J do the actual parsing/serialization under the hood.
 - For named graphs, pass a non-null `Iri` to `addTriples` and serialize `repo.getGraph(name)`.
 - `parseGraph` accepts triple formats only; TriG and N-Quads are rejected with `RdfFormatException`. Parse them as a dataset instead (`Rdf.parseDataset(...)`).
+- JSON-LD parsing uses single-pass bounded expansion with a refusing external document loader (remote `@context` fetches are blocked).
 
 
 

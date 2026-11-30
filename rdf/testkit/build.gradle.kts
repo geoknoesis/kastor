@@ -17,6 +17,20 @@ dependencies {
   testImplementation(libs.rdf4j.sail.memory)
 }
 
+// Enforce strict explicit API on *main* sources only; tests do not need
+// explicit visibility modifiers and return types on every declaration.
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").configure {
+  compilerOptions {
+    freeCompilerArgs.add("-Xexplicit-api=strict")
+  }
+}
+
+tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin").configure {
+  compilerOptions {
+    optIn.add("com.geoknoesis.kastor.rdf.sparql.internal.InternalSparqlContractApi")
+  }
+}
+
 publishing {
   publications {
     create<MavenPublication>("maven") {

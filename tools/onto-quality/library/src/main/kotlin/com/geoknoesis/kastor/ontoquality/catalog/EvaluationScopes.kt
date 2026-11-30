@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.catalog
 
 import com.geoknoesis.kastor.rdf.BlankNode
@@ -48,7 +49,7 @@ internal class EvaluationScopes private constructor(
 
     companion object {
         private const val SH = "http://www.w3.org/ns/shacl#"
-        private const val OQSH = "http://example.org/owl-quality-shacl#"
+        private const val OQSH = "https://w3id.org/kastor/onto-quality#"
         private val TYPE = Iri("http://www.w3.org/1999/02/22-rdf-syntax-ns#type")
         private val DEACTIVATED = Iri("${SH}deactivated")
         val EVALUATED_ON = Iri("${OQSH}evaluatedOn")

@@ -1,15 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.shacl.native
 
 import com.geoknoesis.kastor.rdf.BindingSet
 import com.geoknoesis.kastor.rdf.Dataset
-import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfProviderException
 import com.geoknoesis.kastor.rdf.RdfProviderRegistry
 import com.geoknoesis.kastor.rdf.RdfRepository
 import com.geoknoesis.kastor.rdf.RdfTerm
-import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.SparqlQueryable
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
 import com.geoknoesis.kastor.rdf.SparqlIriSubstitution
@@ -72,7 +71,7 @@ internal object SparqlConstraintEvaluator {
     private fun queriesSeeOnlyDefaultGraph(dataset: SparqlQueryable): Boolean {
         val named = try {
             (dataset as? Dataset)?.listNamedGraphs()
-        } catch (e: RuntimeException) {
+        } catch (_: RuntimeException) {
             null
         }
         if (named != null && named.isEmpty()) return true

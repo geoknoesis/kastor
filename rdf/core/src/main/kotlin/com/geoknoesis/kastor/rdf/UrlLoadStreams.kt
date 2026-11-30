@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
 import java.io.FilterInputStream
@@ -228,16 +229,23 @@ internal class BoundedInputStream(input: InputStream, private val limit: Long) :
     }
 
     override fun skip(n: Long): Long {
-        val skipped = super.skip(n)
-        if (skipped > 0) advance(skipped)
+        if (n <= 0L) return 0L
+        failure?.let { throw it }
+        val remaining = (limit - count).coerceAtLeast(0L)
+        val requested = if (remaining == Long.MAX_VALUE) n else minOf(n, remaining + 1L)
+        val skipped = super.skip(requested)
+        if (skipped > 0L) advance(skipped)
         return skipped
     }
 
     override fun markSupported(): Boolean = false
 
     private fun advance(n: Long) {
+        failure?.let { throw it }
+        if (n > limit - count) {
+            throw RdfInputTooLargeException(limit).also { failure = it }
+        }
         count += n
-        if (count > limit) throw (failure ?: RdfInputTooLargeException(limit).also { failure = it })
     }
 }
 

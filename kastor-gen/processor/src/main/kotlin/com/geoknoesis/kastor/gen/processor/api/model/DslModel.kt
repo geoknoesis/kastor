@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.api.model
 
 import com.geoknoesis.kastor.gen.annotations.ValidationMode
@@ -101,24 +102,30 @@ public data class PropertyConstraints(
     val minCount: Int? = null,
     /** `sh:maxCount` (null when absent or the property shape is `sh:deactivated`): `validate()` checks it. */
     val maxCount: Int? = null,
+    /** Exact RDF terms for `sh:hasValue`. */
+    val hasValueTerms: List<com.geoknoesis.kastor.rdf.RdfTerm> = emptyList(),
+    /** Declared `sh:datatype` (null when absent, deactivated, or inferred solely from a logical constraint). */
+    val datatype: String? = null,
 ) {
     /** All applicable bounds, including inherited constraints. */
-    val numericBounds: List<ShaclNumericBound>
+    public val numericBounds: List<ShaclNumericBound>
         get() = numericBounds(numericBoundsTyped, minInclusive, maxInclusive, minExclusive, maxExclusive)
 
     /** Every `sh:pattern` that applies: [pattern] (with [patternFlags]) and [additionalPatterns]. */
-    val patterns: List<ShaclPattern>
+    public val patterns: List<ShaclPattern>
         get() = listOfNotNull(pattern?.let { ShaclPattern(it, patternFlags) }) + additionalPatterns
 
     /** Every `sh:hasValue` that applies: [hasValue] and [additionalHasValues]. */
-    val hasValues: List<String>
+    public val hasValues: List<String>
         get() = listOfNotNull(hasValue) + additionalHasValues
 
     public companion object {
         /**
          * Creates PropertyConstraints from a ShaclProperty.
+         * Returns empty constraints when the property shape is `sh:deactivated`.
          */
         public fun from(property: ShaclProperty): PropertyConstraints {
+            if (property.deactivated) return PropertyConstraints()
             return PropertyConstraints(
                 minLength = property.minLength,
                 maxLength = property.maxLength,
@@ -131,7 +138,7 @@ public data class PropertyConstraints(
                 inValues = property.inValues,
                 inValuesTyped = property.inValuesTyped,
                 hasValue = property.hasValue,
-                nodeKind = property.nodeKind,
+                nodeKind = if (property.typeInferredFromLogical) null else property.nodeKind,
                 qualifiedValueShape = property.qualifiedValueShape,
                 qualifiedMinCount = property.qualifiedMinCount,
                 qualifiedMaxCount = property.qualifiedMaxCount,
@@ -139,8 +146,10 @@ public data class PropertyConstraints(
                 additionalHasValues = property.additionalHasValues,
                 nodeKindUnsatisfiable = property.nodeKindUnsatisfiable,
                 numericBoundsTyped = property.numericBoundsTyped,
-                minCount = property.minCount.takeUnless { property.deactivated },
-                maxCount = property.maxCount.takeUnless { property.deactivated },
+                minCount = property.minCount,
+                maxCount = property.maxCount,
+                hasValueTerms = property.hasValueTerms,
+                datatype = if (property.typeInferredFromLogical) null else property.datatype,
             )
         }
     }

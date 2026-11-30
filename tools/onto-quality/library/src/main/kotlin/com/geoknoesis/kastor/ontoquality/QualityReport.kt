@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
 import com.geoknoesis.kastor.ontoquality.catalog.ShapeCatalog
@@ -6,7 +7,6 @@ import com.geoknoesis.kastor.ontoquality.explanation.BlankNodeKeys
 import com.geoknoesis.kastor.ontoquality.explanation.ExplainedQualityReport
 import com.geoknoesis.kastor.ontoquality.explanation.blankNodeReferences
 import com.geoknoesis.kastor.ontoquality.explanation.escapeMarkdownInline
-import com.geoknoesis.kastor.ontoquality.explanation.sanitizeTerminalText
 import com.geoknoesis.kastor.ontoquality.explanation.stabiliseBlankNodeLabels
 import com.geoknoesis.kastor.ontoquality.integration.FindingPrioritizer
 import com.geoknoesis.kastor.ontoquality.integration.MetricsContext
@@ -19,25 +19,25 @@ import com.geoknoesis.kastor.rdf.shacl.ValidationReport
 import com.geoknoesis.kastor.rdf.shacl.ValidationViolation
 import com.geoknoesis.kastor.rdf.shacl.ViolationSeverity
 
-data class QualityReport(
-    val underlying: ValidationReport,
-    val findings: List<QualityFinding>,
-    val byCategory: Map<QualityCategory, List<QualityFinding>>,
-    val byTier: Map<QualityTier, List<QualityFinding>>,
-    val metricsContext: MetricsContext? = null,
+public data class QualityReport(
+    public val underlying: ValidationReport,
+    public val findings: List<QualityFinding>,
+    public val byCategory: Map<QualityCategory, List<QualityFinding>>,
+    public val byTier: Map<QualityTier, List<QualityFinding>>,
+    public val metricsContext: MetricsContext? = null,
 ) {
-    val conforms: Boolean get() = underlying.isValid
+    public val conforms: Boolean get() = underlying.isValid
 
-    val violationCount: Int =
+    public val violationCount: Int =
         underlying.violations.count {
             it.severity == ViolationSeverity.VIOLATION || it.severity == ViolationSeverity.ERROR
         }
 
-    val warningCount: Int =
+    public val warningCount: Int =
         underlying.violations.count { it.severity == ViolationSeverity.WARNING } +
             underlying.warnings.size
 
-    val infoCount: Int =
+    public val infoCount: Int =
         underlying.violations.count {
             it.severity == ViolationSeverity.INFO ||
                 it.severity == ViolationSeverity.DEBUG ||
@@ -45,7 +45,7 @@ data class QualityReport(
         }
 
     /** Counts aligned with [underlying] violation rows (after any merges performed before [from]). */
-    fun violationsBySeverity(): Map<ViolationSeverity, Int> =
+    public fun violationsBySeverity(): Map<ViolationSeverity, Int> =
         underlying.violations.groupingBy { it.severity }.eachCount()
 
     /**
@@ -53,20 +53,20 @@ data class QualityReport(
      * `ValidationConfig.maxViolations`): [findings] and the counts above are then a prefix of the results, in engine
      * order (not the most severe first), and the reports say so. A gate must not treat a truncated report as complete.
      */
-    val truncated: Boolean get() = underlying.violationsTruncated
+    public val truncated: Boolean get() = underlying.violationsTruncated
 
     /**
      * Plain-text report for terminals: per category, each finding with its severity, message, focus node (a blank
      * node by its stable key), result path and value when present, and pitfall. A [truncated] report says so under
      * the counts. Ontology-derived text is sanitised ([com.geoknoesis.kastor.ontoquality.OutputSanitizer.terminal]).
      */
-    fun describeText(): String = renderTextReport(this)
+    public fun describeText(): String = renderTextReport(this)
 
     /**
      * First [n] rows of [findings]. When [metricsContext] is non-null, [findings] is already sorted by importance
      * (then severity, then focus IRI), so this matches "top by importance" without re-sorting.
      */
-    fun topFindings(n: Int = 10): List<QualityFinding> = findings.take(n)
+    public fun topFindings(n: Int = 10): List<QualityFinding> = findings.take(n)
 
     /**
      * Human-readable Markdown report (default options: emoji severity markers, top-10 when metrics are on).
@@ -79,9 +79,9 @@ data class QualityReport(
      * With metrics, [topFindings] may surface warnings and info; per-category sections list **all** finding rows so
      * nothing promoted in "Top findings" is omitted below.
      */
-    fun describeMarkdown(): String = describeMarkdown(MarkdownReportOptions())
+    public fun describeMarkdown(): String = describeMarkdown(MarkdownReportOptions())
 
-    fun describeMarkdown(options: MarkdownReportOptions): String = buildString {
+    public fun describeMarkdown(options: MarkdownReportOptions): String = buildString {
         appendLine("# Ontology quality report")
         appendLine()
         appendLine("- **Conforms:** `$conforms`")
@@ -166,7 +166,7 @@ data class QualityReport(
         }
     }
 
-    companion object {
+    public companion object {
         /**
          * @param dataGraph the validated graph; when given, findings on blank nodes get parse-independent
          *   [QualityFinding.blankNodeKeys]. Pass the **asserted** graph, not a reasoner's materialisation, so keys
@@ -175,7 +175,7 @@ data class QualityReport(
          */
         @JvmStatic
         @JvmOverloads
-        fun from(
+        public fun from(
             raw: ValidationReport,
             catalogs: List<ShapeCatalog>,
             metricsContext: MetricsContext? = null,
@@ -202,12 +202,19 @@ data class QualityReport(
             asserted: RdfGraph,
             materialised: RdfGraph?,
             shapes: (() -> RdfGraph)? = null,
+        ): Map<BlankNode, String> = blankNodeKeys(raw.violations, asserted, materialised, shapes)
+
+        internal fun blankNodeKeys(
+            violations: List<ValidationViolation>,
+            asserted: RdfGraph,
+            materialised: RdfGraph?,
+            shapes: (() -> RdfGraph)? = null,
         ): Map<BlankNode, String> {
-            val nodes = raw.violations.flatMapTo(HashSet()) { QualityFinding.blankNodesOf(it) }
+            val nodes = violations.flatMapTo(HashSet()) { QualityFinding.blankNodesOf(it) }
             if (nodes.isEmpty()) return emptyMap()
             val shapesGraph: RdfGraph? by lazy(LazyThreadSafetyMode.NONE) { shapes?.invoke() }
             var keys = emptyMap<BlankNode, String>()
-            val pathNodes = raw.violations.flatMapTo(HashSet()) { v ->
+            val pathNodes = violations.flatMapTo(HashSet()) { v ->
                 v.path.orEmpty().filterIsInstance<BlankNode>() +
                     listOfNotNull(v.resultPathNode as? BlankNode, v.sourceConstraint as? BlankNode)
             }
@@ -235,7 +242,7 @@ data class QualityReport(
                 }
             val sorted =
                 metricsContext?.let { FindingPrioritizer.sort(rawFindings, it.entityImportance) }
-                    ?: rawFindings
+                    ?: FindingPrioritizer.sortDefault(rawFindings)
             val byCategory = sorted.groupBy { it.category }
             val byTier = sorted.groupBy { it.tier }
             return QualityReport(
@@ -291,12 +298,12 @@ private fun markdownHeadline(message: String): String {
  *   by [com.geoknoesis.kastor.ontoquality.explanation.FindingRef]; empty when the data graph was not available.
  *   A key describes the content and the context of a node (see the module README) and is unique within a graph.
  */
-data class QualityFinding @JvmOverloads constructor(
-    val violation: ValidationViolation,
-    val category: QualityCategory,
-    val pitfall: PitfallReference?,
-    val tier: QualityTier,
-    val blankNodeKeys: Map<BlankNode, String> = emptyMap(),
+public data class QualityFinding @JvmOverloads public constructor(
+    public val violation: ValidationViolation,
+    public val category: QualityCategory,
+    public val pitfall: PitfallReference?,
+    public val tier: QualityTier,
+    public val blankNodeKeys: Map<BlankNode, String> = emptyMap(),
 ) {
     /**
      * The message of [violation] with the references (`_:label`) to the blank nodes of this finding replaced by their
@@ -304,9 +311,9 @@ data class QualityFinding @JvmOverloads constructor(
      * same on every parse. Only whole `_:label` references are replaced, never a label inside an IRI or a word.
      * Reports, refs and LLM prompts use this text.
      */
-    val stableMessage: String by lazy(LazyThreadSafetyMode.PUBLICATION) { stabiliseBlankNodeLabels(violation.message, blankNodeKeys) }
+    public val stableMessage: String by lazy(LazyThreadSafetyMode.PUBLICATION) { stabiliseBlankNodeLabels(violation.message, blankNodeKeys) }
 
-    companion object {
+    public companion object {
         /**
          * Blank nodes referenced by [violation], including nested terms, paths, source constraints, reifiers and
          * `_:label` references in its message (a SHACL-SPARQL message can interpolate any variable).
@@ -333,7 +340,7 @@ data class QualityFinding @JvmOverloads constructor(
                 addAll(blankNodeReferences(violation.message))
             }
 
-        fun from(violation: ValidationViolation, shapeMetadata: Map<String, ShapeMetadata>): QualityFinding {
+        public fun from(violation: ValidationViolation, shapeMetadata: Map<String, ShapeMetadata>): QualityFinding {
             val meta =
                 violation.shapeUri?.let { shapeMetadata[it] }
                     ?: violation.violationCode?.let { code -> shapeMetadata[code] }
@@ -355,26 +362,26 @@ data class QualityFinding @JvmOverloads constructor(
     }
 }
 
-enum class QualityTier {
+public enum class QualityTier {
     STRUCTURAL,
     SEMANTIC,
     REASONING,
 }
 
-sealed class PitfallReference {
-    data class Oops(val number: String) : PitfallReference()
+public sealed class PitfallReference {
+    public data class Oops(public val number: String) : PitfallReference()
 
-    data class Skos(val number: String) : PitfallReference()
+    public data class Skos(public val number: String) : PitfallReference()
 
     /** N-numbered pitfalls from onto-quality catalogue shapes (beyond OOPS! / SKOS numbering). */
-    data class OntoQuality(val number: String) : PitfallReference()
+    public data class OntoQuality(public val number: String) : PitfallReference()
 
     /** K-numbered pitfalls: Kastor pipeline / reasoning extensions (avoid colliding with [OntoQuality] N-codes). */
-    data class KastorExtension(val code: String) : PitfallReference()
+    public data class KastorExtension(public val code: String) : PitfallReference()
 
-    object Convention : PitfallReference()
+    public object Convention : PitfallReference()
 
-    fun shortLabel(): String =
+    public fun shortLabel(): String =
         when (this) {
             is Oops -> "OOPS! $number"
             is Skos -> "SKOS $number"
@@ -384,7 +391,7 @@ sealed class PitfallReference {
         }
 }
 
-enum class QualityCategory {
+public enum class QualityCategory {
     OWL_METADATA,
     OWL_ANNOTATIONS,
     OWL_PROPERTY_DECLARATIONS,

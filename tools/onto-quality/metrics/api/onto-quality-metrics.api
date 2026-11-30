@@ -105,6 +105,7 @@ public final class com/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights {
 	public final fun component4 ()D
 	public final fun copy (DDDD)Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;DDDDILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;
+	public static final fun default ()Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getFanOutWeight ()D
 	public final fun getIncomingPropertiesWeight ()D
@@ -225,23 +226,22 @@ public final class com/geoknoesis/kastor/ontoquality/metrics/MetricValue {
 public final class com/geoknoesis/kastor/ontoquality/metrics/MetricsConfig {
 	public static final field Companion Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Companion;
 	public fun <init> ()V
-	public fun <init> (ZZIIZLjava/util/Set;ZZ)V
-	public synthetic fun <init> (ZZIIZLjava/util/Set;ZZILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1 ()Z
-	public final fun component2 ()Z
-	public final fun component3 ()I
-	public final fun component4 ()I
-	public final fun component5 ()Z
-	public final fun component6 ()Ljava/util/Set;
-	public final fun component7 ()Z
-	public final fun component8 ()Z
-	public final fun copy (ZZIIZLjava/util/Set;ZZ)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
-	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;ZZIIZLjava/util/Set;ZZILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
+	public fun <init> (Z)V
+	public fun <init> (ZZ)V
+	public fun <init> (ZZI)V
+	public fun <init> (ZZII)V
+	public fun <init> (ZZIIZ)V
+	public fun <init> (ZZIIZLjava/util/Set;)V
+	public fun <init> (ZZIIZLjava/util/Set;Z)V
+	public synthetic fun <init> (ZZIIZLjava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun copy (ZZIIZLjava/util/Set;Z)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;ZZIIZLjava/util/Set;ZILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
+	public static final fun default ()Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getEmitOQuaREScores ()Z
 	public final fun getExcludedNamespaces ()Ljava/util/Set;
 	public final fun getIncludePerParentBreakdowns ()Z
-	public final fun getIncludeSubPropertyMetrics ()Z
 	public final fun getMaxDepthCap ()I
 	public final fun getTopNHotSpots ()I
 	public final fun getUnboundedFanOutBreakdown ()Z
@@ -250,7 +250,19 @@ public final class com/geoknoesis/kastor/ontoquality/metrics/MetricsConfig {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder {
+	public fun <init> ()V
+	public final fun build ()Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
+	public final fun emitOQuaREScores (Z)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun excludedNamespaces (Ljava/util/Set;)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun includePerParentBreakdowns (Z)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun maxDepthCap (I)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun topNHotSpots (I)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+	public final fun unboundedFanOutBreakdown (Z)Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
+}
+
 public final class com/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig$Builder;
 	public final fun default ()Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;
 	public final fun getDEFAULT_EXCLUDED_NAMESPACES ()Ljava/util/Set;
 }
@@ -540,6 +552,7 @@ public final class com/geoknoesis/kastor/ontoquality/metrics/SubClassFanOutMetri
 public final class com/geoknoesis/kastor/ontoquality/metrics/VocabularyMetrics {
 	public static final field INSTANCE Lcom/geoknoesis/kastor/ontoquality/metrics/VocabularyMetrics;
 	public final fun compute (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;)Lcom/geoknoesis/kastor/ontoquality/metrics/VocabularyMetricsReport;
+	public final fun compute (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;Ljava/time/Clock;)Lcom/geoknoesis/kastor/ontoquality/metrics/VocabularyMetricsReport;
 	public static synthetic fun compute$default (Lcom/geoknoesis/kastor/ontoquality/metrics/VocabularyMetrics;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/metrics/VocabularyMetricsReport;
 	public final fun computeGraph (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/ontoquality/metrics/GraphMetricsSection;
 	public final fun computeOwl (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;)Lcom/geoknoesis/kastor/ontoquality/metrics/OwlMetricsSection;
@@ -575,16 +588,20 @@ public final class com/geoknoesis/kastor/ontoquality/metrics/VocabularyMetricsRe
 	public final fun getOwl ()Lcom/geoknoesis/kastor/ontoquality/metrics/OwlMetricsSection;
 	public final fun getSkos ()Lcom/geoknoesis/kastor/ontoquality/metrics/SkosMetricsSection;
 	public fun hashCode ()I
+	public static final fun resolvedModuleVersion ()Ljava/lang/String;
 	public final fun toJson ()Ljava/lang/String;
 	public fun toString ()Ljava/lang/String;
 	public final fun toTurtle ()Ljava/lang/String;
+	public final fun toTurtle (Ljava/lang/String;)Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/metrics/VocabularyMetricsReport$Companion {
+	public final fun resolvedModuleVersion ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/metrics/integration/KastorMetricsProvider : com/geoknoesis/kastor/ontoquality/integration/MetricsProvider {
 	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;)V
 	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/ontoquality/metrics/MetricsConfig;Lcom/geoknoesis/kastor/ontoquality/metrics/ImportanceWeights;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun compute (Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/ontoquality/integration/MetricsContext;

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.SparqlFunctionLibrary
@@ -108,7 +109,7 @@ internal object JenaUpdateBounds {
                     if (!RDFLanguages.isTriples(lang)) throw UpdateException("LOAD <$source>: cannot load quads into a graph")
                     StreamRDFLib.graph(target.getGraph(dest))
                 }
-                JenaParsing.parser(body, lang, finalUrl).parse(JenaParsing.validating(sink))
+                JenaParsing.parseStream(body, lang, finalUrl, JenaParsing.validating(sink))
             }
         } catch (e: com.geoknoesis.kastor.rdf.RdfAddressRefusedException) {
             if (!operation.isSilent) throw UpdateException(e.message)

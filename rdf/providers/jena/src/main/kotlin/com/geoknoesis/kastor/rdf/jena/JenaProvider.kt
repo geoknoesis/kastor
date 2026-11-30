@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.*
@@ -19,7 +20,7 @@ import org.apache.jena.riot.RiotException
  * - A JSON-LD document is refused when its conversion to RDF would drop a statement: JSON-LD's toRdf algorithm skips
  *   the statements with a term that is not an absolute IRI (a relative reference left unresolved, also by an
  *   in-document `"@base": null`; a malformed IRI) and the values with an ill-formed language tag, with only a logged
- *   warning ([JenaJsonLd.checked]).
+ *   warning ([JenaJsonLd.parseToStream]).
  * - [parseGraph] rejects quad formats (TriG, N-Quads) with [RdfFormatException]: parsing them as a
  *   single graph would silently drop or merge named graphs. Use [parseDataset] instead. A graph format whose
  *   document names a graph (JSON-LD `@graph` under an `@id`) fails the graph parses ([parseGraph],
@@ -45,13 +46,13 @@ import org.apache.jena.riot.RiotException
  *     node of the document into an IRI. The link is not lost: the term's [BlankNode.id] is the `<blank node id>`
  *     part of the graph name (the public function [blankNodeIdOfSkolemGraph] recovers it).
  */
-class JenaProvider : RdfProvider {
+public class JenaProvider : RdfProvider {
 
-    override val id: String = "jena"
-    override val name: String = "Jena Repository"
-    override val version: String = org.apache.jena.Jena.VERSION
+    public override val id: String = "jena"
+    public override val name: String = "Jena Repository"
+    public override val version: String = org.apache.jena.Jena.VERSION
 
-    override fun variants(): List<RdfVariant> {
+    public override fun variants(): List<RdfVariant> {
         return listOf(
             RdfVariant("memory", "In-memory store"),
             RdfVariant("memory-inference", "In-memory store with inference"),
@@ -60,7 +61,7 @@ class JenaProvider : RdfProvider {
         )
     }
 
-    override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
+    public override fun createRepository(variantId: String, config: RdfConfig): RdfRepository {
         return when (variantId) {
             "memory" -> JenaRepository.MemoryRepository()
             "memory-inference" -> JenaRepository.MemoryRepositoryWithInference(viewIdleTimeout(config), closeTimeout(config), closeGrace(config))
@@ -110,7 +111,7 @@ class JenaProvider : RdfProvider {
         return java.time.Duration.ofMillis(millis)
     }
 
-    override fun getCapabilities(variantId: String?): ProviderCapabilities {
+    public override fun getCapabilities(variantId: String?): ProviderCapabilities {
         return ProviderCapabilities(
             rdfVersion = "1.2",
             supportsTripleTerms = true,
@@ -135,13 +136,13 @@ class JenaProvider : RdfProvider {
     }
 
     /** Preferred over RDF4J (40) and the in-core memory store (-100) when several providers support a format. */
-    override val priority: Int = 50
+    public override val priority: Int = 50
 
-    override fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions): String {
+    public override fun serializeGraph(graph: RdfGraph, format: String, options: SerializationOptions): String {
         return JenaBridge.toString(graph, format, options)
     }
 
-    override fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions): String {
+    public override fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions): String {
         // Get the underlying Jena Dataset if available
         val jenaRepo = repository as? JenaRepository
             ?: throw UnsupportedOperationException("JenaProvider can only serialize Jena repositories")
@@ -149,10 +150,10 @@ class JenaProvider : RdfProvider {
         return jenaRepo.withRead { JenaBridge.serializeDataset(jenaRepo.queryDataset(), format, options) }
     }
 
-    override fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph =
+    public override fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph =
         parseGraph(inputStream, format, null)
 
-    override fun parseGraph(
+    public override fun parseGraph(
         inputStream: java.io.InputStream,
         format: String,
         baseIri: String?,
@@ -160,7 +161,7 @@ class JenaProvider : RdfProvider {
         val lang = JenaParsing.graphLang(format)
         val model = org.apache.jena.rdf.model.ModelFactory.createDefaultModel()
         try {
-            JenaParsing.parseWithFormatErrors(format) { JenaParsing.parser(inputStream, lang, baseIri).parse(JenaGraphParsing.validatingGraph(format, model.graph)) }
+            JenaParsing.parseWithFormatErrors(format) { JenaParsing.parseStream(inputStream, lang, baseIri, JenaGraphParsing.validatingGraph(format, model.graph)) }
         } catch (failure: Throwable) {
             model.close()
             throw failure
@@ -170,16 +171,16 @@ class JenaProvider : RdfProvider {
     }
 
     /** Compatibility API is eager so abandoning an ordinary Sequence cannot leak a producer. */
-    override fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> =
+    public override fun parseStreaming(inputStream: java.io.InputStream, format: String): Sequence<RdfTriple> =
         parseStreamingWithBase(inputStream, format, null)
 
-    override fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream =
+    public override fun openTripleStream(inputStream: java.io.InputStream, format: String): TripleStream =
         openTripleStreamWithBase(inputStream, format, null)
 
-    override fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> =
+    public override fun parseStreaming(inputStream: java.io.InputStream, format: String, baseIri: String?): Sequence<RdfTriple> =
         parseStreamingWithBase(inputStream, format, baseIri)
 
-    override fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream =
+    public override fun openTripleStream(inputStream: java.io.InputStream, format: String, baseIri: String?): TripleStream =
         openTripleStreamWithBase(inputStream, format, baseIri)
 
     /**
@@ -209,8 +210,26 @@ class JenaProvider : RdfProvider {
         registerCleanup: (Any, Runnable) -> java.lang.ref.Cleaner.Cleanable,
     ): TripleStream {
         val lang = JenaParsing.graphLang(format)
+        if (lang == Lang.JSONLD) {
+            val collected = ArrayList<org.apache.jena.graph.Triple>()
+            val sink = JenaParsing.validating(object : org.apache.jena.riot.system.StreamRDFBase() {
+                override fun triple(triple: org.apache.jena.graph.Triple) { collected.add(triple) }
+                override fun quad(quad: org.apache.jena.sparql.core.Quad) {
+                    if (!quad.isDefaultGraph) throw JenaGraphParsing.refuseNamedGraph(format, quad.graph)
+                    collected.add(quad.asTriple())
+                }
+            })
+            JenaParsing.parseWithFormatErrors(format) { JenaJsonLd.parseToStream(inputStream, baseIri, sink) }
+            val iter = collected.iterator()
+            val parser = object : org.apache.jena.atlas.iterator.IteratorCloseable<org.apache.jena.graph.Triple> {
+                override fun hasNext() = iter.hasNext()
+                override fun next(): org.apache.jena.graph.Triple = iter.next()
+                override fun remove() = throw UnsupportedOperationException("remove")
+                override fun close() = Unit
+            }
+            return JenaTripleStream(StreamResources(inputStream, parser), format, registerCleanup)
+        }
         // Elements, not asyncParseTriples(): that one silently drops quads, so a named graph would vanish.
-        // The JSON-LD check runs here, on the caller's thread, before the background parser starts.
         val builder = JenaParsing.parseWithFormatErrors(format) { JenaParsing.parser(inputStream, lang, baseIri) }
         val elements = org.apache.jena.riot.system.AsyncParser.of(builder)
             .setChunkSize(STREAM_CHUNK_SIZE)
@@ -288,7 +307,7 @@ class JenaProvider : RdfProvider {
      *
      * Every path skolemizes blank-node graph names the same way (see the class documentation).
      */
-    override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String, baseIri: String?) {
+    public override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String, baseIri: String?) {
         val lang = RDFLanguages.nameToLang(JenaBridge.normalizeJenaLang(format))
             ?: throw RdfFormatException.UnsupportedFormat(format, JenaParsing.FORMATS)
         val jena = repository as? JenaRepository
@@ -298,8 +317,12 @@ class JenaProvider : RdfProvider {
             // (withWrite, not transaction: the parser writes to the store directly, to whatever graphs the input names.)
             jena.withWrite {
                 JenaParsing.parseWithFormatErrors(format) {
-                    JenaParsing.parser(inputStream, lang, baseIri)
-                        .parse(JenaParsing.validatingDataset(org.apache.jena.riot.system.StreamRDFLib.dataset(jena.getJenaDataset().asDatasetGraph())))
+                    JenaParsing.parseStream(
+                        inputStream,
+                        lang,
+                        baseIri,
+                        JenaParsing.validatingDataset(org.apache.jena.riot.system.StreamRDFLib.dataset(jena.getJenaDataset().asDatasetGraph())),
+                    )
                 }
             }
             return
@@ -307,7 +330,7 @@ class JenaProvider : RdfProvider {
         if (repository.getCapabilities().supportsTransactions) {
             repository.transaction {
                 val sink = BatchingDatasetSink(this)
-                JenaParsing.parseWithFormatErrors(format) { JenaParsing.parser(inputStream, lang, baseIri).parse(JenaParsing.validatingDataset(sink)) }
+                JenaParsing.parseWithFormatErrors(format) { JenaParsing.parseStream(inputStream, lang, baseIri, JenaParsing.validatingDataset(sink)) }
                 sink.flushAll()
             }
             return
@@ -315,14 +338,16 @@ class JenaProvider : RdfProvider {
         // Repositories without transactions: parse fully first, so a syntax error never leaves partial data behind.
         val parsed = org.apache.jena.query.DatasetFactory.create()
         try {
-            JenaParsing.parseWithFormatErrors(format) { JenaParsing.parser(inputStream, lang, baseIri).parse(JenaParsing.validatingDataset(org.apache.jena.riot.system.StreamRDFLib.dataset(parsed.asDatasetGraph()))) }
-            repository.transaction {
-                editDefaultGraph().addTriples(JenaGraph(parsed.defaultModel).getTriples())
-                parsed.listNames().forEachRemaining { editGraph(Iri(it)).addTriples(JenaGraph(parsed.getNamedModel(it)).getTriples()) }
+            JenaParsing.parseWithFormatErrors(format) { JenaParsing.parseStream(inputStream, lang, baseIri, JenaParsing.validatingDataset(org.apache.jena.riot.system.StreamRDFLib.dataset(parsed.asDatasetGraph()))) }
+            val defaultTriples = JenaGraph(parsed.defaultModel).getTriples()
+            if (defaultTriples.isNotEmpty()) repository.editDefaultGraph().addTriples(defaultTriples)
+            parsed.listNames().forEachRemaining {
+                val namedTriples = JenaGraph(parsed.getNamedModel(it)).getTriples()
+                if (namedTriples.isNotEmpty()) repository.editGraph(Iri(it)).addTriples(namedTriples)
             }
         } finally { parsed.close() }
     }
-    override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String) =
+    public override fun parseDataset(repository: RdfRepository, inputStream: java.io.InputStream, format: String): Unit =
         parseDataset(repository, inputStream, format, null)
 
     /**
@@ -401,7 +426,7 @@ class JenaProvider : RdfProvider {
  * ```
  */
 @JvmName("blankNodeIdOfSkolemGraph")
-fun blankNodeIdOfSkolemGraph(graphName: Iri): String? = JenaParsing.blankNodeIdOfSkolemGraph(graphName.value)
+public fun blankNodeIdOfSkolemGraph(graphName: Iri): String? = com.geoknoesis.kastor.rdf.blankNodeIdOfSkolemGraph(graphName)
 
 /** Shared Jena parsing helpers: format resolution, base-IRI policy and error mapping. */
 internal object JenaParsing {
@@ -429,13 +454,24 @@ internal object JenaParsing {
         }
 
         /**
+         * Parses [inputStream] in format [lang] into [sink]. JSON-LD uses single-pass Titanium expansion
+         * ([JenaJsonLd.parseToStream]); other formats delegate to Jena's [parser].
+         */
+        fun parseStream(inputStream: java.io.InputStream, lang: Lang, baseIri: String?, sink: org.apache.jena.riot.system.StreamRDF) {
+            if (lang == Lang.JSONLD) {
+                JenaJsonLd.parseToStream(inputStream, baseIri, sink)
+            } else {
+                parser(inputStream, lang, baseIri).parse(sink)
+            }
+        }
+
+        /**
          * Builds a spec-strict parser with the shared base-IRI policy: without a base, relative IRIs are errors.
          * (Jena's default non-strict mode accepts e.g. a missing final DOT or bare collections.)
-         * JSON-LD never loads a remote or local document ([noRemoteDocuments]), and a JSON-LD document whose
-         * conversion to RDF would drop a statement is refused before it is converted ([JenaJsonLd.checked]).
+         * JSON-LD never loads a remote or local document ([noRemoteDocuments]).
          */
         fun parser(inputStream: java.io.InputStream, lang: Lang, baseIri: String?): RDFParserBuilder {
-            val input = if (lang == Lang.JSONLD) JenaJsonLd.checked(inputStream, baseIri) else inputStream
+            val input = if (JenaRdfXml.isRdfXml(lang)) JenaRdfXml.disallowDoctype(inputStream) else inputStream
             val builder = JenaLiteralBounds.bounded(noRemoteDocuments(RDFParser.source(input).lang(lang).strict(true)))
             return if (baseIri != null) builder.base(baseIri)
             else builder.resolver(IRIxResolver.create().noBase().allowRelative(false).build())
@@ -493,17 +529,13 @@ internal object JenaParsing {
         }
 
         /** Prefix of the IRIs that replace blank-node graph names when a dataset is loaded into a repository. */
-        const val SKOLEM_GRAPH_PREFIX = "urn:kastor:skolem:"
-
-        /** Exactly what [skolemGraphName] produces: unreserved characters, or `%` and two uppercase hex digits. */
-        private val SKOLEM_GRAPH_NAME = Regex(Regex.escape(SKOLEM_GRAPH_PREFIX) + "[0-9a-f]{32}:((?:[A-Za-z0-9._-]|%[0-9A-F]{2})+)")
+        const val SKOLEM_GRAPH_PREFIX = SkolemGraphs.SKOLEM_GRAPH_PREFIX
 
         /**
          * The id of the blank node that the skolem graph name [graphIri] stands for (the [BlankNode.id] of its
          * occurrences as a term in the same load), or null when [graphIri] is not a skolem graph name.
          */
-        fun blankNodeIdOfSkolemGraph(graphIri: String): String? =
-            SKOLEM_GRAPH_NAME.matchEntire(graphIri)?.let { java.net.URLDecoder.decode(it.groupValues[1], Charsets.UTF_8) }
+        fun blankNodeIdOfSkolemGraph(graphIri: String): String? = SkolemGraphs.blankNodeIdOfSkolemGraph(graphIri)
 
         /**
          * [validating] for loads into a Kastor repository: additionally skolemizes blank-node graph names, which
@@ -522,19 +554,7 @@ internal object JenaParsing {
             })
 
         /** `urn:kastor:skolem:<load>:<label>`, with every byte of [label] outside `[A-Za-z0-9._-]` percent-encoded. */
-        fun skolemGraphName(load: String, label: String): String {
-            val name = StringBuilder(SKOLEM_GRAPH_PREFIX.length + load.length + 1 + label.length)
-                .append(SKOLEM_GRAPH_PREFIX).append(load).append(':')
-            for (byte in label.toByteArray(Charsets.UTF_8)) {
-                val c = byte.toInt().toChar()
-                if (c in 'A'..'Z' || c in 'a'..'z' || c in '0'..'9' || c == '.' || c == '_' || c == '-') {
-                    name.append(c)
-                } else {
-                    name.append('%').append("%02X".format(byte.toInt() and 0xFF))
-                }
-            }
-            return name.toString()
-        }
+        fun skolemGraphName(load: String, label: String): String = SkolemGraphs.skolemGraphName(load, label)
 
         /** Wraps a parser sink so every triple/quad is validated before it is stored. */
         fun validating(target: org.apache.jena.riot.system.StreamRDF): org.apache.jena.riot.system.StreamRDF =

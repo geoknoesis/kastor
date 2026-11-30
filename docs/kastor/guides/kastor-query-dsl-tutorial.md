@@ -10,7 +10,7 @@ Write **`select { … }`** (and related DSL) queries using **`var`**, triple pat
 
 ## Prerequisites
 
-Add **`rdf-sparql-lang`** to Gradle or Maven (`com.geoknoesis.kastor:rdf-sparql-lang`, version aligned with **`rdf-core`** or via the [Kastor BOM](../getting-started/installation.md)). The **`select {}`** builders and **`com.geoknoesis.kastor.rdf.sparql`** package are **not** part of **`rdf-core`** alone ([architecture](../concepts/architecture.md)).
+Add **`rdf-sparql-lang`** to Gradle or Maven (`com.geoknoesis.kastor:rdf-sparql-lang`, version aligned with **`rdf-core`** or via the [Kastor BOM](../getting-started/installation.md)). The **`select {}`** builders and **`com.geoknoesis.kastor.rdf.sparql.lang`** package are **not** part of **`rdf-core`** alone ([architecture](../concepts/architecture.md)).
 
 ## Introduction
 
@@ -593,10 +593,10 @@ WHERE {
 
 RDF 1.2 attaches information to a statement through a **reifier**: `?statement rdf:reifies <<( subject predicate object )>>`. Let's find name statements with confidence scores above 0.8.
 
-The `where { }` builder has no helper for a bound reifier, so build this query from the AST types in `com.geoknoesis.kastor.rdf.sparql` and convert it with `toSparqlSelect()`:
+The `where { }` builder has no helper for a bound reifier, so build this query from the AST types in `com.geoknoesis.kastor.rdf.sparql.lang` and convert it with `toSparqlSelect()`:
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.sparql.*
+import com.geoknoesis.kastor.rdf.sparql.lang.*
 
 val statementVar = `var`("statement")
 val confidenceVar = `var`("confidence")

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.Iri
@@ -39,7 +40,7 @@ class UrlLoadingRegressionTest {
             repeat(3) {
                 assertEquals(listOf(expected), Rdf.parseFromUrlAsync(url, options = com.geoknoesis.kastor.rdf.UrlLoadOptions.ALLOW_ALL_ADDRESSES).get(30, TimeUnit.SECONDS).getTriples())
             }
-            assertEquals(listOf(expected), JenaBridge.fromUrl(url).getTriples())
+            assertEquals(listOf(expected), JenaBridge.fromUrl(url, options = com.geoknoesis.kastor.rdf.UrlLoadOptions.ALLOW_ALL_ADDRESSES).getTriples())
         } finally {
             server.stop(0)
         }

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.gradle
 
 import com.geoknoesis.kastor.gen.gradle.tasks.OntologyGenerationTask
@@ -24,7 +25,7 @@ import org.gradle.api.provider.Provider
  * project that configures ontologies without one of those plugins fails at configuration time. The
  * `generateOntology<Name>` tasks still work there; add their `outputDirectory` to a source set manually.
  */
-class OntoMapperPlugin : Plugin<Project> {
+public class OntoMapperPlugin : Plugin<Project> {
 
     override fun apply(project: Project) {
         // The extension and its Gradle-managed container of ontology configurations.
@@ -35,8 +36,14 @@ class OntoMapperPlugin : Plugin<Project> {
             it.group = "kastor-gen"
             it.description = "Generate interfaces and wrappers for all configured ontologies"
         }
-        ontologyContainer.all { config ->
+        val seenNames = HashMap<String, String>()
+        ontologyContainer.configureEach { config ->
             require(config.name.matches(Regex("[A-Za-z][A-Za-z0-9_-]*"))) { "Invalid ontology name: ${config.name}" }
+            val existing = seenNames.putIfAbsent(config.name.lowercase(), config.name)
+            require(existing == null || existing == config.name) {
+                "Duplicate ontology names '$existing' and '${config.name}' differ only in case; " +
+                    "their task names or output directories would collide on case-insensitive file systems."
+            }
             val taskName = "generateOntology${config.name.replaceFirstChar { it.uppercaseChar() }}"
             val defaultOutput = project.layout.buildDirectory.dir("generated/sources/kastor-gen/${config.name}")
             val generation = project.tasks.register(taskName, OntologyGenerationTask::class.java) { task ->
@@ -59,23 +66,30 @@ class OntoMapperPlugin : Plugin<Project> {
                 task.generateDsl.set(config.generateDsl)
                 task.dslPackage.set(config.dslPackage)
                 task.dslName.set(config.dslName)
+                task.generateDataClass.set(config.generateDataClass)
+                task.dataClassSuffix.set(config.dataClassSuffix)
+                task.dataClassImplementsInterface.set(config.dataClassImplementsInterface)
+                task.nestedMode.set(config.nestedMode)
+                task.generateWriteSupport.set(config.generateWriteSupport)
+                task.validationMode.set(config.validationMode)
+                task.externalValidatorClass.set(config.externalValidatorClass.filter { it.isNotBlank() })
+                task.validationAnnotations.set(config.validationAnnotations)
                 task.outputDirectory.set(config.outputDirectory.dir(config.name).orElse(defaultOutput))
             }
             mainTask.configure { it.dependsOn(generation) }
             KotlinSourceSetWiring.wire(project, generation.flatMap { it.outputDirectory })
         }
 
-        // Without a supported Kotlin plugin the generated sources would silently not be compiled.
-        if (!project.state.executed) {
-            project.afterEvaluate {
-                if (ontologyContainer.isNotEmpty() && !KotlinSourceSetWiring.hasSupportedKotlinPlugin(project)) {
-                    throw GradleException(
-                        "kastor-gen: ${project.path} configures kastorGen ontologies but applies neither " +
-                            "org.jetbrains.kotlin.jvm nor org.jetbrains.kotlin.multiplatform, so the generated sources " +
-                            "would not be compiled. Apply one of them (Android projects are not supported; add the " +
-                            "outputDirectory of the generateOntology<Name> tasks to a source set yourself)."
-                    )
-                }
+        // Register missing-Kotlin-plugin guard at plugin apply time (outside configureEach) so Gradle's
+        // lazy-configuration mutation guard is never tripped when ontologies are added later.
+        project.afterEvaluate {
+            if (ontologyContainer.isNotEmpty() && !KotlinSourceSetWiring.hasSupportedKotlinPlugin(project)) {
+                throw GradleException(
+                    "kastor-gen: ${project.path} configures kastorGen ontologies but applies neither " +
+                        "org.jetbrains.kotlin.jvm nor org.jetbrains.kotlin.multiplatform, so the generated sources " +
+                        "would not be compiled. Apply one of them (Android projects are not supported; add the " +
+                        "outputDirectory of the generateOntology<Name> tasks to a source set yourself).",
+                )
             }
         }
     }
@@ -97,16 +111,16 @@ internal object KotlinSourceSetWiring {
 
     fun wire(project: Project, generated: Provider<Directory>) {
         project.pluginManager.withPlugin(KOTLIN_JVM) {
-            addToJvmMain(project, generated)
+            wireJvm(project, project.extensions.getByName("kotlin"), generated)
         }
         project.pluginManager.withPlugin(KOTLIN_MULTIPLATFORM) {
             wireMultiplatform(project, project.extensions.getByName("kotlin"), generated)
         }
     }
 
-    private fun addToJvmMain(project: Project, generated: Provider<Directory>) {
+    internal fun wireJvm(project: Project, kotlin: Any, generated: Provider<Directory>) {
         var wired = false
-        sourceSets(project).all { sourceSet ->
+        sourceSets(kotlin).configureEach { sourceSet ->
             if ((sourceSet as Named).name == "main") {
                 kotlinDirectories(sourceSet).srcDir(generated)
                 wired = true
@@ -122,9 +136,9 @@ internal object KotlinSourceSetWiring {
      */
     fun wireMultiplatform(project: Project, kotlin: Any, generated: Provider<Directory>) {
         var wired = false
-        targets(kotlin).all { target ->
+        targets(kotlin).configureEach { target ->
             if (platformTypeName(target) == "jvm") {
-                compilations(target).all { compilation ->
+                compilations(target).configureEach { compilation ->
                     if ((compilation as Named).name == "main") {
                         kotlinDirectories(invoke(compilation, "getDefaultSourceSet")).srcDir(generated)
                         wired = true
@@ -140,7 +154,7 @@ internal object KotlinSourceSetWiring {
     }
 
     private fun failIfNotWired(project: Project, wired: () -> Boolean, message: String) {
-        if (project.state.executed) return
+        if (wired() || project.state.executed) return
         project.afterEvaluate {
             if (!wired()) throw GradleException("kastor-gen: $message")
         }
@@ -149,8 +163,8 @@ internal object KotlinSourceSetWiring {
     private fun invoke(target: Any, getter: String): Any = target.javaClass.getMethod(getter).invoke(target)
 
     @Suppress("UNCHECKED_CAST")
-    private fun sourceSets(project: Project): NamedDomainObjectContainer<Any> =
-        invoke(project.extensions.getByName("kotlin"), "getSourceSets") as NamedDomainObjectContainer<Any>
+    private fun sourceSets(kotlin: Any): NamedDomainObjectContainer<Any> =
+        invoke(kotlin, "getSourceSets") as NamedDomainObjectContainer<Any>
 
     @Suppress("UNCHECKED_CAST")
     private fun targets(kotlin: Any): NamedDomainObjectCollection<Any> =

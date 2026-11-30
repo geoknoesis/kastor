@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 @file:Rdf(
   prefixes = [
     com.geoknoesis.kastor.gen.annotations.Prefix("dcat", "http://www.w3.org/ns/dcat#"),

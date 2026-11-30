@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.metrics.compute
 
 import com.geoknoesis.kastor.ontoquality.metrics.MetricsConfig

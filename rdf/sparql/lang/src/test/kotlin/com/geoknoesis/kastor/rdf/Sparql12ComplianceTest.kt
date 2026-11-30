@@ -1,13 +1,14 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
-import com.geoknoesis.kastor.rdf.sparql.*
+import com.geoknoesis.kastor.rdf.sparql.lang.*
 import com.geoknoesis.kastor.rdf.vocab.DCTERMS
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.RDFS
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Assertions.*
-import com.geoknoesis.kastor.rdf.sparql.assertParsesQuery
+import com.geoknoesis.kastor.rdf.sparql.lang.assertParsesQuery
 
 /**
  * Tests for SPARQL 1.2 compliance in the QueryTerms DSL.
@@ -254,7 +255,7 @@ class Sparql12ComplianceTest {
                 quotedTriple(`var`("person"), FOAF.name, `var`("name"))
                 
                 // RDF-star functions
-                bind(`var`("tripleTerm"), com.geoknoesis.kastor.rdf.sparql.triple(`var`("person"), FOAF.name, `var`("name")))
+                bind(`var`("tripleTerm"), com.geoknoesis.kastor.rdf.sparql.lang.triple(`var`("person"), FOAF.name, `var`("name")))
                 bind(`var`("confidence"), `var`("confidence").expr())
                 
                 // Filters with new functions

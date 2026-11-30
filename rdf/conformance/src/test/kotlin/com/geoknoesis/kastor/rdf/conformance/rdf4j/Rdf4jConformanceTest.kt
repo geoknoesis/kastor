@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.conformance.rdf4j
 
 import com.geoknoesis.kastor.rdf.conformance.ConformanceAllowlist

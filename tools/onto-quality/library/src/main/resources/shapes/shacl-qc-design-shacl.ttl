@@ -13,7 +13,7 @@
 #  Codes: QC-01 … QC-12 (not OOPS! / not SKOS S-numbers).
 #
 #  Namespace:
-#    qcdsh:  http://example.org/shacl-qc-design-shacl#
+#    qcdsh:  https://w3id.org/kastor/shacl-qc-design#
 # ============================================================================
 
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -22,13 +22,13 @@
 @prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh:     <http://www.w3.org/ns/shacl#> .
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
-@prefix qcdsh:  <http://example.org/shacl-qc-design-shacl#> .
+@prefix qcdsh:  <https://w3id.org/kastor/shacl-qc-design#> .
 
 # ----------------------------------------------------------------------------
 #  Ontology header
 # ----------------------------------------------------------------------------
 
-<http://example.org/shacl-qc-design-shacl>
+<https://w3id.org/kastor/shacl-qc-design>
     a               owl:Ontology ;
     rdfs:label      "SHACL QC design — methodological pitfalls (documentation shapes)"@en ;
     rdfs:comment    "SHACL NodeShapes documenting traps when using SHACL as a quality-control layer. All shapes are sh:deactivated; load for documentation, registries, or tooling — not for validating domain ontologies."@en ;
@@ -39,7 +39,7 @@
                     [ sh:prefix "xsd"   ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
                     [ sh:prefix "sh"    ; sh:namespace "http://www.w3.org/ns/shacl#"^^xsd:anyURI ] ,
                     [ sh:prefix "skos"  ; sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
-                    [ sh:prefix "qcdsh" ; sh:namespace "http://example.org/shacl-qc-design-shacl#"^^xsd:anyURI ] .
+                    [ sh:prefix "qcdsh" ; sh:namespace "https://w3id.org/kastor/shacl-qc-design#"^^xsd:anyURI ] .
 
 # ----------------------------------------------------------------------------
 #  Tagging vocabulary (parallel to oqsh:pitfall / skvsh:rule)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.gen.processor.codegen
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
@@ -10,10 +11,10 @@ import org.junit.jupiter.api.Test
 
 class DataClassEnumTest {
     private val logger = object : KSPLogger {
-        override fun logging(m: String, s: com.google.devtools.ksp.symbol.KSNode?) {}
-        override fun info(m: String, s: com.google.devtools.ksp.symbol.KSNode?) {}
-        override fun warn(m: String, s: com.google.devtools.ksp.symbol.KSNode?) {}
-        override fun error(m: String, s: com.google.devtools.ksp.symbol.KSNode?) {}
+        override fun logging(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) {}
+        override fun info(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) {}
+        override fun warn(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) {}
+        override fun error(message: String, symbol: com.google.devtools.ksp.symbol.KSNode?) {}
         override fun exception(e: Throwable) {}
     }
     private fun model(): OntologyModel {

@@ -15,9 +15,9 @@ The twelve pitfalls are encoded **the same way as the OWL and SKOS shape librari
 
 **Important:** each shape has **`sh:deactivated true`**. They **document** methodological traps; they are **not** constraints on domain ontologies. Load them for registries, portals, or custom tooling — never activate them in a production QC bundle.
 
-**Turtle (canonical, on the module classpath):** [../../../tools/onto-quality/library/src/main/resources/shapes/shacl-qc-design-shacl.ttl](../../../tools/onto-quality/library/src/main/resources/shapes/shacl-qc-design-shacl.ttl) — namespace `http://example.org/shacl-qc-design-shacl#` (`qcdsh:`).
+**Turtle (canonical, on the module classpath):** [../../../tools/onto-quality/library/src/main/resources/shapes/shacl-qc-design-shacl.ttl](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/resources/shapes/shacl-qc-design-shacl.ttl) — namespace `https://w3id.org/kastor/shacl-qc-design#` (`qcdsh:`).
 
-**API:** [`BundledCatalogs.SHACL_QC_DESIGN`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt) references the same resource path (`/shapes/shacl-qc-design-shacl.ttl`). It is **not** part of [`BundledCatalogs.all`](../../../tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt).
+**API:** [`BundledCatalogs.SHACL_QC_DESIGN`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt) references the same resource path (`/shapes/shacl-qc-design-shacl.ttl`). It is **not** part of [`BundledCatalogs.all`](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/src/main/kotlin/com/geoknoesis/kastor/ontoquality/catalog/BundledCatalogs.kt).
 
 The earlier standalone SKOS-individual registry under `qcsh:` in `docs/` has been **retired** in favour of this catalogue-style encoding.
 
