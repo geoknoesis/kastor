@@ -226,34 +226,27 @@ public object SharedValidators {
     ): ValidationResult {
         val slot = slots.get(type)
         val readLock = slot.lock.readLock()
-        var holdingRead = false
-        try {
-            readLock.lock()
-            holdingRead = true
-            var validator = slot.validator
-            if (validator == null) {
-                readLock.unlock()
-                holdingRead = false
-                val writeLock = slot.lock.writeLock()
+        val writeLock = slot.lock.writeLock()
+        while (true) {
+            if (slot.validator == null) {
                 writeLock.lock()
                 try {
-                    validator = slot.validator
-                    if (validator == null) {
+                    if (slot.validator == null) {
                         val created = create()
                         activeTypes.add(type)
                         slot.validator = created
-                        validator = created
                     }
-                    // Downgrade write lock to read lock before releasing write lock so close() cannot interleave.
-                    readLock.lock()
-                    holdingRead = true
                 } finally {
                     writeLock.unlock()
                 }
             }
-            return validator.validate(data, focus)
-        } finally {
-            if (holdingRead) readLock.unlock()
+            readLock.lock()
+            try {
+                val validator = slot.validator ?: continue
+                return validator.validate(data, focus)
+            } finally {
+                readLock.unlock()
+            }
         }
     }
 
