@@ -26,7 +26,8 @@ internal class BlockedStringTable private constructor(
     private val blockHeads: Array<String>,
     private val blockOffsets: IntArray,
     private val blockUncompLens: IntArray,
-    private val arena: ByteArray
+    private val arena: ByteArray,
+    private val limits: RdfbLimits
 ) {
     fun get(idx: Int): String {
         if (idx < 0 || idx >= count) {
@@ -86,7 +87,7 @@ internal class BlockedStringTable private constructor(
         if (codec == RdfbCodec.NONE || start == end) {
             return arena.copyOfRange(start, end)
         }
-        return decompressPayload(arena, start, end - start, blockUncompLens[b], codec, RdfbLimits.DEFAULT)
+        return decompressPayload(arena, start, end - start, blockUncompLens[b], codec, limits)
     }
 
     private fun applyFrontCodeStep(cur: ByteCursor, prev: ByteArray): ByteArray {
@@ -118,7 +119,7 @@ internal class BlockedStringTable private constructor(
         fun build(sortedStrings: List<String>, blockSize: Int, codec: RdfbCodec): BlockedStringTable {
             val count = sortedStrings.size
             if (count == 0) {
-                return BlockedStringTable(0, blockSize, codec, emptyArray(), intArrayOf(0), IntArray(0), ByteArray(0))
+                return BlockedStringTable(0, blockSize, codec, emptyArray(), intArrayOf(0), IntArray(0), ByteArray(0), RdfbLimits.DEFAULT)
             }
             val numBlocks = (count + blockSize - 1) / blockSize
             val heads = Array(numBlocks) { "" }
@@ -147,27 +148,43 @@ internal class BlockedStringTable private constructor(
                 arena.writeBytes(encoded)
             }
             offsets[numBlocks] = arena.size
-            return BlockedStringTable(count, blockSize, codec, heads, offsets, uncompLens, arena.toByteArray())
+            return BlockedStringTable(count, blockSize, codec, heads, offsets, uncompLens, arena.toByteArray(), RdfbLimits.DEFAULT)
         }
 
-        fun readFrom(cur: ByteCursor, blockSize: Int, codec: RdfbCodec): BlockedStringTable {
+        fun readFrom(cur: ByteCursor, blockSize: Int, codec: RdfbCodec, limits: RdfbLimits): BlockedStringTable {
             val count = cur.readVarUIntInt()
-            val nb = cur.readVarUIntInt()
+            val nb = cur.requireCount(cur.readVarUIntInt(), 1, "string table blocks")
+            // One block per blockSize entries: get() and lookup() index the blocks by entry number.
+            if (nb.toLong() != (count.toLong() + blockSize - 1) / blockSize) {
+                throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "String table has $nb blocks for $count entries")
+            }
             val heads = Array(nb) { cur.readUtf8() }
+            cur.requireCount(nb + 1, 4, "string table block offsets")
             val offsets = IntArray(nb + 1) { cur.readU32Le() }
             val uncompLens = if (codec != RdfbCodec.NONE) {
+                cur.requireCount(nb, 4, "string table block lengths")
                 IntArray(nb) { cur.readU32Le() }
             } else {
                 IntArray(nb) { i -> maxOf(offsets[i + 1] - offsets[i], 0) }
             }
-            val arenaLen = cur.readVarUIntInt()
-            val arena = cur.readBytes(arenaLen)
-            for (off in offsets) {
-                if (off < 0 || off > arena.size) {
-                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Block offset exceeds arena length")
+            for (len in uncompLens) {
+                // A block holds at most blockSize entries, so this is a per-block bound, not a table bound.
+                if (len < 0 || len > limits.maxUncompressedBytes) {
+                    throw RdfbException(
+                        RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED,
+                        cur.pos,
+                        "String table block of $len bytes exceeds limit ${limits.maxUncompressedBytes}"
+                    )
                 }
             }
-            return BlockedStringTable(count, blockSize, codec, heads, offsets, uncompLens, arena)
+            val arenaLen = cur.readVarUIntInt()
+            val arena = cur.readBytes(arenaLen)
+            for (i in offsets.indices) {
+                if (offsets[i] < 0 || offsets[i] > arena.size || (i > 0 && offsets[i] < offsets[i - 1])) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Block offsets are not ordered within the arena")
+                }
+            }
+            return BlockedStringTable(count, blockSize, codec, heads, offsets, uncompLens, arena, limits)
         }
     }
 }
@@ -272,16 +289,26 @@ internal class PrefixIriBand private constructor(
             return PrefixIriBand(total, prefixes, cumCounts, locals.toTypedArray())
         }
 
-        fun readFrom(cur: ByteCursor, blockSize: Int, codec: RdfbCodec): PrefixIriBand {
+        fun readFrom(cur: ByteCursor, blockSize: Int, codec: RdfbCodec, limits: RdfbLimits): PrefixIriBand {
             val count = cur.readVarUIntInt()
-            val pCount = cur.readVarUIntInt()
+            // Each prefix is at least a length byte, a cumulative count and an (empty) string table.
+            val pCount = cur.requireCount(cur.readVarUIntInt(), 7, "IRI prefixes")
             val prefixes = Array(pCount) { "" }
             val cumCounts = IntArray(pCount)
-            val locals = ArrayList<BlockedStringTable>(cur.safeCap(pCount, 4))
+            val locals = ArrayList<BlockedStringTable>(pCount)
+            var previous = 0
             for (i in 0 until pCount) {
                 prefixes[i] = cur.readUtf8()
                 cumCounts[i] = cur.readU32Le()
-                locals.add(BlockedStringTable.readFrom(cur, blockSize, codec))
+                locals.add(BlockedStringTable.readFrom(cur, blockSize, codec, limits))
+                // get() finds the prefix of an ID by the running totals, and indexes its table by the difference.
+                if (cumCounts[i] < previous || locals[i].count != cumCounts[i] - previous) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "IRI prefix group $i has inconsistent counts")
+                }
+                previous = cumCounts[i]
+            }
+            if (previous != count) {
+                throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "IRI band declares $count entries, its groups hold $previous")
             }
             return PrefixIriBand(count, prefixes, cumCounts, locals.toTypedArray())
         }
@@ -409,12 +436,21 @@ internal class IntColumn private constructor(
 
         fun readFrom(cur: ByteCursor): IntColumn {
             val count = cur.readVarUIntInt()
-            val nb = cur.readVarUIntInt()
+            val nb = cur.requireCount(cur.readVarUIntInt(), 13, "integer column blocks")
+            if (nb.toLong() != (count.toLong() + 63) / 64) {
+                throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Integer column has $nb blocks for $count entries")
+            }
             val mins = LongArray(nb) { cur.readU64Le() }
             val widths = cur.readBytes(nb)
+            cur.requireCount(nb + 1, 4, "integer column word offsets")
             val wordOffsets = IntArray(nb + 1) { cur.readU32Le() }
-            val wc = cur.readVarUIntInt()
+            val wc = cur.requireCount(cur.readVarUIntInt(), 8, "integer column words")
             val words = LongArray(wc) { cur.readU64Le() }
+            for (i in wordOffsets.indices) {
+                if (wordOffsets[i] < 0 || wordOffsets[i] > wc || (i > 0 && wordOffsets[i] < wordOffsets[i - 1])) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Integer column word offsets are not ordered")
+                }
+            }
             return IntColumn(count, mins, widths, wordOffsets, words)
         }
     }
@@ -480,16 +516,42 @@ internal class TripleTermTable(
     }
 
     companion object {
-        fun readFrom(cur: ByteCursor, ttBandStart: Int): TripleTermTable {
-            val count = cur.readVarUIntInt()
+        /**
+         * Reads Band 6. Every ID is checked against the bands of [bands] here, so that decoding a term never
+         * meets a literal as a subject or a triple term that refers to itself or to a later one: such a
+         * table could otherwise recurse without end.
+         */
+        fun readFrom(cur: ByteCursor, bands: DictBands): TripleTermTable {
+            val ttBandStart = bands.b5LitEnd
+            val count = cur.requireCount(cur.readVarUIntInt(), 12, "triple terms")
             val maxDepth = cur.readU16Le()
+            cur.requireCount(maxDepth + 2, 4, "triple term depth offsets")
             val depthOffsets = IntArray(maxDepth + 2) { cur.readU32Le() }
+            var previous = 0
+            for (off in depthOffsets) {
+                if (off < previous || off > count) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Triple term depth offsets are not ordered")
+                }
+                previous = off
+            }
             val ts = IntArray(count) { cur.readU32Le() }
             val tp = IntArray(count) { cur.readU32Le() }
             val to = IntArray(count)
+            val idLimit = bands.b7POnlyEnd
             for (i in 0 until count) {
+                // Subjects are IRIs or blank nodes: Bands 0-4. Predicates are term IDs of an IRI.
+                if (ts[i] < 0 || ts[i] >= bands.b4OOnlyEnd) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Triple term $i has a subject that is not an IRI or blank node")
+                }
+                if (tp[i] < 0 || tp[i] >= idLimit) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Triple term $i has a predicate ID out of range")
+                }
                 val o = cur.readU32Le()
-                if (o >= ttBandStart && o >= ttBandStart + i && o < ttBandStart + count) {
+                if (o < 0 || o >= idLimit) {
+                    throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Triple term $i has an object ID out of range")
+                }
+                // An object that is itself a triple term must be an earlier one.
+                if (o >= ttBandStart && o < ttBandStart + count && o >= ttBandStart + i) {
                     throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Cyclic or forward triple-term ref in Band 6")
                 }
                 to[i] = o

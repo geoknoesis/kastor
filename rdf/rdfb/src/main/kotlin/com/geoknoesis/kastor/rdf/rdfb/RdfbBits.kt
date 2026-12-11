@@ -175,6 +175,7 @@ internal class PoppyBitmap private constructor(
             if (wordCount != expectedWords) {
                 throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "PoppyBitmap word_count mismatch")
             }
+            cur.requireCount(wordCount, 8, "PoppyBitmap words")
             val words = LongArray(wordCount)
             for (i in 0 until wordCount) words[i] = cur.readU64Le()
             return fromWords(words, bitLen)
@@ -263,6 +264,7 @@ internal class EliasFano private constructor(
             if (lowWordCount != expectedLowWords) {
                 throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "EliasFano low_word_count mismatch")
             }
+            cur.requireCount(lowWordCount, 8, "EliasFano low words")
             val lowWords = LongArray(lowWordCount)
             for (i in 0 until lowWordCount) lowWords[i] = cur.readU64Le()
             val highBits = PoppyBitmap.readFrom(cur)

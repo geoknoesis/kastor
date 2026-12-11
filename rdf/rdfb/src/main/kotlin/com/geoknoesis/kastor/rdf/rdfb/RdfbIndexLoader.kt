@@ -31,7 +31,8 @@ internal class LoadedIndexState(
     val bnodePrefix: String,
     val graphs: List<IndexedGraph>,
     val namedGraphMap: Map<Int, Int>,
-    val defaultGraphIdx: Int?
+    val defaultGraphIdx: Int?,
+    val limits: RdfbLimits
 )
 
 internal fun loadIndexedState(
@@ -78,8 +79,27 @@ internal fun loadIndexedState(
     }
 
     val secDescs = readSectionDirectory(bytes, dirOffset, sectionCount, bodyEnd)
-    val dictState = readDictionarySection(bytes, dictOffset, bodyEnd, blockSize, hdr.codec, preset)
+    val dictState = readDictionarySection(bytes, dictOffset, bodyEnd, blockSize, hdr.codec, preset, limits)
     val (graphs, namedMap, defIdx) = readGraphDirectory(bytes, graphDirOffset, bodyEnd, secDescs, dictState.bands.predCount)
+    // The header's quad count, each graph's count and its permutations' counts all describe the same triples.
+    var graphQuads = 0L
+    for (g in graphs) {
+        graphQuads += g.tripleCount
+        if (g.tripleCount < 0 || graphQuads < 0 ||
+            g.spo.tripleCount != g.tripleCount ||
+            (g.pos != null && g.pos.tripleCount != g.tripleCount) ||
+            (g.osp != null && g.osp.tripleCount != g.tripleCount)
+        ) {
+            throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, graphDirOffset, "Graph triple counts disagree with its indexes")
+        }
+    }
+    if (graphQuads != hdr.quadCount) {
+        throw RdfbException(
+            RdfbErrorCode.MALFORMED_SYNTAX,
+            16,
+            "quad_count header mismatch: declared ${hdr.quadCount}, graphs hold $graphQuads"
+        )
+    }
     val bnodePrefix = "rdfbi${INDEX_SCOPE_SEQ.incrementAndGet()}_"
 
     return LoadedIndexState(
@@ -105,7 +125,8 @@ internal fun loadIndexedState(
         bnodePrefix = bnodePrefix,
         graphs = graphs,
         namedGraphMap = namedMap,
-        defaultGraphIdx = defIdx
+        defaultGraphIdx = defIdx,
+        limits = limits
     )
 }
 
@@ -115,23 +136,37 @@ private fun readSectionDirectory(
     sectionCount: Int,
     bodyEnd: Int
 ): List<SectionDesc> {
-    val dirEnd = dirOffset + sectionCount * 32
-    if (sectionCount < 0 || dirEnd < dirOffset || dirEnd > bodyEnd) {
+    // In Long: sectionCount is an unsigned 32-bit value from the file.
+    val dirEndLong = dirOffset.toLong() + (sectionCount.toLong() and 0xFFFF_FFFFL) * 32L
+    if (sectionCount < 0 || dirOffset < 0 || dirEndLong > bodyEnd) {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, dirOffset, "Truncated Section Directory")
     }
-    val cur = ByteCursor(bytes, dirOffset, dirEnd, canonical = false)
+    val cur = ByteCursor(bytes, dirOffset, dirEndLong.toInt(), canonical = false)
     val out = ArrayList<SectionDesc>(sectionCount)
     for (i in 0 until sectionCount) {
         val secType = cur.readU16Le()
-        cur.readU16Le() // flags
+        val flags = cur.readU16Le()
         cur.readU32Le() // graph_idx
-        val bo = cur.readU64Le().toInt()
-        val bl = cur.readU64Le().toInt()
+        val boRaw = cur.readU64Le()
+        val blRaw = cur.readU64Le()
         cur.readU64Le() // elem_count
-        if (bo < 0 || bl < 0 || bo % SECTION_ALIGN != 0 || bo + bl > bodyEnd) {
+        // Offsets and lengths are u64: check them before narrowing to Int.
+        if (boRaw < 0 || blRaw < 0 || boRaw > bodyEnd || blRaw > bodyEnd || boRaw % SECTION_ALIGN != 0L ||
+            boRaw + blRaw > bodyEnd
+        ) {
             throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, dirOffset, "Invalid section offset/length")
         }
-        out.add(SectionDesc(secType, bo, bl))
+        // Core sections (below 0x0200) in the zero-copy paged layout (SEC_FLAG_PAGED) are laid out differently
+        // from the ones read here. Reading them as plain sections would misparse them, so refuse the file.
+        // Extension sections (0x0200 and up) are skipped whatever their layout.
+        if (secType < SEC_FIRST_EXTENSION && (flags and SEC_FLAG_PAGED) != 0) {
+            throw RdfbException(
+                RdfbErrorCode.UNSUPPORTED_FEATURE,
+                dirOffset,
+                "Section 0x%04X uses the paged layout (SEC_FLAG_PAGED), which this reader does not support; re-export without paging".format(secType)
+            )
+        }
+        out.add(SectionDesc(secType, boRaw.toInt(), blRaw.toInt()))
     }
     return out
 }
@@ -162,7 +197,8 @@ private fun readDictionarySection(
     bodyEnd: Int,
     blockSize: Int,
     codec: RdfbCodec,
-    preset: RdfbPreset
+    preset: RdfbPreset,
+    limits: RdfbLimits
 ): LoadedDictSection {
     if (dictOffset < 0 || dictOffset >= bodyEnd) {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 48, "dict_offset out of bounds")
@@ -172,6 +208,8 @@ private fun readDictionarySection(
     if (bands.b0PresetEnd != preset.size) {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, dictOffset, "Dictionary preset band length mismatch")
     }
+    checkBandOrder(bands, cur.pos)
+    cur.requireCount(bands.predCount, 12, "predicates")
     val predToTerm = IntArray(bands.predCount) { cur.readU32Le() }
     val termToPredKeys = IntArray(bands.predCount)
     val termToPredVals = IntArray(bands.predCount)
@@ -179,19 +217,20 @@ private fun readDictionarySection(
         termToPredKeys[i] = cur.readU32Le()
         termToPredVals[i] = cur.readU32Le()
     }
-    val band1So = PrefixIriBand.readFrom(cur, blockSize, codec)
-    val band2SOnly = PrefixIriBand.readFrom(cur, blockSize, codec)
-    val band4OOnly = PrefixIriBand.readFrom(cur, blockSize, codec)
-    val band7POnly = PrefixIriBand.readFrom(cur, blockSize, codec)
+    val band1So = PrefixIriBand.readFrom(cur, blockSize, codec, limits)
+    val band2SOnly = PrefixIriBand.readFrom(cur, blockSize, codec, limits)
+    val band4OOnly = PrefixIriBand.readFrom(cur, blockSize, codec, limits)
+    val band7POnly = PrefixIriBand.readFrom(cur, blockSize, codec, limits)
     val col5aInt = IntColumn.readFrom(cur)
-    val dblCnt = cur.readVarUIntInt()
+    val dblCnt = cur.requireCount(cur.readVarUIntInt(), 8, "double literals")
     val col5bDbl = LongArray(dblCnt) { cur.readU64Le() }
     val col5cBoolMask = cur.readU8()
-    val hexCnt = cur.readVarUIntInt()
+    val hexCnt = cur.requireCount(cur.readVarUIntInt(), 4, "hexBinary literals")
+    cur.requireCount(hexCnt + 1, 4, "hexBinary offsets")
     val col5eHexOffsets = IntArray(hexCnt + 1) { cur.readU32Le() }
     val hexLen = cur.readVarUIntInt()
     val col5eHexBytes = cur.readBytes(hexLen)
-    val col5fStr = BlockedStringTable.readFrom(cur, blockSize, codec)
+    val col5fStr = BlockedStringTable.readFrom(cur, blockSize, codec, limits)
     val langCnt = cur.readVarUIntInt()
     val col5gLang = ArrayList<LangBucket>(cur.safeCap(langCnt, 8))
     for (i in 0 until langCnt) {
@@ -203,16 +242,16 @@ private fun readDictionarySection(
             else -> throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Invalid lang direction byte $d")
         }
         val cumEnd = cur.readU32Le()
-        col5gLang.add(LangBucket(lang, dir, cumEnd, BlockedStringTable.readFrom(cur, blockSize, codec)))
+        col5gLang.add(LangBucket(lang, dir, cumEnd, BlockedStringTable.readFrom(cur, blockSize, codec, limits)))
     }
     val dtCnt = cur.readVarUIntInt()
     val col5hTyped = ArrayList<DatatypeBucket>(cur.safeCap(dtCnt, 8))
     for (i in 0 until dtCnt) {
         val dtTid = cur.readU32Le()
         val cumEnd = cur.readU32Le()
-        col5hTyped.add(DatatypeBucket(dtTid, cumEnd, BlockedStringTable.readFrom(cur, blockSize, codec)))
+        col5hTyped.add(DatatypeBucket(dtTid, cumEnd, BlockedStringTable.readFrom(cur, blockSize, codec, limits)))
     }
-    val band6Tt = TripleTermTable.readFrom(cur, bands.b5LitEnd)
+    val band6Tt = TripleTermTable.readFrom(cur, bands)
     return LoadedDictSection(
         bands, predToTerm, termToPredKeys, termToPredVals, band1So, band2SOnly, band4OOnly, band7POnly,
         col5aInt, col5bDbl, col5cBoolMask, col5eHexOffsets, col5eHexBytes, col5fStr, col5gLang, col5hTyped, band6Tt
@@ -230,7 +269,8 @@ private fun readGraphDirectory(
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 56, "graph_dir_offset out of bounds")
     }
     val cur = ByteCursor(bytes, graphDirOffset, bodyEnd, canonical = false)
-    val graphCount = cur.readU32Le()
+    // Each graph entry is 28 bytes: id, triple count, and four section indexes.
+    val graphCount = cur.requireCount(cur.readU32Le(), 28, "graphs")
     val graphs = ArrayList<IndexedGraph>(graphCount)
     val namedMap = HashMap<Int, Int>()
     var defIdx: Int? = null
@@ -285,4 +325,26 @@ private fun readStats(
         out.add(RdfbPredicateStats(cur.readU64Le(), cur.readU64Le(), cur.readU64Le()))
     }
     return out
+}
+
+/** Core sections are numbered below this; 0x0200 and up are extensions a reader may skip. */
+private const val SEC_FIRST_EXTENSION: Int = 0x0200
+
+/** Section flag: the section is in the zero-copy paged layout. */
+private const val SEC_FLAG_PAGED: Int = 0x0001
+
+/**
+ * The dictionary's band ends must not decrease: IDs are classified by comparing them with these, and the
+ * tables behind each band are indexed by the difference.
+ */
+private fun checkBandOrder(b: DictBands, pos: Int) {
+    val ends = intArrayOf(
+        b.b0PresetEnd, b.b1SoEnd, b.b2SOnlyEnd, b.b3BnodeEnd, b.b4OOnlyEnd, b.l5aIntEnd, b.l5bDblEnd,
+        b.l5cBoolEnd, b.l5eHexEnd, b.l5fStrEnd, b.l5gLangEnd, b.l5hTypedEnd, b.b5LitEnd, b.b6TtEnd, b.b7POnlyEnd
+    )
+    for (i in ends.indices) {
+        if (ends[i] < 0 || (i > 0 && ends[i] < ends[i - 1])) {
+            throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, pos, "Dictionary band ends are not in order")
+        }
+    }
 }

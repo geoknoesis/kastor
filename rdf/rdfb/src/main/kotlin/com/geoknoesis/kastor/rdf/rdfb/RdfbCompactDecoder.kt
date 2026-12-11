@@ -50,7 +50,7 @@ internal fun decodeCompactBytes(
     val raw = decompressCompactFrame(bytes, frameOff, hdr, limits)
     val cur = ByteCursor(raw, 0, raw.size, hdr.isCanonical)
 
-    val localIris = readLocalIriTable(cur)
+    val localIris = readLocalIriTable(cur, limits)
     val langs = readLangTable(cur, limits)
     val sharedLits = readSharedLiteralPool(cur, preset, localIris, langs)
 
@@ -104,9 +104,12 @@ private fun decompressCompactFrame(
     return raw
 }
 
-private fun readLocalIriTable(cur: ByteCursor): List<Iri> {
+private fun readLocalIriTable(cur: ByteCursor, limits: RdfbLimits): List<Iri> {
     val prefixCount = cur.readVarUIntInt()
-    val localIris = ArrayList<Iri>(cur.safeCap(prefixCount * 4, 2))
+    val localIris = ArrayList<Iri>(cur.safeCap(prefixCount, 2))
+    // Front coding lets an entry of two bytes repeat a long IRI, so the bytes of the IRIs actually built are
+    // counted, not the bytes read: the table may not expand past what the whole payload may.
+    var builtBytes = 0L
     for (p in 0 until prefixCount) {
         val pre = cur.readUtf8()
         val preBytes = pre.toByteArray(StandardCharsets.UTF_8)
@@ -121,6 +124,19 @@ private fun readLocalIriTable(cur: ByteCursor): List<Iri> {
                 throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Invalid front-coding lcp boundary")
             }
             val sufLen = cur.readVarUIntInt()
+            // The group is sorted and without duplicates: an entry with no suffix that keeps the whole previous
+            // local name would repeat it.
+            if (i > 0 && sufLen == 0 && lcp == prevLoc.size) {
+                throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "Duplicate local IRI in group")
+            }
+            builtBytes += preBytes.size.toLong() + lcp + sufLen
+            if (builtBytes > limits.maxUncompressedBytes) {
+                throw RdfbException(
+                    RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED,
+                    cur.pos,
+                    "IRI table expands past ${limits.maxUncompressedBytes} bytes"
+                )
+            }
             val sufBytes = cur.readBytes(sufLen)
             val curLoc = ByteArray(lcp + sufLen)
             System.arraycopy(prevLoc, 0, curLoc, 0, lcp)

@@ -165,7 +165,7 @@ internal class PefArray private constructor(
             1 -> {
                 val bw = cur.readU8()
                 if (bw > 32) throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, cur.pos, "BPDelta bit_width > 32")
-                val wc = cur.readVarUIntInt()
+                val wc = cur.requireCount(cur.readVarUIntInt(), 8, "BPDelta words")
                 val words = LongArray(wc) { cur.readU64Le() }
                 PefChunkData.BpDeltaData(bw, words)
             }

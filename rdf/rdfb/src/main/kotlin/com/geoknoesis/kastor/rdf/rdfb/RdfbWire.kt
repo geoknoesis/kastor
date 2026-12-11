@@ -203,6 +203,22 @@ internal class ByteCursor(
         return decoded
     }
 
+    /**
+     * [count], after checking that [count] entries of at least [entryBytes] bytes each fit in what is left.
+     * Every count read from a document goes through this (or [safeCap]) before it sizes an allocation, so a
+     * few crafted bytes cannot ask for gigabytes.
+     */
+    fun requireCount(count: Int, entryBytes: Int, what: String): Int {
+        if (count < 0 || count.toLong() * entryBytes > remaining) {
+            throw RdfbException(
+                RdfbErrorCode.MALFORMED_SYNTAX,
+                pos,
+                "$what: declared count ${count.toLong() and 0xFFFF_FFFFL} does not fit in the $remaining bytes left"
+            )
+        }
+        return count
+    }
+
     fun safeCap(declared: Int, minEntryBytes: Int): Int {
         val maxPossible = if (minEntryBytes <= 0) remaining else remaining / minEntryBytes
         return minOf(maxOf(declared, 0), maxPossible, 1 shl 20)
@@ -344,6 +360,9 @@ internal fun peekHeaderInternal(bytes: ByteArray): Pair<RdfbHeader, Int> {
     val presetId = cur.readU16Le()
     val headerExtLen = cur.readU16Le()
     val quadCount = cur.readU64Le()
+    if (quadCount < 0) {
+        throw RdfbException(RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED, 16, "quad_count exceeds 2^63 - 1")
+    }
     val metadataLen = cur.readU32Le()
     val expectedExt = if (profile == RdfbProfile.COMPACT) 0 else 32
     if (headerExtLen != expectedExt) {

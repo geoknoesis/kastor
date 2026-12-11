@@ -47,10 +47,17 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) {
 
     /** Materializes all quads in this index. */
     public fun allQuads(): List<RdfbQuad> {
-        val out = ArrayList<RdfbQuad>(minOf(s.header.quadCount, Int.MAX_VALUE.toLong()).toInt())
+        // The loader checked that the graphs hold exactly the header's quad count; this holds the scan to it
+        // (and to the caller's limit), so an index whose structure says more than its counts cannot grow the list.
+        val budget = minOf(s.header.quadCount, s.limits.maxQuads)
+        val out = ArrayList<RdfbQuad>(minOf(budget, 1L shl 20).toInt())
+        var emitted = 0L
         for (g in s.graphs) {
             val gRes = g.graphTermId?.let { decodeTerm(it) as RdfResource }
             g.spo.scan(null, null, null) { sv, pid, ov ->
+                if (++emitted > budget) {
+                    throw RdfbException(RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED, 0, "Index holds more quads than its header declares or maxQuads allows")
+                }
                 out.add(RdfbQuad(decodeTripleIds(sv, pid, ov), gRes))
             }
         }
@@ -281,13 +288,16 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) {
         else -> throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 0, "TermID $id is not an IRI")
     }
 
-    private fun decodeTerm(id: Int): RdfTerm = when {
+    private fun decodeTerm(id: Int, depth: Int = 0): RdfTerm = when {
         isIri(id) -> decodeIri(id)
         isBlank(id) -> BlankNode("${s.bnodePrefix}b${id - s.bands.b2SOnlyEnd}")
         isLiteral(id) -> decodeLiteral(id)
         isTripleTerm(id) -> {
+            if (depth >= s.limits.maxNestingDepth) {
+                throw RdfbException(RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED, 0, "Triple terms nested deeper than ${s.limits.maxNestingDepth}")
+            }
             val (sid, ptid, oid) = tripleTermParts(id)!!
-            TripleTerm(RdfTriple(decodeTerm(sid) as RdfResource, decodeIri(ptid), decodeTerm(oid)))
+            TripleTerm(RdfTriple(decodeTerm(sid, depth + 1) as RdfResource, decodeIri(ptid), decodeTerm(oid, depth + 1)))
         }
         else -> throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 0, "TermID $id out of bounds")
     }
