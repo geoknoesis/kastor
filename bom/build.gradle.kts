@@ -19,6 +19,7 @@ val lgplOptIn = setOf(":rdf:reasoning-hermit")
 val bomProjects = listOf(
     ":rdf:core",
     ":rdf:holon",
+    ":rdf:rdfb",
     ":rdf:sparql-contract",
     ":rdf:sparql-lang",
     ":rdf:shacl-dsl",

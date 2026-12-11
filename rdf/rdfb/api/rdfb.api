@@ -1,0 +1,332 @@
+public final class com/geoknoesis/kastor/rdf/rdfb/Rdfb {
+	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;
+	public final fun decodeAnyDataset ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public static synthetic fun decodeAnyDataset$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public final fun decodeAnyQuads ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun decodeAnyQuads$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public final fun decodeCompactDataset ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public static synthetic fun decodeCompactDataset$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public final fun decodeCompactQuads ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Ljava/util/List;
+	public static synthetic fun decodeCompactQuads$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Ljava/util/List;
+	public final fun encodeCompact (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;)[B
+	public final fun encodeCompact (Ljava/util/List;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;)[B
+	public static synthetic fun encodeCompact$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;ILjava/lang/Object;)[B
+	public static synthetic fun encodeCompact$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;ILjava/lang/Object;)[B
+	public final fun encodeIndexed (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;)[B
+	public final fun encodeIndexed (Ljava/util/List;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;)[B
+	public static synthetic fun encodeIndexed$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;ILjava/lang/Object;)[B
+	public static synthetic fun encodeIndexed$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;Ljava/util/List;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;ILjava/lang/Object;)[B
+	public final fun openIndex (Ljava/nio/file/Path;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public final fun openIndex ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public static synthetic fun openIndex$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;Ljava/nio/file/Path;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public static synthetic fun openIndex$default (Lcom/geoknoesis/kastor/rdf/rdfb/Rdfb;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public final fun peekHeader ([B)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbHeader;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbCodec : java/lang/Enum {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec$Companion;
+	public static final field NONE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public static final field ZLIB Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun getCode ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public static fun values ()[Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbCodec$Companion {
+	public final fun fromByte (I)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;ZZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;ZZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun component2 ()Z
+	public final fun component3 ()Z
+	public final fun component4 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public final fun component5 ()Ljava/util/List;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;ZZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;ZZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCanonical ()Z
+	public final fun getCodec ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun getListSugar ()Z
+	public final fun getMetadata ()Ljava/util/List;
+	public final fun getPreset ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions$Companion {
+	public final fun getDEFAULT ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCompactOptions;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbDataset {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/Map;)V
+	public final fun allQuads ()Ljava/util/List;
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public final fun component2 ()Ljava/util/Map;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;Lcom/geoknoesis/kastor/rdf/RdfGraph;Ljava/util/Map;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbDataset;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDefaultGraph ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public final fun getNamedGraphs ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode : java/lang/Enum {
+	public static final field CHECKSUM_MISMATCH Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field INVALID_MAGIC_OR_VERSION Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field MALFORMED_SYNTAX Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field RESOURCE_LIMIT_EXCEEDED Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field SYNTAX_TERM_POSITION Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field UNSUPPORTED_CODEC Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field UNSUPPORTED_FEATURE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field UNSUPPORTED_PRESET Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static final field UNSUPPORTED_PROFILE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public static fun values ()[Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbException : java/lang/RuntimeException {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;ILjava/lang/String;Ljava/lang/Throwable;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;ILjava/lang/String;Ljava/lang/Throwable;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCode ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbErrorCode;
+	public final fun getOffset ()I
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbFlags {
+	public static final field CANONICAL I
+	public static final field DATASET I
+	public static final field DIR_LANG I
+	public static final field GENERALIZED I
+	public static final field HAS_METADATA I
+	public static final field IDS_64BIT I
+	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbFlags;
+	public static final field KNOWN_MASK I
+	public static final field LIST_SUGAR I
+	public static final field TRIPLE_TERMS I
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbHeader {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIIJIILjava/util/List;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+	public final fun component2 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun component3 ()I
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()J
+	public final fun component7 ()I
+	public final fun component8 ()I
+	public final fun component9 ()Ljava/util/List;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIIJIILjava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbHeader;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbHeader;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIIJIILjava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbHeader;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCodec ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun getFlags ()I
+	public final fun getHasTripleTerms ()Z
+	public final fun getHeaderCrc32c ()I
+	public final fun getHeaderExtLen ()I
+	public final fun getMetadata ()Ljava/util/List;
+	public final fun getMetadataLen ()I
+	public final fun getPresetId ()I
+	public final fun getProfile ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+	public final fun getQuadCount ()J
+	public fun hashCode ()I
+	public final fun isCanonical ()Z
+	public final fun isDataset ()Z
+	public final fun metadataValue (I)[B
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbIndex {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex$Companion;
+	public final fun allQuads ()Ljava/util/List;
+	public final fun count-cRYZMnU (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfResource;)J
+	public static synthetic fun count-cRYZMnU$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfResource;ILjava/lang/Object;)J
+	public final fun directionOf (I)Lcom/geoknoesis/kastor/rdf/Direction;
+	public final fun doubleRangeIds (DD)Lkotlin/ranges/IntRange;
+	public final fun find-cRYZMnU (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfResource;)Ljava/util/List;
+	public static synthetic fun find-cRYZMnU$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;Lcom/geoknoesis/kastor/rdf/RdfResource;ILjava/lang/Object;)Ljava/util/List;
+	public final fun getDefaultGraph ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public final fun getHeader ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbHeader;
+	public final fun getTotalQuads ()J
+	public final fun graph (Lcom/geoknoesis/kastor/rdf/RdfResource;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public final fun intRangeIds (JJ)Lkotlin/ranges/IntRange;
+	public final fun isBlank (I)Z
+	public final fun isIri (I)Z
+	public final fun isLiteral (I)Z
+	public final fun isTripleTerm (I)Z
+	public final fun langOf (I)Ljava/lang/String;
+	public final fun lookup (Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/lang/Integer;
+	public final fun lookupIri-J_zqV-w (Ljava/lang/String;)Ljava/lang/Integer;
+	public final fun lookupTripleTermIds (III)Ljava/lang/Integer;
+	public final fun namedGraphNames ()Ljava/util/List;
+	public final fun predicateStats-UeRWmDE (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfResource;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats;
+	public static synthetic fun predicateStats-UeRWmDE$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfResource;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats;
+	public final fun term (I)Lcom/geoknoesis/kastor/rdf/RdfTerm;
+	public final fun tripleTermParts (I)Lkotlin/Triple;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbIndex$Companion {
+	public final fun fromBytes ([BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public static synthetic fun fromBytes$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex$Companion;[BLcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public final fun open (Ljava/nio/file/Path;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+	public static synthetic fun open$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex$Companion;Ljava/nio/file/Path;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndex;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbIndexMask {
+	public static final field DICT_STATS I
+	public static final field FULL_COVER I
+	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexMask;
+	public static final field OSP I
+	public static final field POS I
+	public static final field SPO I
+	public static final field TT_FWD I
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions$Companion;
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun component2 ()I
+	public final fun component3 ()I
+	public final fun component4 ()Z
+	public final fun component5 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public final fun component6 ()Ljava/util/List;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;IIZLcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;Ljava/util/List;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getBlockFanoutLog2 ()I
+	public final fun getCanonical ()Z
+	public final fun getCodec ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbCodec;
+	public final fun getIndexMask ()I
+	public final fun getMetadata ()Ljava/util/List;
+	public final fun getPreset ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions$Companion {
+	public final fun getDEFAULT ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbIndexOptions;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbLimits {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits$Companion;
+	public fun <init> ()V
+	public fun <init> (IIJIIZ)V
+	public synthetic fun <init> (IIJIIZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()I
+	public final fun component2 ()I
+	public final fun component3 ()J
+	public final fun component4 ()I
+	public final fun component5 ()I
+	public final fun component6 ()Z
+	public final fun copy (IIJIIZ)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;IIJIIZILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMaxDecompressionRatio ()I
+	public final fun getMaxListLength ()I
+	public final fun getMaxNestingDepth ()I
+	public final fun getMaxQuads ()J
+	public final fun getMaxUncompressedBytes ()I
+	public final fun getStrictValidation ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbLimits$Companion {
+	public final fun getDEFAULT ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbLimits;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbMetaTag {
+	public static final field BASE_IRI I
+	public static final field CONTENT_SHA256 I
+	public static final field DATASET_IRI I
+	public static final field HEADER_RDF_COMPACT I
+	public static final field INDEX_MASK I
+	public static final field INSTANCE Lcom/geoknoesis/kastor/rdf/rdfb/RdfbMetaTag;
+	public static final field MAX_TRIPLE_DEPTH I
+	public static final field PRESET_DESCRIPTOR I
+	public static final field SIGNATURE_ENVELOPE I
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbMetadataRecord {
+	public fun <init> (I[B)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTag ()I
+	public final fun getValue ()[B
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats {
+	public fun <init> (JJJ)V
+	public final fun component1 ()J
+	public final fun component2 ()J
+	public final fun component3 ()J
+	public final fun copy (JJJ)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats;JJJILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPredicateStats;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getDistinctObjects ()J
+	public final fun getDistinctSubjects ()J
+	public final fun getTriples ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbPreset {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset$Companion;
+	public static final field PRESET_DOMAIN_START I
+	public static final field PRESET_NONE I
+	public static final field PRESET_W3C_CORE_V1 I
+	public final fun getEntries ()Ljava/util/List;
+	public final fun getId ()I
+	public final fun getIri ()Ljava/lang/String;
+	public final fun getOrNull-k7FH240 (I)Ljava/lang/String;
+	public final fun getSha256 ()[B
+	public final fun getSize ()I
+	public final fun lookup (Ljava/lang/String;)Ljava/lang/Integer;
+	public final fun lookup-J_zqV-w (Ljava/lang/String;)Ljava/lang/Integer;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbPreset$Companion {
+	public final fun getNONE ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public final fun getW3C_CORE_V1 ()Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+	public final fun of (ILjava/lang/String;Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbPreset;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbProfile : java/lang/Enum {
+	public static final field COMPACT Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile$Companion;
+	public static final field INDEXED Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+	public final fun getCode ()I
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+	public static fun values ()[Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbProfile$Companion {
+	public final fun fromByte (I)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbProfile;
+}
+
+public final class com/geoknoesis/kastor/rdf/rdfb/RdfbQuad {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfTriple;Lcom/geoknoesis/kastor/rdf/RdfResource;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/RdfTriple;Lcom/geoknoesis/kastor/rdf/RdfResource;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/RdfTriple;
+	public final fun component2 ()Lcom/geoknoesis/kastor/rdf/RdfResource;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/RdfTriple;Lcom/geoknoesis/kastor/rdf/RdfResource;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbQuad;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/rdfb/RdfbQuad;Lcom/geoknoesis/kastor/rdf/RdfTriple;Lcom/geoknoesis/kastor/rdf/RdfResource;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/rdfb/RdfbQuad;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getGraph ()Lcom/geoknoesis/kastor/rdf/RdfResource;
+	public final fun getTriple ()Lcom/geoknoesis/kastor/rdf/RdfTriple;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+

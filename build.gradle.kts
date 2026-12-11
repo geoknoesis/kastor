@@ -523,6 +523,7 @@ val platformProjects = setOf(":bom", ":build-platform")
 val coverageFloors = mapOf(
   ":rdf:core" to "0.78", // measured 83.6% with serialization dispatch and round-trip contract tests
   ":rdf:holon" to "0.88", // measured 93.0% (2026-10-24)
+  ":rdf:rdfb" to "0.80",
   ":rdf:jena" to "0.85",
   ":rdf:rdf4j" to "0.90",
   ":rdf:reasoning" to "0.87", // measured 90.1%
@@ -556,6 +557,7 @@ val coverageFloors = mapOf(
 val branchCoverageFloors = mapOf(
   ":rdf:core" to "0.72",
   ":rdf:holon" to "0.72", // measured 77.1% (2026-10-24)
+  ":rdf:rdfb" to "0.68",
   ":rdf:jena" to "0.75",
   ":rdf:rdf4j" to "0.78",
   ":rdf:reasoning" to "0.80", // measured 83.1%
