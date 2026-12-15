@@ -140,8 +140,7 @@ class NativeRoundEightTest {
     // --- ill-formed parameter values -----------------------------------------------------------------------------------
 
     private fun assertIllFormed(shapes: String, vararg expected: String) {
-        val error = assertThrows(ShaclValidationException::class.java) { validate("ex:a ex:p 1 .", shapes) }
-        assertTrue(error.cause is ShapeCompileException, "cause: ${error.cause}")
+        val error = assertThrows(ShapeCompileException::class.java) { validate("ex:a ex:p 1 .", shapes) }
         for (part in expected) assertTrue(error.message.orEmpty().contains(part), "expected \"$part\" in: ${error.message}")
     }
 

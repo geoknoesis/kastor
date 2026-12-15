@@ -1,7 +1,5 @@
 # Getting Started with Kastor
 
-{% include version-banner.md %}
-
 This section contains everything you need to get up and running with the Kastor RDF framework.
 By the end of these pages, you will have a working repository, a small graph, and your first query result.
 

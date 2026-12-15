@@ -69,14 +69,14 @@ public final class com/geoknoesis/kastor/rdf/shacl/ConstraintType : java/lang/En
 
 public final class com/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig {
 	public fun <init> ()V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun copy-xsCThGc (Ljava/lang/String;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
-	public static synthetic fun copy-xsCThGc$default (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;Ljava/lang/String;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAuxiliaryGraphs ()Ljava/util/Map;
 	public final fun getDiscoverShapesGraphFromData ()Z
-	public final fun getShapesGraphNamedGraph-UX4i1w8 ()Ljava/lang/String;
+	public final fun getShapesGraphNamedGraph ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getValidationDataset ()Lcom/geoknoesis/kastor/rdf/Dataset;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
@@ -111,14 +111,14 @@ public final class com/geoknoesis/kastor/rdf/shacl/KastorShaclVocabulary {
 	public static final field PREFIX Ljava/lang/String;
 	public static final field VERSION Ljava/lang/String;
 	public static final field VOCABULARY_RESOURCE Ljava/lang/String;
-	public final fun getPatternTimeout-tqZU9bw ()Ljava/lang/String;
-	public final fun getPatternTooComplex-tqZU9bw ()Ljava/lang/String;
-	public final fun getReifier-tqZU9bw ()Ljava/lang/String;
-	public final fun getResultStatus-tqZU9bw ()Ljava/lang/String;
-	public final fun getResultStatusClass-tqZU9bw ()Ljava/lang/String;
+	public final fun getPatternTimeout ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getPatternTooComplex ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getReifier ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getResultStatus ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getResultStatusClass ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getTerms ()Ljava/util/List;
-	public final fun getUndefinedRecursion-tqZU9bw ()Ljava/lang/String;
-	public final fun getWarning-tqZU9bw ()Ljava/lang/String;
+	public final fun getUndefinedRecursion ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getWarning ()Lcom/geoknoesis/kastor/rdf/Iri;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/PerformanceProfile : java/lang/Enum {
@@ -192,6 +192,7 @@ public final class com/geoknoesis/kastor/rdf/shacl/ShaclValidation {
 	public static final fun memoryConstrainedValidator ()Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
 	public static final fun strictValidator ()Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
 	public static final fun supportedProfiles ()Ljava/util/List;
+	public static final fun toReportRdf (Lcom/geoknoesis/kastor/rdf/shacl/ValidationReport;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public static final fun validator ()Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
 	public static final fun validator (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
 	public static final fun validator (Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;)Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
@@ -541,7 +542,7 @@ public final class com/geoknoesis/kastor/rdf/shacl/ValidationViolation {
 	public final fun getResultPathNode ()Lcom/geoknoesis/kastor/rdf/RdfTerm;
 	public final fun getResultPathTriples ()Ljava/util/List;
 	public final fun getResultSeverityIri ()Ljava/lang/String;
-	public final fun getResultStatus-UX4i1w8 ()Ljava/lang/String;
+	public final fun getResultStatus ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getSeverity ()Lcom/geoknoesis/kastor/rdf/shacl/ViolationSeverity;
 	public final fun getShapeUri ()Ljava/lang/String;
 	public final fun getSourceConstraint ()Lcom/geoknoesis/kastor/rdf/RdfTerm;

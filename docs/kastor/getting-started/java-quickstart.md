@@ -1,7 +1,5 @@
 # Java 21 Quick Start (`RdfJava`)
 
-{% include version-banner.md %}
-
 > **Snapshot status:** `0.3.0-SNAPSHOT` is not yet published on Maven Central. Install from a local checkout with `./gradlew publishToMavenLocal` and enable `mavenLocal()`, or configure a composite build as shown in [Installation](installation.md#consume-the-development-source). Tagged releases publish via [Maven Central Portal](https://central.sonatype.com/).
 
 Every Kastor artifact compiles for **JDK 21** and ships a dedicated Java entry point, **`com.geoknoesis.kastor.rdf.RdfJava`**, alongside `@JvmStatic` factories on **`Rdf`** and **`ShaclValidation`**.

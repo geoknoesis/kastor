@@ -2,6 +2,8 @@
 package com.geoknoesis.kastor.rdf.rdfb
 
 import com.geoknoesis.kastor.rdf.Iri
+import com.geoknoesis.kastor.rdf.RdfErrorCode
+import com.geoknoesis.kastor.rdf.RdfExtensionException
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTriple
@@ -114,7 +116,7 @@ public class RdfbException(
     public val offset: Int,
     message: String,
     cause: Throwable? = null
-) : RuntimeException("RDF-B $code at byte $offset: $message", cause)
+) : RdfExtensionException("RDF-B $code at byte $offset: $message", RdfErrorCode.FORMAT_PARSE_ERROR, cause)
 
 /**
  * Resource limits enforced on untrusted RDF-B 1.2 inputs (spec §10.1).

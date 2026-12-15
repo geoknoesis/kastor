@@ -16,7 +16,7 @@ dependencies {
     // Turtle / RDF/XML round-trip uses Rdf.parse / RdfGraph.serialize (provider SPI).
     runtimeOnly(project(":rdf:jena"))
 
-    // OWL API 4.x + HermiT (versions aligned; isolated to this module).
+    // OWL API 5.x + HermiT (versions aligned; isolated to this module).
     implementation(libs.owlapi.distribution)
     implementation(libs.hermit)
 

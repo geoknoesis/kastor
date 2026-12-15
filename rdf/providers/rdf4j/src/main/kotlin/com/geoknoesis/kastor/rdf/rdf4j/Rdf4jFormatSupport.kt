@@ -377,7 +377,41 @@ internal object Rdf4jFormatSupport {
     fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions = SerializationOptions.DEFAULT): String {
         val rdf4jFormat = toRdf4jFormat(format)
         val rdf4jRepo = repository as? Rdf4jRepository
-            ?: throw UnsupportedOperationException("Rdf4jFormatSupport can only serialize RDF4J repositories")
+        if (rdf4jRepo == null) {
+            // Generic RdfRepository fallback (e.g. MemoryRepository or foreign provider)
+            val writer = StringWriter()
+            try {
+                val handler = writerFor(rdf4jFormat, writer, options)
+                handler.startRDF()
+                val vf = org.eclipse.rdf4j.model.impl.SimpleValueFactory.getInstance()
+                val defaultReifies = HashSet<RdfTriple>()
+                repository.defaultGraph.getTriplesSequence().forEach { triple ->
+                    val stmt = vf.createStatement(
+                        Rdf4jTerms.toRdf4jResource(triple.subject),
+                        Rdf4jTerms.toRdf4jIri(triple.predicate),
+                        Rdf4jTerms.toRdf4jValue(triple.obj),
+                    )
+                    writeView(stmt, null, defaultReifies, handler)
+                }
+                for (graphIri in repository.listGraphs()) {
+                    val ctx = vf.createIRI(graphIri.value)
+                    val namedReifies = HashSet<RdfTriple>()
+                    repository.getGraph(graphIri).getTriplesSequence().forEach { triple ->
+                        val stmt = vf.createStatement(
+                            Rdf4jTerms.toRdf4jResource(triple.subject),
+                            Rdf4jTerms.toRdf4jIri(triple.predicate),
+                            Rdf4jTerms.toRdf4jValue(triple.obj),
+                            ctx,
+                        )
+                        writeView(stmt, ctx, namedReifies, handler)
+                    }
+                }
+                handler.endRDF()
+                return rdf12Text(rdf4jFormat, writer.toString())
+            } catch (e: org.eclipse.rdf4j.rio.RDFHandlerException) {
+                throw RdfFormatException.Generic("Failed to serialize dataset: ${e.message}", RdfErrorCode.FORMAT_SERIALIZATION_ERROR, e)
+            }
+        }
 
         return rdf4jRepo.withConnection { connection ->
             val writer = StringWriter()

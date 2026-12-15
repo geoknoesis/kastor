@@ -29,7 +29,7 @@ dependencies {
   runtimeOnly(project(":rdf:rdf4j"))
   
   // RDF4J SHACL support
-  implementation("org.eclipse.rdf4j:rdf4j-shacl:${libs.versions.rdf4j.get()}")
+  implementation(libs.rdf4j.shacl)
   
   testImplementation(libs.kotlin.test)
 

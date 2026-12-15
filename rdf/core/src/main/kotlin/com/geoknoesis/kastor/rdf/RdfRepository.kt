@@ -162,8 +162,8 @@ public interface RdfRepository : Dataset, SparqlMutable {
      * **Example:**
      * ```kotlin
      * repo.transaction {
-     *     repo.addTriple(triple1)
-     *     repo.addTriple(triple2)
+     *     editDefaultGraph().addTriple(triple1)
+     *     editDefaultGraph().addTriple(triple2)
      *     // If any operation throws, all changes are rolled back
      * }
      * ```

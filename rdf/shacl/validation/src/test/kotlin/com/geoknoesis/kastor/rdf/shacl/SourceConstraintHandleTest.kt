@@ -48,7 +48,10 @@ class SourceConstraintHandleTest {
         val data = Rdf.parse("<http://example.com/ns#a> <http://example.com/ns#p> 7 .", RdfFormat.TURTLE)
         val report = NativeShaclValidator(ValidationConfig.default()) { JenaProvider().createRepository("memory", RdfConfig()) }
             .validate(data, shapes)
-        val handle = report.violations.single().context[SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY] as SourceConstraintTriples
+        val violation = report.violations.single()
+        assertFalse(SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY in violation.context, "internal handle must not leak into public context")
+        val handle = violation.sourceConstraintTriples
+            ?: error("expected internal sourceConstraintTriples handle on expression violation")
         val describe = SourceConstraintTriples::class.java.getDeclaredField("describe").apply { isAccessible = true }.get(handle)
         val captured = describe.javaClass.declaredFields.map { it.apply { isAccessible = true }.get(describe) }
         assertTrue(captured.none { it is CompiledShapeGraph }, "the describe function captures ${captured.map { it?.javaClass }}")

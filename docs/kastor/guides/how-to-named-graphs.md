@@ -1,7 +1,5 @@
 # How to Work with Named Graphs
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** datasets, default vs named graphs → [Datasets](../concepts/datasets.md), [**Glossary**](../concepts/glossary.md). **Reference:** graph lifecycle and SPARQL → [Core API](../api/core-api.md).
 
 ## Problem

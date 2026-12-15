@@ -131,14 +131,31 @@ public class SparqlGraph(
             }
             return root
         }
-        fun blankIds(t: RdfTriple) = listOfNotNull((t.subject as? BlankNode)?.id, (t.obj as? BlankNode)?.id)
+        fun collectBlankIds(term: RdfTerm, out: MutableList<String>) {
+            when (term) {
+                is BlankNode -> out += term.id
+                is TripleTerm -> {
+                    collectBlankIds(term.triple.subject, out)
+                    collectBlankIds(term.triple.obj, out)
+                }
+                else -> Unit
+            }
+        }
+        fun blankIds(t: RdfTriple): List<String> {
+            val ids = ArrayList<String>(2)
+            collectBlankIds(t.subject, ids)
+            collectBlankIds(t.obj, ids)
+            return ids
+        }
         for (t in triples) {
             val ids = blankIds(t)
             ids.forEach { parent.putIfAbsent(it, it) }
-            if (ids.size == 2) {
-                val a = find(ids[0])
-                val b = find(ids[1])
-                if (a != b) parent[b] = a
+            if (ids.size >= 2) {
+                val root = find(ids[0])
+                for (i in 1 until ids.size) {
+                    val other = find(ids[i])
+                    if (root != other) parent[other] = root
+                }
             }
         }
         val components = LinkedHashMap<Any, MutableList<RdfTriple>>()

@@ -1,7 +1,5 @@
 # 🏗️ Installation Guide
 
-{% include version-banner.md %}
-
 > **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
 
 This guide will walk you through installing and setting up Kastor RDF in your Kotlin project.

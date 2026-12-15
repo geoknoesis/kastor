@@ -365,8 +365,8 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/ExplanationOpti
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/FindingExplanation {
-	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-CPH3svY ()Ljava/lang/String;
+	public fun <init> (Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
 	public final fun component2 ()Ljava/lang/String;
 	public final fun component3 ()Ljava/lang/String;
 	public final fun component4 ()Ljava/util/List;
@@ -374,11 +374,11 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/FindingExplanat
 	public final fun component6 ()Ljava/lang/String;
 	public final fun component7 ()Ljava/lang/String;
 	public final fun component8 ()Ljava/lang/String;
-	public final fun copy-810DiZQ (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;
-	public static synthetic fun copy-810DiZQ$default (Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;
+	public final fun copy (Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingExplanation;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getConfidenceNote ()Ljava/lang/String;
-	public final fun getFindingRef-CPH3svY ()Ljava/lang/String;
+	public final fun getFindingRef ()Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
 	public final fun getModelId ()Ljava/lang/String;
 	public final fun getPromptRunId ()Ljava/lang/String;
 	public final fun getProviderKind ()Ljava/lang/String;
@@ -391,27 +391,20 @@ public final class com/geoknoesis/kastor/ontoquality/explanation/FindingExplanat
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/FindingRef {
 	public static final field Companion Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef$Companion;
-	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
-	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun <init> (Ljava/lang/String;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
-	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
-	public static final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
+	public static final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
+	public static final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;I)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
 	public final fun getHexSha256 ()Ljava/lang/String;
 	public fun hashCode ()I
-	public static fun hashCode-impl (Ljava/lang/String;)I
-	public static final fun of (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun of (Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
 	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/explanation/FindingRef$Companion {
-	public final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
-	public final fun from-6lKCVbs (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;I)Ljava/lang/String;
-	public final fun from-95-FFjg (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Ljava/lang/String;
-	public final fun of (Ljava/lang/String;)Ljava/lang/String;
-	public final fun of-95-FFjg (Ljava/lang/String;)Ljava/lang/String;
+	public final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
+	public final fun from (Lcom/geoknoesis/kastor/ontoquality/QualityFinding;I)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
+	public final fun of (Ljava/lang/String;)Lcom/geoknoesis/kastor/ontoquality/explanation/FindingRef;
 }
 
 public abstract interface class com/geoknoesis/kastor/ontoquality/explanation/QualityExplanationEnricher {

@@ -12,11 +12,16 @@ internal object TurtleSerializer {
         reportIri: String = "urn:kastor:metrics:report:${UUID.randomUUID()}",
     ): String {
         val node = reportIri.trim()
-        require(node.isNotEmpty() && !node.any { it.isWhitespace() || it == '<' || it == '>' }) {
+        require(node.isNotEmpty() && !node.any { it.code <= 0x20 || it in "<>\"{}|^`\\" }) {
             "Invalid metrics report IRI: '$reportIri'"
         }
         val props = LinkedHashMap<String, String>()
-        props["kastor-m:moduleVersion"] = "\"${report.moduleVersion}\""
+        val escapedVersion = report.moduleVersion
+            .replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+        props["kastor-m:moduleVersion"] = "\"$escapedVersion\""
         props["dct:created"] = "\"${report.computedAt}\"^^xsd:dateTime"
 
         val g = report.graph

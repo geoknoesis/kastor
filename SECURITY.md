@@ -17,7 +17,7 @@ Security updates are applied to the **latest minor release on `main`** and, when
 Preferred channels (pick one):
 
 1. **GitHub private reporting** (enabled as of 2026-09-30; verify with `gh api repos/geoknoesis/kastor/private-vulnerability-reporting`): **Security** tab → **Report a vulnerability**. This keeps details private to maintainers.
-2. **Email:** [stephanef@geoknoesis.com](mailto:stephanef@geoknoesis.com) with subject line starting with `[Kastor Security]`.
+2. **Email:** [security@geoknoesis.com](mailto:security@geoknoesis.com) with subject line starting with `[Kastor Security]`.
 
 Include a **short description** of the issue, affected components (e.g. `rdf:core`, `kastor-gen:runtime`), and steps to reproduce if you can share them safely.
 

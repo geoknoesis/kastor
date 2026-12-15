@@ -114,13 +114,13 @@ class ModelCacheSelfHealTest {
             assertTrue(missing.message!!.contains("offline"), missing.message)
             assertEquals(0, requests.get())
 
-            // Corrupt cache is deleted and fails fast in offline mode with zero HTTP calls.
+            // Corrupt cache fails fast in offline mode with zero HTTP calls and without mutating a potentially read-only cache dir.
             Files.write(target, "corrupt".toByteArray())
             assertFailsWith<IllegalStateException> {
                 ModelDownloader.ensureFile(target, uri, goodHash, "model.onnx", DownloadBudget(Duration.ofSeconds(10)), allowDownload = false)
             }
             assertEquals(0, requests.get())
-            assertFalse(Files.exists(target, LinkOption.NOFOLLOW_LINKS))
+            assertTrue(Files.exists(target, LinkOption.NOFOLLOW_LINKS))
 
             // Valid cached file succeeds in offline mode with zero HTTP calls.
             Files.write(target, good)

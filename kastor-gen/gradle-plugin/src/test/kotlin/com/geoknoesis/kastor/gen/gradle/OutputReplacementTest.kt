@@ -50,7 +50,7 @@ class OutputReplacementTest {
     }
 
     private fun pkg(t: OntologyGenerationTask) = File(t.outputDirectory.get().asFile, "demo/domain")
-    private fun manifest(t: OntologyGenerationTask) = File(t.outputDirectory.get().asFile, ".kastor-generated-files").readLines().filter { it.isNotBlank() }
+    private fun manifest(t: OntologyGenerationTask) = t.manifestFile.get().asFile.readLines().filter { it.isNotBlank() }
 
     @Test
     fun `a transiently locked file is retried with backoff until the move succeeds`() {

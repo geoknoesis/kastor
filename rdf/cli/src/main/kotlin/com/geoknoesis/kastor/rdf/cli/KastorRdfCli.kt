@@ -112,6 +112,12 @@ internal fun runCli(args: List<String>, out: PrintStream, err: PrintStream, runt
                 printUsage(out)
                 EXIT_OK
             }
+            "--version", "-V" -> {
+                expectAtMost(args.drop(1), 0)
+                val version = CliRuntime::class.java.`package`?.implementationVersion ?: "dev"
+                out.println("kastor-rdf $version")
+                EXIT_OK
+            }
             "parse" -> cmdParse(args.drop(1), out, runtime)
             "to-turtle" -> cmdToTurtle(args.drop(1), out, runtime)
             "diff" -> cmdDiff(args.drop(1), out, err, runtime)

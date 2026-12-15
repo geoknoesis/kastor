@@ -1,7 +1,5 @@
 # Compact DSL Guide - Vocabulary Agnostic
 
-{% include version-banner.md %}
-
 The Kastor RDF API provides a **vocabulary-agnostic** core API with multiple syntax options for creating RDF triples. The core API makes **no assumptions** about specific vocabularies, allowing you to work with any RDF vocabulary.
 
 > **Note**: For creating ontologies and vocabularies, see the specialized DSL guides:

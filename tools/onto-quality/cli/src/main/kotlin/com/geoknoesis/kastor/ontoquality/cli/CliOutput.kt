@@ -11,10 +11,12 @@ import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.BlankNode
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Literal
+import com.geoknoesis.kastor.rdf.RdfFormat
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.TrueLiteral
 import com.geoknoesis.kastor.rdf.bnode
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
+import com.geoknoesis.kastor.rdf.provider.MemoryGraph
+import com.geoknoesis.kastor.rdf.serialize
 import com.geoknoesis.kastor.rdf.shacl.toShaclValidationReportRdf
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -115,11 +117,11 @@ internal val REPORT_TRUNCATED = Iri("${ONTO_QA_REPORT_NAMESPACE}reportTruncated"
 internal fun turtleReport(report: QualityReport): String {
     val node = bnode("ValidationReport")
     val rdf = report.underlying.toShaclValidationReportRdf(node)
-    if (!report.truncated) return JenaBridge.toString(rdf, "TURTLE")
-    val marked = JenaBridge.createEmptyModel()
+    if (!report.truncated) return rdf.serialize(RdfFormat.TURTLE)
+    val marked = MemoryGraph()
     marked.addTriples(rdf.getTriples())
     marked.addTriple(RdfTriple(node, REPORT_TRUNCATED, TrueLiteral))
-    return JenaBridge.toString(marked, "TURTLE")
+    return marked.serialize(RdfFormat.TURTLE)
 }
 
 /**

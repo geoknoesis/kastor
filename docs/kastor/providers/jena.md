@@ -11,7 +11,6 @@ The enhanced Jena implementation provides:
 - **Transaction Management**: Built-in transaction support
 - **Inference Capabilities**: RDFS and OWL inference
 - **RDF 1.2 Triple Terms**: Triple terms and `rdf:reifies` support
-- **Repository Manager Integration**: Works seamlessly with the RepositoryManager
 
 ### Version alignment
 

@@ -1,7 +1,5 @@
 ## Remote SPARQL endpoint
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — connect Kastor to a running SPARQL HTTP service. Terms (**endpoint**, **dataset**) → [**Glossary**](../concepts/glossary.md). Task-only wiring → [How to Use Datasets](../guides/how-to-use-datasets.md).
 
 ### Goal

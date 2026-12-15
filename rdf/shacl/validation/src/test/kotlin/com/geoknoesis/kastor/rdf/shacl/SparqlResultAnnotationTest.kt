@@ -71,10 +71,8 @@ class SparqlResultAnnotationTest {
 
     @ParameterizedTest @ValueSource(strings = ["jena", "rdf4j"])
     fun `annotation property must be a single IRI`(provider: String) {
-        // The validator wraps a shapes-graph compile failure in a ShaclValidationException.
         for (annotation in listOf("sh:annotationVarName \"time\"", "sh:annotationProperty \"time\"")) {
-            val e = assertThrows(ShaclValidationException::class.java) { validate(provider, data, shapes(annotation)) }
-            assertTrue(e.cause is ShapeCompileException, "cause was ${e.cause}")
+            assertThrows(ShapeCompileException::class.java) { validate(provider, data, shapes(annotation)) }
         }
     }
 
@@ -82,10 +80,9 @@ class SparqlResultAnnotationTest {
     fun `annotation property cannot be a SHACL term`(provider: String) {
         // An sh: property (e.g. sh:focusNode) would overwrite the structure of the validation result.
         for (property in listOf("sh:focusNode", "sh:resultMessage", "sh:somethingElse")) {
-            val e = assertThrows(ShaclValidationException::class.java) {
+            assertThrows(ShapeCompileException::class.java) {
                 validate(provider, data, shapes("sh:annotationProperty $property ; sh:annotationVarName \"time\""))
             }
-            assertTrue(e.cause is ShapeCompileException, "cause was ${e.cause}")
         }
     }
 }

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
 /**
  * Kastor Hello World Example
- * 
- * This is a simple, runnable example that demonstrates:
- * - Creating an RDF repository
+ *
+ * Demonstrates:
+ * - Creating a managed RDF repository (`use { ... }`)
  * - Adding RDF data using the DSL
- * - Querying the data with SPARQL
- * - Serializing the graph
- * 
+ * - Querying triples via indexed `find(...)` and SPARQL
+ * - Serializing the graph to Turtle
+ *
  * Run this example:
  *   ./gradlew :examples:hello-world:run
  *   or
@@ -20,59 +20,40 @@ import com.geoknoesis.kastor.rdf.vocab.RDF
 
 fun main() {
     println("=== Kastor Hello World ===\n")
-    
-    // Create an in-memory repository (using Jena for SPARQL support)
-    // Note: For a simple example, we'll query the graph directly instead of using SPARQL
-    val repo = Rdf.memory()
-    println("✓ Created in-memory repository")
-    
-    // Add RDF data using the DSL
-    repo.add {
-        prefixes {
-            put("foaf", "http://xmlns.com/foaf/0.1/")
-            put("ex", "http://example.org/")
+
+    Rdf.memory().use { repo ->
+        println("Created in-memory repository")
+
+        repo.add {
+            val alice = iri("http://example.org/alice")
+            alice - RDF.type - FOAF.Person
+            alice has FOAF.name with "Alice"
+            alice has FOAF.age with 30
+
+            val bob = iri("http://example.org/bob")
+            bob - RDF.type - FOAF.Person
+            bob has FOAF.name with "Bob"
+            bob has FOAF.age with 25
+            bob has FOAF.knows with alice
         }
-        
-        val alice = iri("http://example.org/alice")
-        alice has FOAF.name with "Alice"
-        alice has FOAF.age with 30
-        alice - RDF.type - FOAF.Person
-        
-        val bob = iri("http://example.org/bob")
-        bob has FOAF.name with "Bob"
-        bob has FOAF.age with 25
-        bob - RDF.type - FOAF.Person
-        bob has FOAF.knows with alice
+        println("Added RDF data using DSL")
+
+        println("\nQuery Results:")
+        val persons = repo.defaultGraph.find(null, RDF.type, FOAF.Person).map { it.subject }
+        persons.forEach { person ->
+            val name = (repo.defaultGraph.find(person, FOAF.name, null).firstOrNull()?.obj as? Literal)?.lexical ?: "Unknown"
+            val age = (repo.defaultGraph.find(person, FOAF.age, null).firstOrNull()?.obj as? Literal)?.lexical?.toIntOrNull() ?: 0
+            println("  - $name is $age years old")
+        }
+
+        try {
+            val turtle = repo.defaultGraph.serialize(RdfFormat.TURTLE)
+            println("\nSerialized Graph (Turtle):")
+            println(turtle)
+        } catch (e: RdfFormatException) {
+            println("\nSerialization not available on this classpath (add rdf-jena or rdf-rdf4j): ${e.message}")
+        }
     }
-    println("✓ Added RDF data using DSL")
-    
-    // Query the data directly from the graph
-    println("\n✓ Query Results:")
-    val persons = repo.defaultGraph.getTriples()
-        .filter { it.predicate == RDF.type && it.obj == FOAF.Person }
-        .map { it.subject }
-    
-    persons.forEach { person ->
-        val nameTriple = repo.defaultGraph.getTriples()
-            .firstOrNull { it.subject == person && it.predicate == FOAF.name }
-        val ageTriple = repo.defaultGraph.getTriples()
-            .firstOrNull { it.subject == person && it.predicate == FOAF.age }
-        
-        val name = (nameTriple?.obj as? Literal)?.lexical ?: "Unknown"
-        val age = (ageTriple?.obj as? Literal)?.lexical?.toIntOrNull() ?: 0
-        println("  - $name is $age years old")
-    }
-    
-    // Serialize the graph (if supported)
-    try {
-        val turtle = repo.defaultGraph.serialize(RdfFormat.TURTLE)
-        println("\n✓ Serialized Graph (Turtle):")
-        println(turtle)
-    } catch (e: Exception) {
-        println("\n✓ Serialization not available for memory repository")
-        println("  (Use Jena or RDF4J provider for serialization support)")
-    }
-    
+
     println("\n=== Done ===")
 }
-

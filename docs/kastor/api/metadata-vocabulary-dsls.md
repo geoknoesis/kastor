@@ -1,7 +1,5 @@
 # Metadata, catalog, and geometry DSLs
 
-{% include version-banner.md %}
-
 This guide covers optional **`TripleDsl` / `GraphDsl`** helpers for widely used catalog, metadata, VoID, GeoSPARQL, and OWL-Time assertions. They follow the same pattern as the [BFO DSL Guide](bfo-dsl-guide.md) and [PROV-O DSL Guide](prov-o-dsl-guide.md): a scoped block that appends standard triples using vocabulary IRIs from `com.geoknoesis.kastor.rdf.vocab`.
 
 Built-in QName prefixes include **`dcat`**, **`dcterms`**, **`void`**, **`geo`**, and **`time`** (see [Vocabularies](../concepts/vocabularies.md)).

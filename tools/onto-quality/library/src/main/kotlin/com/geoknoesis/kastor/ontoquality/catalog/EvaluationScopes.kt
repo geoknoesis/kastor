@@ -7,7 +7,7 @@ import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTriple
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
+import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 
 /**
  * Which graph a detector evaluates when a reasoner is on: every targeted shape of a catalogue carries
@@ -39,7 +39,7 @@ internal class EvaluationScopes private constructor(
         val (kept, dropped) = if (scope == Scope.ASSERTED) asserted to entailed else entailed to asserted
         if (kept.isEmpty()) return null
         if (dropped.isEmpty()) return shapes
-        val out = JenaBridge.createEmptyModel()
+        val out = MemoryGraph()
         out.addTriples(shapes.getTriples())
         out.addTriples(dropped.map { RdfTriple(it, DEACTIVATED, Literal(true)) })
         return out

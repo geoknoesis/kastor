@@ -1,7 +1,5 @@
 # How to Parse RDF into a Graph
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide** — task-focused steps. **Explanation:** [RDF Fundamentals](../concepts/rdf-fundamentals.md). **Reference:** parsing overloads and formats → [API](../api/api-reference.md), `RdfFormat`.
 
 ## Problem

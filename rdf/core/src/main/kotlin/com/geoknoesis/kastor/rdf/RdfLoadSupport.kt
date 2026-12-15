@@ -6,7 +6,14 @@ import java.io.FileNotFoundException
 
 internal object RdfFactorySupport {
     fun memory(): RdfRepository {
-        val provider = RdfProviderRegistry.discoverProviders().firstOrNull {
+        val preferredId = DefaultRdfProvider.get().takeIf { it != DefaultRdfProvider.DEFAULT_PROVIDER_ID }
+        val discovered = RdfProviderRegistry.discoverProviders()
+        val ordered = if (preferredId != null) {
+            discovered.filter { it.id == preferredId } + discovered.filterNot { it.id == preferredId }
+        } else {
+            discovered
+        }
+        val provider = ordered.firstOrNull {
             it !is com.geoknoesis.kastor.rdf.provider.MemoryRepositoryProvider && it.supportsVariant("memory") &&
                 runCatching { it.getCapabilities("memory").declaresSparqlSupport() }.getOrDefault(false)
         } ?: throw RdfProviderException(
@@ -69,11 +76,13 @@ internal object RdfFactorySupport {
 
     fun buildRepository(builder: Rdf.RdfRepositoryBuilder): RdfRepository {
         val options = buildMap<String, String> {
+            putAll(builder.snapshotOptions())
             // Only thread `location` through when the caller explicitly set it.
             // This avoids handing a phantom `data` directory to memory variants
             // that do not need any storage path.
             builder.location?.let { put("location", it) }
-            put("inference", builder.inference.toString())
+            putIfAbsent("inference", builder.inference.toString())
+            if (builder.inference) put("inference", "true")
         }
         val config = RdfConfig(
             providerId = builder.providerId,

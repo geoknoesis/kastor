@@ -121,6 +121,7 @@ internal object SparqlExpressionRenderer {
             "${renderOperand(expr.expression, Precedence.ADDITIVE)} ${if (expr.negated) "NOT IN" else "IN"} " +
                 "(${expr.values.joinToString(", ") { renderExpression(it) }})"
         is ExistsExpressionAst -> "${if (expr.negated) "NOT EXISTS" else "EXISTS"} ${SparqlRenderer.renderGroup(expr.pattern, 0)}"
+        is BooleanFilterAst -> renderExpression(expr.expression)
         is FunctionCallAst ->
             "${SparqlSyntax.functionName(expr.name)}(${expr.arguments.joinToString(", ") { renderExpression(it) }})"
         is ConditionalExpressionAst ->
@@ -149,6 +150,7 @@ internal object SparqlExpressionRenderer {
         is AndExpressionAst, is OrExpressionAst, is ArithmeticExpressionAst -> Precedence.PRIMARY
         // Terms, calls, IF and aggregates are primary expressions; their arguments are complete expressions.
         is TermExpressionAst, is FunctionCallAst, is ConditionalExpressionAst, is AggregateExpressionAst -> Precedence.PRIMARY
+        is BooleanFilterAst -> precedence(expr.expression)
     }
 
     /** [expr] as an operand of an operator that needs at least [required]: bracketed when it binds less tightly. */
@@ -202,6 +204,7 @@ internal object SparqlExpressionRenderer {
         // Rendered as `(left op right)`.
         is AndExpressionAst, is OrExpressionAst, is ArithmeticExpressionAst -> true
         is ComparisonExpressionAst, is NotExpressionAst, is ConditionalExpressionAst, is InExpressionAst, is UnaryMinusExpressionAst -> false
+        is BooleanFilterAst -> isOrderConstraintOrVar(expression.expression)
     }
 
     fun containsVariable(term: RdfTerm): Boolean = when (term) {
@@ -269,6 +272,7 @@ internal class SparqlBlankNodeScopes {
             }
             is AggregateExpressionAst -> expression.expression?.let(::walkExists)
             is ArithmeticExpressionAst -> { walkExists(expression.left); walkExists(expression.right) }
+            is BooleanFilterAst -> walkExists(expression.expression)
         }
     }
 

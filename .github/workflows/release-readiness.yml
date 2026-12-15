@@ -16,6 +16,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release-readiness-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   performance:
     uses: ./.github/workflows/performance-regression.yml

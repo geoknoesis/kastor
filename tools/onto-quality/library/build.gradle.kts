@@ -13,8 +13,6 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileKotlin").co
 }
 
 dependencies {
-  implementation(libs.jena.core)
-
   api(project(":rdf:core"))
   api(project(":rdf:shacl-validation"))
   api(libs.kotlinx.coroutines.core)
@@ -23,12 +21,12 @@ dependencies {
   // HermiT carries LGPL-3.0 / LGPL-2.1 runtime dependencies and is discovered via ReasonerRegistry SPI only
   // when explicitly added by a consumer; keep it test-only here so LGPL never propagates to published artifacts.
   testRuntimeOnly(project(":rdf:reasoning-hermit"))
-  implementation(project(":rdf:jena"))
-  implementation(project(":rdf:jena-reasoning"))
-  implementation(libs.jena.arq)
+  // RDF parsing/serialization and RDFS/OWL-RL reasoning are discovered through Kastor SPI providers at runtime.
+  testRuntimeOnly(project(":rdf:jena"))
+  testRuntimeOnly(project(":rdf:jena-reasoning"))
   testImplementation(project(":tools:onto-quality-embed"))
   testImplementation(project(":tools:onto-quality-metrics"))
-  testImplementation("org.junit.jupiter:junit-jupiter-params:${libs.versions.junit.get()}")
+  testImplementation(libs.junit.params)
 }
 
 publishing {

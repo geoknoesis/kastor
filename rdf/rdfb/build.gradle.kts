@@ -21,7 +21,7 @@ publishing {
       artifact(tasks.named("sourcesJar"))
       artifact(tasks.named("javadocJar"))
       artifactId = "rdf-rdfb"
-      pom.description.set("Pure-Kotlin RDF 1.2 Binary Format (RDF-B 1.2) Compact and Indexed encoder, decoder, and query engine.")
+      pom.description.set("Pure-Kotlin RDF-B compact binary RDF 1.2 serialization and indexed triple store.")
     }
   }
 }

@@ -1,7 +1,5 @@
 # Kastor Query DSL Tutorial
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — learn the Kotlin query DSL alongside SPARQL concepts. **Reference:** [Compact DSL Guide](../api/compact-dsl-guide.md). **Terms:** [**Glossary**](../concepts/glossary.md).
 
 ### Goal

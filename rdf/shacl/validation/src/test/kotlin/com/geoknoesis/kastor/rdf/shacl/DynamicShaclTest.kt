@@ -332,8 +332,7 @@ class DynamicShaclTest {
 
     @Test
     fun `a blank node that is no node expression at a dynamic parameter is a compile error`() {
-        val error = assertThrows(ShaclValidationException::class.java) { validate("jena", "ex:a ex:v 1 .", prop("sh:minCount [ ex:foo 1 ]")) }
-        assertTrue(error.cause is ShapeCompileException, error.toString())
+        val error = assertThrows(ShapeCompileException::class.java) { validate("jena", "ex:a ex:v 1 .", prop("sh:minCount [ ex:foo 1 ]")) }
         assertTrue("neither a constant nor a node expression" in error.message.orEmpty(), error.message)
     }
 

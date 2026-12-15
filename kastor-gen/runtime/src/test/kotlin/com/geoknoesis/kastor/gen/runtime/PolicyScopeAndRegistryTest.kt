@@ -263,7 +263,7 @@ class PolicyScopeAndRegistryTest {
       val method = literals.methods.first { it.name == name || it.name.startsWith("$name-") }
       assertTrue(method.isAnnotationPresent(Deprecated::class.java), "$name should be @Deprecated")
     }
-    val kept = literals.methods.first { it.name.startsWith("rdfLiteral-") }
+    val kept = literals.methods.first { it.name == "rdfLiteral" || it.name.startsWith("rdfLiteral-") }
     assertTrue(!kept.isAnnotationPresent(Deprecated::class.java))
   }
 }

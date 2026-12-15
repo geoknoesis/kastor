@@ -65,15 +65,15 @@ class JavaInteropTest {
   @Test
   void findingRefAndEnricherHelpersAreCallableFromJava() throws Exception {
     String hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
-    String ref = FindingRef.of(hex.toUpperCase());
-    assertEquals(hex, ref);
+    FindingRef ref = FindingRef.of(hex.toUpperCase());
+    assertEquals(hex, ref.getHexSha256());
     assertThrows(IllegalArgumentException.class, () -> FindingRef.of("not-hex"));
 
     QualityChecker checker = QualityChecker.builder(ShaclValidation.INSTANCE.validator())
         .addCatalog(BundledCatalogs.INSTANCE.getOWL_QUALITY()).build();
     QualityReport report = checker.check(Rdf.INSTANCE.parse(TURTLE, RdfFormat.TURTLE));
-    String fromFinding = FindingRef.from(report.getFindings().get(0));
-    assertEquals(64, fromFinding.length());
+    FindingRef fromFinding = FindingRef.from(report.getFindings().get(0));
+    assertEquals(64, fromFinding.getHexSha256().length());
 
     QualityExplanationEnricher stub = (r, opts, cont) -> new ExplainedQualityReport(r, Collections.emptyList());
     ExplainedQualityReport blocking = QualityExplanationEnricher.enrichBlocking(stub, report, new ExplanationOptions());

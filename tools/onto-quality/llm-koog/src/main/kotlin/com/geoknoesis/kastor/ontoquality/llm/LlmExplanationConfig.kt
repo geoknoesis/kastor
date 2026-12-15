@@ -4,6 +4,7 @@ package com.geoknoesis.kastor.ontoquality.llm
 import ai.koog.prompt.executor.clients.anthropic.AnthropicModels
 import ai.koog.prompt.executor.clients.openai.OpenAIModels
 import ai.koog.prompt.executor.ollama.client.OllamaModels
+import ai.koog.prompt.llm.LLMCapability
 import ai.koog.prompt.llm.LLMProvider
 import ai.koog.prompt.llm.LLModel
 import com.geoknoesis.kastor.ontoquality.SecretRedaction
@@ -319,7 +320,11 @@ public class LlmExplanationConfig @JvmOverloads public constructor(
             "gpt-4o",
             "gpt4o",
             -> OpenAIModels.Chat.GPT4o
-            else -> LLModel(LLMProvider.OpenAI, mid)
+            else ->
+                OpenAIModels.Chat.GPT4oMini.copy(
+                    id = mid,
+                    capabilities = OpenAIModels.Chat.GPT4oMini.capabilities?.filterNot { it is LLMCapability.Schema },
+                )
         }
 
     private fun normalizeAnthropicExplicit(mid: String): LLModel =
@@ -328,8 +333,13 @@ public class LlmExplanationConfig @JvmOverloads public constructor(
             "claude-sonnet-4-5",
             -> AnthropicModels.Sonnet_4_5
             "haiku",
+            "claude-haiku-4-5",
             -> AnthropicModels.Haiku_4_5
-            else -> LLModel(LLMProvider.Anthropic, mid)
+            else ->
+                AnthropicModels.Sonnet_4_5.copy(
+                    id = mid,
+                    capabilities = AnthropicModels.Sonnet_4_5.capabilities?.filterNot { it is LLMCapability.Schema },
+                )
         }
 
     private fun normalizeOllamaExplicit(mid: String): LLModel =

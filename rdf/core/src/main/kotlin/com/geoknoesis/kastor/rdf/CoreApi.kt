@@ -35,7 +35,7 @@ public interface SparqlQueryable : Closeable {
     /** Consume rows inside their resource scope; do not retain the sequence. */
     @Throws(RdfException::class)
     public fun <T> withSelectRows(query: SparqlSelect, consume: (Sequence<BindingSet>) -> T): T =
-        consume(select(query).asSequence())
+        select(query).use { result -> consume(result.asSequence()) }
     /**
      * Execute with real initial bindings and a provider-enforced query timeout.
      *
@@ -94,14 +94,3 @@ public interface SparqlMutable : SparqlQueryable {
     @Throws(RdfException::class)
     public fun update(query: UpdateQuery): Unit
 }
-
-/**
- * @deprecated Use [SparqlQueryable] for read-only queries or [SparqlMutable] for mutable operations.
- * This type alias is provided for backward compatibility only.
- */
-@Deprecated(
-    message = "Use SparqlQueryable for read-only queries or SparqlMutable for mutable operations",
-    replaceWith = ReplaceWith("SparqlQueryable"),
-    level = DeprecationLevel.WARNING
-)
-public typealias SparqlRepository = SparqlQueryable

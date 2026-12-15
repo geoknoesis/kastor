@@ -92,7 +92,7 @@ class LlmTruncatedReplyTest {
                 assertTrue(explained.explanations.isEmpty())
                 val failure = explained.failures.single()
                 assertEquals(2, failure.findingRefs.size)
-                assertTrue(failure.reason.startsWith("reply truncated at 512 tokens; raise --llm-max-output-tokens"), failure.reason)
+                assertTrue(failure.reason.startsWith("reply truncated at 512 tokens; raise LlmExplanationConfig.maxOutputTokens"), failure.reason)
                 assertEquals(1, session.messages.size, "no paid repair request under the same limit ($finishReason)")
             }
         }
@@ -104,7 +104,7 @@ class LlmTruncatedReplyTest {
             val session = FakeSession { _, _ -> LlmReply("{\"schemaVersion\":1,\"items\":[{\"findingRef\":\"ab", "length") }
             val config = LlmExplanationConfig(provider = LlmProvider.ANTHROPIC, apiKey = "test-key-0123456789", maxRetries = 0, maxOutputTokens = 300)
             val reason = enricher(session, config).enrich(report("one"), ExplanationOptions()).failures.single().reason
-            assertTrue(reason.startsWith("reply truncated at 300 tokens; raise --llm-max-output-tokens"), reason)
+            assertTrue(reason.startsWith("reply truncated at 300 tokens; raise LlmExplanationConfig.maxOutputTokens"), reason)
         }
     }
 

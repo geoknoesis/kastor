@@ -1,7 +1,5 @@
 # FAQ
 
-{% include version-banner.md %}
-
 > **Documentation mode: Reference** — quick answers. **Terms:** [**Glossary**](../concepts/glossary.md). **Orientation:** [How documentation fits together](../getting-started/documentation-guide.md).
 
 ## Problem

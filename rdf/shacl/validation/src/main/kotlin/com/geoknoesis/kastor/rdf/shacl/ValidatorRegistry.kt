@@ -74,7 +74,10 @@ public object ValidatorRegistry {
             ValidationProfile.SHACL_SPARQL -> ValidationConfig.shaclSparql()
             ValidationProfile.STRICT -> ValidationConfig.strict()
             ValidationProfile.PERMISSIVE -> ValidationConfig.default()
-            else -> ValidationConfig.default()
+            else -> throw UnsupportedProfileException(
+                "Unsupported SHACL validation profile: $profile. " +
+                    "Supported profiles are SHACL_CORE, SHACL_SPARQL, STRICT, and PERMISSIVE."
+            )
         }
         return createValidator(config)
     }

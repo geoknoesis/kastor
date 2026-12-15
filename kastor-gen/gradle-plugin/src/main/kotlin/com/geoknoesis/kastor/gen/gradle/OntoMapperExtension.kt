@@ -20,7 +20,7 @@ public abstract class OntoMapperExtension {
      * @param configure The configuration block
      */
     public fun ontology(name: String, configure: Action<in OntologyConfig>) {
-        ontologies.create(name, configure)
+        ontologies.maybeCreate(name).also(configure::execute)
     }
 
     /**

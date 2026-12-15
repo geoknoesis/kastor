@@ -1,7 +1,5 @@
 # Troubleshooting
 
-{% include version-banner.md %}
-
 > **Documentation mode: Reference** — symptom → likely cause. **Deeper fixes:** [Error handling](error-handling.md), [Debug mode](debug-mode.md), [Android & KMP](android-kmp.md).
 
 ## Problem
@@ -18,7 +16,7 @@
 
 - Add the provider module (**`rdf-jena`**, **`rdf-rdf4j`**, **`rdf-sparql`**) to the classpath for that source set.
 - On Android / KMP, register **`RdfProvider` instances explicitly ([Android & KMP](android-kmp.md)).
-- List ids with **`RdfProviderRegistry.discoverProviders()`** or **`supports("jena")`** checks.
+- List ids with **`RdfProviderRegistry.discoverProviders()`** or **`RdfProviderRegistry.supportsVariant("jena", "memory")`** checks.
 
 ### Remote SPARQL errors
 

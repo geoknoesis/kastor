@@ -64,6 +64,9 @@ class CliDistributionTest {
         builder.environment()["JAVA_HOME"] = System.getProperty("java.home")
         builder.environment()["JAVA_OPTS"] = "-Xmx384m"
         builder.environment().remove("CLASSPATH")
+        builder.environment().remove("JDK_JAVA_OPTIONS")
+        builder.environment().remove("_JAVA_OPTIONS")
+        builder.environment().remove("JAVA_TOOL_OPTIONS")
         // The child must never reach an LLM provider.
         builder.environment().remove(LLM_EXPLAIN_ENV)
         val process = builder.start()

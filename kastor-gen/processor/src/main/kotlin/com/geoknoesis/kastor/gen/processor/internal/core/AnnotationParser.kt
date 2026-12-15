@@ -5,6 +5,10 @@ import com.geoknoesis.kastor.gen.annotations.Rdf
 
 import com.geoknoesis.kastor.gen.annotations.NestedMode
 import com.geoknoesis.kastor.gen.annotations.RDF_ANNOTATION_FQN
+import com.geoknoesis.kastor.gen.annotations.RDF_DSL_ANNOTATION_FQN
+import com.geoknoesis.kastor.gen.annotations.RDF_ENTITY_ANNOTATION_FQN
+import com.geoknoesis.kastor.gen.annotations.RDF_ONTOLOGY_ANNOTATION_FQN
+import com.geoknoesis.kastor.gen.annotations.RDF_PROPERTY_ANNOTATION_FQN
 import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
 import com.geoknoesis.kastor.gen.annotations.ValidationMode
 import com.google.devtools.ksp.processing.KSPLogger
@@ -46,15 +50,33 @@ public class AnnotationParser(private val logger: KSPLogger) {
   internal fun parseInstanceDslAnnotation(annotation: KSAnnotation, packageName: String): InstanceDslGenerationRequest? =
     parseInstanceDslFromRdf(annotation, packageName)
 
-  /** Ontology-driven interfaces/wrappers when [Rdf.shacl] is set and generation toggles allow it. */
+  /** Ontology-driven interfaces/wrappers when `@RdfOntology` or `@Rdf(shacl = ...)` is set. */
   public fun parseOntologyFromRdf(annotation: KSAnnotation, defaultPackage: String): OntologyGenerationRequest? {
-    if (annotation.shortName.asString() != "Rdf") return null
-    val generateDsl = getAnnotationValue(annotation, "generateDsl") as? Boolean ?: false
-    if (generateDsl) return null
+    val shortName = annotation.shortName.asString()
+    if (shortName != "Rdf" && shortName != "RdfOntology") return null
+    val isFocused = shortName == "RdfOntology"
+    if (!isFocused) {
+      val generateDsl = getAnnotationValue(annotation, "generateDsl") as? Boolean ?: false
+      val shaclCheck = nonBlank(getAnnotationValue(annotation, "shacl") as? String)
+      val iriCheck = nonBlank(getAnnotationValue(annotation, "iri") as? String)
+      if (!iriCheck.isNullOrBlank() && !shaclCheck.isNullOrBlank()) {
+        logger.error("@Rdf cannot specify both 'iri' and 'shacl' on the same declaration; split into @RdfEntity and @RdfOntology")
+        return null
+      }
+      if (generateDsl) {
+        val genData = getAnnotationValue(annotation, "generateDataClass") as? Boolean ?: false
+        if (genData) {
+          logger.error("@Rdf(generateDsl = true) cannot be combined with generateDataClass = true; use separate @RdfDsl and @RdfOntology annotations")
+        }
+        return null
+      }
+    }
 
     val shaclPath = nonBlank(getAnnotationValue(annotation, "shacl") as? String) ?: return null
-    val iri = nonBlank(getAnnotationValue(annotation, "iri") as? String)
-    if (!iri.isNullOrBlank()) return null
+    if (!isFocused) {
+      val iri = nonBlank(getAnnotationValue(annotation, "iri") as? String)
+      if (!iri.isNullOrBlank()) return null
+    }
 
     val generateInterfaces = getAnnotationValue(annotation, "generateInterfaces") as? Boolean ?: true
     val generateWrappers = getAnnotationValue(annotation, "generateWrappers") as? Boolean ?: true
@@ -90,17 +112,21 @@ public class AnnotationParser(private val logger: KSPLogger) {
     )
   }
 
-  /** Instance DSL when [Rdf.generateDsl] is true with [Rdf.dslName] and [Rdf.shacl]. */
+  /** Instance DSL when `@RdfDsl` or `@Rdf(generateDsl = true)` is set with `dslName` and `shacl`. */
   public fun parseInstanceDslFromRdf(annotation: KSAnnotation, defaultPackage: String): InstanceDslGenerationRequest? {
-    if (annotation.shortName.asString() != "Rdf") return null
-    val generateDsl = getAnnotationValue(annotation, "generateDsl") as? Boolean ?: false
-    if (!generateDsl) return null
+    val shortName = annotation.shortName.asString()
+    if (shortName != "Rdf" && shortName != "RdfDsl") return null
+    val isFocused = shortName == "RdfDsl"
+    if (!isFocused) {
+      val generateDsl = getAnnotationValue(annotation, "generateDsl") as? Boolean ?: false
+      if (!generateDsl) return null
+    }
     val shaclPath = nonBlank(getAnnotationValue(annotation, "shacl") as? String) ?: run {
-      logger.error("@Rdf(generateDsl = true) requires a non-blank shacl path")
+      logger.error("@$shortName requires a non-blank shacl path")
       return null
     }
     val dslName = nonBlank(getAnnotationValue(annotation, "dslName") as? String) ?: run {
-      logger.error("@Rdf(generateDsl = true) requires dslName")
+      logger.error("@$shortName requires dslName")
       return null
     }
     val ontologyPath = nonBlank(getAnnotationValue(annotation, "ontologyPath") as? String)
@@ -118,6 +144,8 @@ public class AnnotationParser(private val logger: KSPLogger) {
 
   public companion object {
     public const val RDF_ANNOTATION: String = RDF_ANNOTATION_FQN
+    public const val RDF_ONTOLOGY_ANNOTATION: String = RDF_ONTOLOGY_ANNOTATION_FQN
+    public const val RDF_DSL_ANNOTATION: String = RDF_DSL_ANNOTATION_FQN
   }
 
   private fun nonBlank(s: String?): String? = s?.takeIf { it.isNotBlank() }
@@ -156,6 +184,13 @@ public class AnnotationParser(private val logger: KSPLogger) {
  * compared first (cheap), then the resolved annotation class, so an annotation of another library that is also
  * named `Rdf` is never taken for it.
  */
-internal fun KSAnnotation.isKastorRdf(): Boolean =
-    shortName.asString() == "Rdf" &&
-        annotationType.resolve().declaration.qualifiedName?.asString() == RDF_ANNOTATION_FQN
+internal fun KSAnnotation.isKastorRdf(): Boolean {
+    val sn = shortName.asString()
+    if (sn != "Rdf" && sn != "RdfEntity" && sn != "RdfProperty" && sn != "RdfOntology" && sn != "RdfDsl") return false
+    val fqn = annotationType.resolve().declaration.qualifiedName?.asString() ?: return false
+    return fqn == RDF_ANNOTATION_FQN ||
+        fqn == RDF_ENTITY_ANNOTATION_FQN ||
+        fqn == RDF_PROPERTY_ANNOTATION_FQN ||
+        fqn == RDF_ONTOLOGY_ANNOTATION_FQN ||
+        fqn == RDF_DSL_ANNOTATION_FQN
+}

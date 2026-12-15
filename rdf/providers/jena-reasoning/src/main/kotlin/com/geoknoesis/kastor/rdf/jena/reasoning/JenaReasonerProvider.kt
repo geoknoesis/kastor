@@ -492,7 +492,7 @@ public class JenaReasoner internal constructor(
         val asserted = base.graph
         var inferred = 0L
         fun hierarchy(predicate: String): Map<Iri, List<Iri>> {
-            val result = linkedMapOf<Iri, MutableList<Iri>>()
+            val result = linkedMapOf<Iri, MutableSet<Iri>>()
             val iterator = model.graph.find(Node.ANY, org.apache.jena.graph.NodeFactory.createURI(predicate), Node.ANY)
             try {
                 while (iterator.hasNext()) {
@@ -503,12 +503,12 @@ public class JenaReasoner internal constructor(
                             "Inferred triples exceed materializationThreshold (${config.materializationThreshold})"
                         }
                     }
-                    if (t.subject.isURI && t.`object`.isURI) result.getOrPut(Iri(t.subject.uri)) { mutableListOf() }.add(Iri(t.`object`.uri))
+                    if (t.subject.isURI && t.`object`.isURI) result.getOrPut(Iri(t.subject.uri)) { linkedSetOf() }.add(Iri(t.`object`.uri))
                 }
             } finally {
                 iterator.close()
             }
-            return result
+            return result.mapValues { it.value.toList() }
         }
         return ClassificationResult(
             classHierarchy = hierarchy(SUB_CLASS_OF),

@@ -1,7 +1,5 @@
 # Kastor Gen Gradle Plugin
 
-{% include version-banner.md %}
-
 ## Overview
 
 The Kastor Gen Gradle plugin (`com.geoknoesis.kastor.gen`) generates code from a SHACL shapes file and an

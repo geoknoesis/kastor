@@ -241,9 +241,13 @@ public class Rdf4jValidation private constructor(
     private fun configuredMaxCachedGraphs(): Int =
       GraphStateCache.configuredMaxEntries(MAX_CACHED_GRAPHS_PROPERTY, DEFAULT_MAX_CACHED_GRAPHS)
 
-    /** Creates a validator from SHACL shapes written in Turtle. */
+    /** Creates a validator from SHACL shapes written in Turtle using the RDF4J provider directly when registered. */
     @JvmStatic
-    public fun fromTurtle(shapesTurtle: String): Rdf4jValidation = Rdf4jValidation(Rdf.parse(shapesTurtle, "TURTLE"))
+    public fun fromTurtle(shapesTurtle: String): Rdf4jValidation {
+      val provider = com.geoknoesis.kastor.rdf.RdfProviderRegistry.getProvider("rdf4j")
+      val graph = provider?.parseGraph(shapesTurtle.byteInputStream(), "TURTLE") ?: Rdf.parse(shapesTurtle, "TURTLE")
+      return Rdf4jValidation(graph)
+    }
 
     /**
      * A validator of the shapes embedded in the data graph that runs **every** shape, SHACL-SPARQL and `sh:pattern`
@@ -328,9 +332,11 @@ public class Rdf4jValidation private constructor(
         bySubject[subject].orEmpty().forEach { st ->
           result += st
           val obj = st.`object`
-          // Follow nested shape structure (blank nodes, RDF lists, referenced shapes), not data IRIs such as targets.
+          // Follow nested shape structure (blank nodes, IRI-named RDF lists, referenced shapes), not data IRIs such as targets.
           if (obj is BNode || (obj is IRI && st.predicate != SHACL.TARGET_NODE && st.predicate != SHACL.TARGET_CLASS &&
-              st.predicate != RDF.TYPE && bySubject[obj]?.any { it.predicate.namespace == SHACL.NAMESPACE } == true)
+              st.predicate != RDF.TYPE && bySubject[obj]?.any {
+                it.predicate.namespace == SHACL.NAMESPACE || it.predicate == RDF.FIRST || it.predicate == RDF.REST
+              } == true)
           ) {
             pending += obj
           }
@@ -466,8 +472,12 @@ public class Rdf4jValidation private constructor(
    * fails to shut down; the first failure is then thrown with the others suppressed.
    */
   override fun close() {
-    native?.close()
-    cache.close()
+    var firstFailure: Throwable? = null
+    try { native?.close() } catch (e: Throwable) { firstFailure = e }
+    try { cache.close() } catch (e: Throwable) {
+      if (firstFailure == null) firstFailure = e else if (firstFailure !== e) firstFailure.addSuppressed(e)
+    }
+    firstFailure?.let { throw it }
   }
 
   /** The shapes whose target declarations select [focus] in the loaded data. */
@@ -536,12 +546,9 @@ public class Rdf4jValidation private constructor(
   private fun toViolation(report: Model, result: Resource, shapes: Model): ShaclViolation {
     val source = first(report, result, SHACL.SOURCE_SHAPE) as? Resource
     val component = first(report, result, SHACL.SOURCE_CONSTRAINT_COMPONENT) as? IRI
-    val shapeMessage = source?.let { first(shapes, it, SHACL.MESSAGE) as? Rdf4jLiteral }?.label
-    val resultMessage = (first(report, result, SHACL.RESULT_MESSAGE) as? Rdf4jLiteral)?.label
-    val message = shapeMessage
-      ?: resultMessage?.takeIf { it.isNotBlank() }
+    val message = source?.let { first(shapes, it, SHACL.MESSAGE) as? Rdf4jLiteral }?.label
+      ?: (first(report, result, SHACL.RESULT_MESSAGE) as? Rdf4jLiteral)?.label?.takeIf { it.isNotBlank() }
       ?: "SHACL constraint ${component?.localName ?: "violation"} failed"
-
     return ShaclViolation(
       focusNode = toTerm(first(report, result, SHACL.FOCUS_NODE)!!) as RdfResource,
       shapeIri = source?.let { resolveShapeIri(shapes, it) } ?: KSHACL.Shape,
@@ -561,15 +568,13 @@ public class Rdf4jValidation private constructor(
   private fun first(model: Model, subject: Resource, predicate: IRI): Value? =
     model.filter(subject, predicate, null).objects().firstOrNull()
 
-  /** Returns [shape] if it is an IRI, otherwise the nearest IRI-named shape that references it. */
   private fun resolveShapeIri(shapes: Model, shape: Resource): Iri? {
     if (shape is IRI) return Iri(shape.stringValue())
     val seen = HashSet<Resource>()
     var frontier = listOf(shape)
     repeat(MAX_SHAPE_ANCESTOR_DEPTH) {
       val next = ArrayList<Resource>()
-      for (node in frontier) {
-        if (!seen.add(node)) continue
+      for (node in frontier) if (seen.add(node)) {
         for (subject in shapes.filter(null, null, node).subjects()) {
           if (subject is IRI) return Iri(subject.stringValue())
           next.add(subject)
@@ -581,7 +586,6 @@ public class Rdf4jValidation private constructor(
     return null
   }
 
-  /** e.g. sh:DatatypeConstraintComponent -> the shape's sh:datatype value (non-list values only). */
   private fun parameterValue(shapes: Model, shape: Resource, component: IRI): RdfTerm? {
     val local = component.localName.removeSuffix("ConstraintComponent")
     if (local.isEmpty() || local == component.localName) return null

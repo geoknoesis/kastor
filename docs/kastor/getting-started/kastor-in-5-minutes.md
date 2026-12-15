@@ -5,8 +5,6 @@ description: One-page tour of repositories, graph DSL, string & Kotlin SPARQL, p
 
 # Kastor in 5 minutes
 
-{% include version-banner.md %}
-
 This page is a **single-sheet sampler**: add one Gradle block, then skim the sections below—**graph DSL**, **string & Kotlin SPARQL**, **providers**, **SHACL 1.2**, **Kastor Gen** (plugin + KSP), **ontology quality** (Kotlin + CLI), and pointers to **conformance**. Each section has a short excerpt; **[Complete listing](#complete-listing-one-main)** merges the runnable RDF API pieces into one `main()`.
 
 For a slower, step-by-step path, use [Getting Started](getting-started.md) and [Quick Start](quick-start.md).

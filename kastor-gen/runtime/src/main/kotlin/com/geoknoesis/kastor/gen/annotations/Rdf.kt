@@ -93,11 +93,84 @@ public annotation class Rdf(
 @MustBeDocumented
 public annotation class RdfMaterializable
 
-@Target(AnnotationTarget.VALUE_PARAMETER)
+@Target()
 @Retention(AnnotationRetention.SOURCE)
 public annotation class Prefix(
   public val name: String,
   public val namespace: String,
+)
+
+/**
+ * Focused non-colliding annotation for RDF domain interfaces (eliminates the Kotlin symbol clash
+ * between `com.geoknoesis.kastor.rdf.Rdf` and `@Rdf`).
+ */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
+@Retention(AnnotationRetention.SOURCE)
+@MustBeDocumented
+public annotation class RdfEntity(
+  /** IRI or QName for the RDF class (omit on `@file:RdfEntity(prefixes = [...])` for file-wide prefix bindings). */
+  public val iri: String = "",
+  /** Prefix bindings for expanding QNames on this declaration or file. */
+  public val prefixes: Array<Prefix> = [],
+)
+
+/**
+ * Focused non-colliding annotation mapping a Kotlin domain property to an RDF predicate IRI or QName.
+ */
+@Target(AnnotationTarget.PROPERTY, AnnotationTarget.PROPERTY_GETTER, AnnotationTarget.PROPERTY_SETTER)
+@Retention(AnnotationRetention.SOURCE)
+@MustBeDocumented
+public annotation class RdfProperty(
+  /** Predicate IRI or QName (e.g. `"foaf:name"` or `"http://xmlns.com/foaf/0.1/name"`). */
+  public val iri: String,
+)
+
+/**
+ * Focused non-colliding annotation triggering SHACL/OWL/JSON-LD code generation for domain interfaces,
+ * wrappers, and immutable data-class records.
+ */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
+@Retention(AnnotationRetention.SOURCE)
+@MustBeDocumented
+public annotation class RdfOntology(
+  /** Path to SHACL shapes under `src/main/resources`. */
+  public val shacl: String,
+  /** Optional path to JSON-LD `@context` under `src/main/resources`. */
+  public val context: String = "",
+  /** Optional path to OWL/RDFS ontology under `src/main/resources` for `rdfs:subClassOf` enrichment. */
+  public val ontologyPath: String = "",
+  /** Target package for generated code; defaults to the annotated declaration's package. */
+  public val packageName: String = "",
+  public val generateInterfaces: Boolean = true,
+  public val generateWrappers: Boolean = true,
+  public val validationMode: ValidationMode = ValidationMode.EMBEDDED,
+  public val validationAnnotations: ValidationAnnotations = ValidationAnnotations.JAKARTA,
+  public val externalValidatorClass: String = "",
+  public val generateDataClass: Boolean = false,
+  public val dataClassSuffix: String = "Record",
+  public val dataClassImplementsInterface: Boolean = false,
+  public val nestedMode: NestedMode = NestedMode.INTERFACE,
+  public val generateWriteSupport: Boolean = false,
+)
+
+/**
+ * Focused non-colliding annotation triggering type-safe instance-builder DSL generation from SHACL/OWL.
+ */
+@Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
+@Retention(AnnotationRetention.SOURCE)
+@MustBeDocumented
+public annotation class RdfDsl(
+  /** Path to SHACL shapes under `src/main/resources`. */
+  public val shacl: String,
+  /** Top-level Kotlin DSL builder function name (e.g. `"dcat"`, `"skos"`). */
+  public val dslName: String,
+  /** Optional path to OWL/RDFS ontology under `src/main/resources`. */
+  public val ontologyPath: String = "",
+  /** Optional path to JSON-LD `@context` under `src/main/resources`. */
+  public val context: String = "",
+  /** Target package for the generated DSL; defaults to the annotated declaration's package. */
+  public val packageName: String = "",
+  public val validationMode: ValidationMode = ValidationMode.EMBEDDED,
 )
 
 /** How validation is wired into generated wrappers. */
@@ -143,6 +216,18 @@ public enum class NestedMode {
 
 /** Stable qualified name for KSP lookup. */
 public const val RDF_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.Rdf"
+
+/** Stable qualified name of [RdfEntity] for KSP lookup. */
+public const val RDF_ENTITY_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfEntity"
+
+/** Stable qualified name of [RdfProperty] for KSP lookup. */
+public const val RDF_PROPERTY_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfProperty"
+
+/** Stable qualified name of [RdfOntology] for KSP lookup. */
+public const val RDF_ONTOLOGY_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfOntology"
+
+/** Stable qualified name of [RdfDsl] for KSP lookup. */
+public const val RDF_DSL_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfDsl"
 
 /** Stable qualified name of [RdfMaterializable] for KSP lookup. */
 public const val RDF_MATERIALIZABLE_ANNOTATION_FQN: String = "com.geoknoesis.kastor.gen.annotations.RdfMaterializable"

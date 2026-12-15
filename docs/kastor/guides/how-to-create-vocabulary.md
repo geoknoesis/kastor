@@ -1,7 +1,5 @@
 # How to Create a Custom Vocabulary
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** namespaces, **`Vocabulary`**, stable IRIs → [RDF fundamentals](../concepts/rdf-fundamentals.md), [**Glossary**](../concepts/glossary.md). **Reference:** `Vocabulary` → [Core API](../api/core-api.md).
 
 ## Problem

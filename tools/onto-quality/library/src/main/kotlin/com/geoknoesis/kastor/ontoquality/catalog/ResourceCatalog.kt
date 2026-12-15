@@ -1,22 +1,20 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality.catalog
 
-import com.geoknoesis.kastor.ontoquality.QualityFinding
-import com.geoknoesis.kastor.rdf.shacl.ValidationViolation
 import com.geoknoesis.kastor.ontoquality.PitfallReference
 import com.geoknoesis.kastor.ontoquality.QualityCategory
+import com.geoknoesis.kastor.ontoquality.QualityFinding
 import com.geoknoesis.kastor.ontoquality.QualityTier
 import com.geoknoesis.kastor.rdf.BlankNode
+import com.geoknoesis.kastor.rdf.Iri
+import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfFormat
 import com.geoknoesis.kastor.rdf.RdfGraph
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
-import org.apache.jena.query.QueryExecutionFactory
-import org.apache.jena.query.QueryFactory
-import org.apache.jena.query.QuerySolution
-import org.apache.jena.rdf.model.Model
-import org.apache.jena.rdf.model.Resource
-import org.apache.jena.vocabulary.RDF
+import com.geoknoesis.kastor.rdf.RdfResource
+import com.geoknoesis.kastor.rdf.RdfTerm
+import com.geoknoesis.kastor.rdf.shacl.ValidationViolation
+import com.geoknoesis.kastor.rdf.vocab.RDF
 
 public class ResourceCatalog(
     override val id: String,
@@ -39,129 +37,119 @@ public class ResourceCatalog(
     override fun loadShapesGraph(): RdfGraph = parsedShapes
 
     private fun extractMetadataFromGraph(g: RdfGraph): Map<String, ShapeMetadata> {
-        val model = JenaBridge.toJenaModel(g)
-        val queryString =
-            when (id) {
-                "data-quality" -> """
-                    PREFIX sh: <http://www.w3.org/ns/shacl#>
-                    PREFIX dqcsh: <http://semwebquality.org/ontologies/dq-constraints-shacl#>
-                    SELECT ?shape ?cat WHERE {
-                      ?shape a sh:ConstraintComponent .
-                      ?shape dqcsh:category ?cat .
-                    }
-                """.trimIndent()
-                "skos-validation" -> """
-                    PREFIX skvsh: <https://w3id.org/kastor/skos-validation#>
-                    SELECT ?shape ?cat ?code WHERE {
-                      ?shape skvsh:category ?cat .
-                      OPTIONAL { ?shape skvsh:rule ?code . }
-                    }
-                """.trimIndent()
-                else -> """
-                    PREFIX oqsh: <https://w3id.org/kastor/onto-quality#>
-                    SELECT ?shape ?cat ?code ?tierIri WHERE {
-                      ?shape oqsh:category ?cat .
-                      OPTIONAL { ?shape oqsh:pitfall ?code . }
-                      OPTIONAL { ?shape oqsh:tier ?tierIri . }
-                    }
-                """.trimIndent()
-            }
-
-        val query = QueryFactory.create(queryString)
         val out = mutableMapOf<String, ShapeMetadata>()
-        QueryExecutionFactory.create(query, model).use { qexec ->
-            val results = qexec.execSelect()
-            while (results.hasNext()) {
-                val sol = results.nextSolution()
-                val shapeRes = sol.getResource("shape") ?: continue
-                if (!shapeRes.isURIResource) continue
-                val shapeUri = shapeRes.uri
-                val catNode = sol.get("cat") ?: continue
-                val category =
-                    when {
-                        catNode.isLiteral ->
-                            parseCategoryFromEnumName(catNode.asLiteral().lexicalForm)
-                        catNode.isURIResource -> mapCategoryIri(id, catNode.asResource().uri)
-                        else -> QualityCategory.UNCATEGORIZED
+        when (id) {
+            "data-quality" -> {
+                val components =
+                    g.find(null, RDF.type, SH_CONSTRAINT_COMPONENT)
+                        .map { it.subject }
+                        .filterIsInstance<Iri>()
+                        .toSet()
+                for (shape in components) {
+                    for (triple in g.find(shape, DQCSH_CATEGORY, null)) {
+                        val category = parseCategoryTerm(id, triple.obj)
+                        out[shape.value] = ShapeMetadata(category = category, pitfall = null, tier = QualityTier.STRUCTURAL)
                     }
-                val codeStr = bindingLexical(sol, "code")
-                val pitfall: PitfallReference? = codeStr?.let { parsePitfallCode(it, id) }
-                val tier = mapQualityTier(bindingTierUri(sol, "tierIri"))
-                out[shapeUri] =
-                    ShapeMetadata(category = category, pitfall = pitfall, tier = tier)
+                }
+            }
+            "skos-validation" -> {
+                for (triple in g.find(null, SKVSH_CATEGORY, null)) {
+                    val shape = triple.subject as? Iri ?: continue
+                    val category = parseCategoryTerm(id, triple.obj)
+                    val codeStr = firstLiteralObject(g, shape, SKVSH_RULE)
+                    val pitfall = codeStr?.let { parsePitfallCode(it, id) }
+                    out[shape.value] = ShapeMetadata(category = category, pitfall = pitfall, tier = QualityTier.STRUCTURAL)
+                }
+            }
+            else -> {
+                for (triple in g.find(null, OQSH_CATEGORY, null)) {
+                    val shape = triple.subject as? Iri ?: continue
+                    val category = parseCategoryTerm(id, triple.obj)
+                    val codeStr = firstLiteralObject(g, shape, OQSH_PITFALL)
+                    val pitfall = codeStr?.let { parsePitfallCode(it, id) }
+                    val tierUri = firstIriObject(g, shape, OQSH_TIER)
+                    val tier = mapQualityTier(tierUri)
+                    out[shape.value] = ShapeMetadata(category = category, pitfall = pitfall, tier = tier)
+                }
             }
         }
-        expandNestedShaclShapeMetadata(model, out)
+        expandNestedShaclShapeMetadata(g, out)
         return out
     }
+
+    private fun parseCategoryTerm(catalogId: String, term: RdfTerm): QualityCategory =
+        when (term) {
+            is Literal -> parseCategoryFromEnumName(term.lexical)
+            is Iri -> mapCategoryIri(catalogId, term.value)
+            else -> QualityCategory.UNCATEGORIZED
+        }
+
+    private fun firstLiteralObject(g: RdfGraph, subject: RdfResource, predicate: Iri): String? =
+        g.find(subject, predicate, null).firstNotNullOfOrNull { (it.obj as? Literal)?.lexical }
+
+    private fun firstIriObject(g: RdfGraph, subject: RdfResource, predicate: Iri): String? =
+        g.find(subject, predicate, null).firstNotNullOfOrNull { (it.obj as? Iri)?.value }
 
     /**
      * SHACL validators report violations on nested PropertyShape blank nodes, while catalogue
      * metadata (OOPS code, category) is attached to the parent NodeShape IRI. Copy metadata along
      * structural shape links so [QualityFinding] can resolve [ValidationViolation.shapeUri].
      */
-    private fun expandNestedShaclShapeMetadata(model: Model, metadata: MutableMap<String, ShapeMetadata>) {
+    private fun expandNestedShaclShapeMetadata(g: RdfGraph, metadata: MutableMap<String, ShapeMetadata>) {
         if (metadata.isEmpty()) return
-        val nil = RDF.nil
-        fun resourceKey(r: Resource): String =
-            if (r.isURIResource) {
-                r.uri
-            } else {
-                BlankNode(r.id.toString()).toString()
+        fun resourceKey(r: RdfResource): String =
+            when (r) {
+                is Iri -> r.value
+                is BlankNode -> r.toString()
             }
-        fun rdfListMembers(head: Resource): List<Resource> {
-            val acc = mutableListOf<Resource>()
-            var cur: Resource? = head
-            val path = mutableSetOf<Resource>()
-            while (cur != null && cur != nil && path.add(cur)) {
-                val first = cur.getProperty(RDF.first)?.`object`
-                if (first != null && first.isResource) acc.add(first.asResource())
-                val rest = cur.getProperty(RDF.rest)?.`object`
+        fun rdfListMembers(head: RdfResource): List<RdfResource> {
+            val acc = mutableListOf<RdfResource>()
+            var cur: RdfResource? = head
+            val path = mutableSetOf<RdfResource>()
+            while (cur != null && cur != RDF.nil && path.add(cur)) {
+                val first = g.find(cur, RDF.first, null).firstOrNull()?.obj
+                if (first is RdfResource) acc.add(first)
+                val rest = g.find(cur, RDF.rest, null).firstOrNull()?.obj
                 cur =
                     when {
-                        rest == null || !rest.isResource -> null
-                        rest.asResource() == nil -> null
-                        else -> rest.asResource()
+                        rest !is RdfResource || rest == RDF.nil -> null
+                        else -> rest
                     }
             }
             return acc
         }
-        fun structuralChildren(node: Resource): Sequence<Resource> =
+        fun structuralChildren(node: RdfResource): Sequence<RdfResource> =
             sequence {
                 for (p in SHACLNestedShapeLink.nonListPredicates) {
-                    val prop = model.getProperty(p)
-                    val it = model.listObjectsOfProperty(node, prop)
-                    while (it.hasNext()) {
-                        val o = it.next()
-                        if (o.isResource) yield(o.asResource())
+                    for (t in g.find(node, p, null)) {
+                        val o = t.obj
+                        if (o is RdfResource) yield(o)
                     }
                 }
                 for (p in SHACLNestedShapeLink.listPredicates) {
-                    val prop = model.getProperty(p)
-                    val it = model.listObjectsOfProperty(node, prop)
-                    while (it.hasNext()) {
-                        val o = it.next()
-                        if (o.isResource) {
-                            for (m in rdfListMembers(o.asResource())) {
+                    for (t in g.find(node, p, null)) {
+                        val o = t.obj
+                        if (o is RdfResource) {
+                            for (m in rdfListMembers(o)) {
                                 yield(m)
                             }
                         }
                     }
                 }
             }
-        val queue = ArrayDeque<Pair<Resource, ShapeMetadata>>()
+        val queue = ArrayDeque<Pair<RdfResource, ShapeMetadata>>()
         val expanded = mutableSetOf<String>()
         for ((uri, sm) in metadata) {
-            if (!uri.startsWith("_:")) queue.add(model.createResource(uri) to sm)
+            if (!uri.startsWith("_:")) queue.add(Iri(uri) to sm)
         }
         while (queue.isNotEmpty()) {
             val (node, inherited) = queue.removeFirst()
             val nk = resourceKey(node)
             if (!expanded.add(nk)) continue
-            if (node.isAnon && metadata[nk] == null) metadata[nk] = inherited
+            if (node is BlankNode && metadata[nk] == null) metadata[nk] = inherited
             for (child in structuralChildren(node)) {
                 val ck = resourceKey(child)
-                if (child.isAnon && metadata[ck] == null) metadata[ck] = inherited
+                if (child is BlankNode && metadata[ck] == null) metadata[ck] = inherited
                 queue.add(child to inherited)
             }
         }
@@ -171,22 +159,13 @@ public class ResourceCatalog(
         private const val NS = "http://www.w3.org/ns/shacl#"
         val nonListPredicates =
             listOf(
-                "${NS}property",
-                "${NS}node",
-                "${NS}not",
-                "${NS}sparql",
-                "${NS}qualifiedValueShape",
+                Iri("${NS}property"),
+                Iri("${NS}node"),
+                Iri("${NS}not"),
+                Iri("${NS}sparql"),
+                Iri("${NS}qualifiedValueShape"),
             )
-        val listPredicates = listOf("${NS}and", "${NS}or", "${NS}xone")
-    }
-
-    private fun bindingLexical(sol: QuerySolution, varName: String): String? {
-        if (!sol.contains(varName)) return null
-        val node = sol.get(varName) ?: return null
-        return when {
-            node.isLiteral -> node.asLiteral().lexicalForm
-            else -> null
-        }
+        val listPredicates = listOf(Iri("${NS}and"), Iri("${NS}or"), Iri("${NS}xone"))
     }
 
     private fun parseCategoryFromEnumName(raw: String): QualityCategory =
@@ -211,7 +190,15 @@ public class ResourceCatalog(
     private companion object {
         private const val SKOS_NS = "https://w3id.org/kastor/skos-validation#"
         private const val DQ_NS = "http://semwebquality.org/ontologies/dq-constraints#"
+        private const val DQCSH_NS = "http://semwebquality.org/ontologies/dq-constraints-shacl#"
         private const val OQSH_NS = "https://w3id.org/kastor/onto-quality#"
+        private val SH_CONSTRAINT_COMPONENT = Iri("http://www.w3.org/ns/shacl#ConstraintComponent")
+        private val DQCSH_CATEGORY = Iri("${DQCSH_NS}category")
+        private val SKVSH_CATEGORY = Iri("${SKOS_NS}category")
+        private val SKVSH_RULE = Iri("${SKOS_NS}rule")
+        private val OQSH_CATEGORY = Iri("${OQSH_NS}category")
+        private val OQSH_PITFALL = Iri("${OQSH_NS}pitfall")
+        private val OQSH_TIER = Iri("${OQSH_NS}tier")
 
         private val OQSH_CATALOG_IDS: Set<String> =
             setOf(
@@ -261,12 +248,6 @@ public class ResourceCatalog(
                 "${OQSH_NS}Maintainability" to QualityCategory.MAINTAINABILITY,
                 "${OQSH_NS}Rdf12Conformance" to QualityCategory.RDF12_CONFORMANCE,
             )
-    }
-
-    private fun bindingTierUri(sol: QuerySolution, varName: String): String? {
-        if (!sol.contains(varName)) return null
-        val node = sol.get(varName) ?: return null
-        return if (node.isURIResource) node.asResource().uri else null
     }
 
     private fun mapQualityTier(tierIri: String?): QualityTier =

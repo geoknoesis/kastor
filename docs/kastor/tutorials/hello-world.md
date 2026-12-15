@@ -1,7 +1,5 @@
 ## Hello, RDF
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — no RDF background assumed. For vocabulary definitions (**triple**, **IRI**), keep the [**Glossary**](../concepts/glossary.md) open. For task-only workflows later, use [**How-to guides**](../guides/README.md).
 
 ### Goal
@@ -35,10 +33,11 @@ import com.geoknoesis.kastor.rdf.vocab.FOAF
 repo.add {
     val alice = iri("http://example.org/alice")
     val org = iri("http://example.org/org/acme")
+    val worksFor = iri("http://example.org/worksFor")
 
     alice has FOAF.name with "Alice Johnson"
     alice has FOAF.age with 30
-    alice has FOAF.worksFor with org
+    alice has worksFor with org
 
     org has FOAF.name with "Acme Corp"
 }
@@ -49,18 +48,19 @@ repo.add {
 ```kotlin
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
 
-val results = repo.select(SparqlSelectQuery("""
+val worksFor = iri("http://example.org/worksFor")
+repo.select(SparqlSelectQuery("""
     SELECT ?name ?orgName WHERE {
-        <http://example.org/alice> ${FOAF.name} ?name .
-        <http://example.org/alice> ${FOAF.worksFor} ?org .
-        ?org ${FOAF.name} ?orgName .
+        <http://example.org/alice> <${FOAF.name.value}> ?name .
+        <http://example.org/alice> <${worksFor.value}> ?org .
+        ?org <${FOAF.name.value}> ?orgName .
     }
-"""))
-
-results.forEach { row ->
-    val name = row.getString("name")
-    val orgName = row.getString("orgName")
-    println("$name works for $orgName")
+""")).use { results ->
+    results.forEach { row ->
+        val name = row.getString("name")
+        val orgName = row.getString("orgName")
+        println("$name works for $orgName")
+    }
 }
 ```
 

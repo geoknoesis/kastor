@@ -145,18 +145,37 @@ public class OntologyWrapperGenerator(
                 .build(),
         )
 
+        val validationContextClass = ClassName(runtime, "ValidationContext")
+        val rdfInitBlock = when (validationMode) {
+            ValidationMode.NONE -> CodeBlock.of(
+                "lazy(%T.PUBLICATION) {\n" +
+                    "  if (input is %T) input.withKnownPredicates(KNOWN) else input\n" +
+                    "}",
+                lazyThreadSafetyMode,
+                defaultRdfHandleClass,
+            )
+            ValidationMode.EMBEDDED, ValidationMode.EXTERNAL -> CodeBlock.of(
+                "lazy(%T.PUBLICATION) {\n" +
+                    "  val generatedValidation = object : %T {\n" +
+                    "    override fun validate(data: %T, focus: %T): %T = this@%N.validate()\n" +
+                    "    override fun close() = Unit\n" +
+                    "  }\n" +
+                    "  if (input is %T) input.withKnownPredicatesAndValidation(KNOWN, generatedValidation) else input\n" +
+                    "}",
+                lazyThreadSafetyMode,
+                validationContextClass,
+                ClassName("com.geoknoesis.kastor.rdf", "RdfGraph"),
+                ClassName("com.geoknoesis.kastor.rdf", "RdfTerm"),
+                ClassName(runtime, "ValidationResult"),
+                wrapperName,
+                defaultRdfHandleClass,
+            )
+        }
+
         classBuilder.addProperty(
             PropertySpec.builder("rdf", ClassName(runtime, "RdfHandle"))
                 .addModifiers(OVERRIDE)
-                .delegate(
-                    CodeBlock.of(
-                        "lazy(%T.PUBLICATION) {\n" +
-                            "  if (input is %T) input.withKnownPredicates(KNOWN) else input\n" +
-                            "}",
-                        lazyThreadSafetyMode,
-                        defaultRdfHandleClass,
-                    ),
-                )
+                .delegate(rdfInitBlock)
                 .build(),
         )
 

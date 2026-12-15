@@ -73,6 +73,7 @@ class SparqlExpressionPrecedenceTest {
         is AggregateExpressionAst ->
             (listOf("agg:" + expr.function.functionName.lowercase().replace("_", "") + if (expr.distinct) ":distinct" else "") +
                 listOfNotNull(expr.expression?.let(::shape))).joinToString(" ", "(", ")")
+        is BooleanFilterAst -> shape(expr.expression)
     }
 
     /** The pattern of an EXISTS: triple patterns and filters, in the order they are written. */

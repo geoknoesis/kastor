@@ -109,6 +109,14 @@ public object ShaclValidation {
     public fun getRegistryStatistics(): RegistryStatistics {
         return ValidatorRegistry.getRegistryStatistics()
     }
+
+    /**
+     * Serializes [report] into a standard W3C SHACL RDF graph (`sh:ValidationReport` / `sh:ValidationResult`).
+     * Java-friendly static entry point avoiding the synthetic `ValidationReportRdfKt` class.
+     */
+    @JvmStatic
+    public fun toReportRdf(report: ValidationReport): com.geoknoesis.kastor.rdf.RdfGraph =
+        report.toShaclValidationReportRdf()
 }
 
 

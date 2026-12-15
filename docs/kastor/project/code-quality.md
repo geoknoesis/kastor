@@ -5,8 +5,6 @@ description: How Kastor measures and protects quality—automated tests, W3C con
 
 # Code quality & evaluation
 
-{% include version-banner.md %}
-
 “Quality” here means **correctness under test**, **standards conformance where applicable**, **maintainable Gradle boundaries**, and **safe dependency updates**—not a single synthetic score. This page summarizes **how** those dimensions are evaluated in this repository.
 
 ## Automated testing

@@ -133,7 +133,11 @@ class JenaQueryTemplatesDifferentialTest {
 
     companion object {
         /** [iri] as an [Iri] without the RFC 3987 check of its constructor: data IRIs reach a query unchecked. */
-        fun unchecked(iri: String): Iri = Iri::class.java.getMethod("box-impl", String::class.java).invoke(null, iri) as Iri
+        fun unchecked(iri: String): Iri =
+            Iri::class.java
+                .getDeclaredConstructor(String::class.java, Boolean::class.javaPrimitiveType)
+                .apply { isAccessible = true }
+                .newInstance(iri, true)
 
         val DATA = """
             <urn:n1> <urn:p> <urn:n2> ; <urn:q> 1 .

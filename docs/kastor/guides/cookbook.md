@@ -1,7 +1,5 @@
 # Cookbook
 
-{% include version-banner.md %}
-
 > **Documentation mode: Reference** — short, copy-paste recipes. **Learning path:** [Guides hub](guides.md), [How documentation fits together](../getting-started/documentation-guide.md).
 
 ## Problem

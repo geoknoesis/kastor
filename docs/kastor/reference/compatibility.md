@@ -1,7 +1,5 @@
 # Compatibility Matrix
 
-{% include version-banner.md %}
-
 ## Overview
 
 This document provides detailed compatibility information for Kastor RDF SDK, including supported platforms, dependencies, and provider compatibility.

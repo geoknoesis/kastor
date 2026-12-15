@@ -125,9 +125,11 @@ public class SparqlRepository internal constructor(
         }
     }
 
-    public override val defaultGraph: RdfGraph = SparqlGraph(this)
+    private val mutableDefaultGraph: MutableRdfGraph = SparqlGraph(this)
 
-    public override fun getGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
+    public override val defaultGraph: RdfGraph = ReadOnlyGraph(mutableDefaultGraph)
+
+    public override fun getGraph(name: Iri): RdfGraph = ReadOnlyGraph(SparqlGraph(this, name))
 
     /**
      * Whether the endpoint holds at least one triple in the graph. SPARQL 1.1 has no way to ask
@@ -163,7 +165,7 @@ public class SparqlRepository internal constructor(
     }
 
     /** A view of the graph; nothing is sent, and the graph does not show in [hasGraph] or [listGraphs] until it holds a triple. */
-    public override fun createGraph(name: Iri): RdfGraph = SparqlGraph(this, name)
+    public override fun createGraph(name: Iri): RdfGraph = ReadOnlyGraph(SparqlGraph(this, name))
 
     /** `DROP SILENT GRAPH`; returns whether the graph held triples beforehand (see [hasGraph]), checked in a separate request. */
     public override fun removeGraph(name: Iri): Boolean {
@@ -173,12 +175,15 @@ public class SparqlRepository internal constructor(
         return existed
     }
 
-    public override fun editDefaultGraph(): MutableRdfGraph {
-        return defaultGraph as MutableRdfGraph
-    }
+    public override fun editDefaultGraph(): MutableRdfGraph = mutableDefaultGraph
 
-    public override fun editGraph(name: Iri): MutableRdfGraph {
-        return getGraph(name) as MutableRdfGraph
+    public override fun editGraph(name: Iri): MutableRdfGraph = SparqlGraph(this, name)
+
+    /** Read-only delegate preventing downcasts to [MutableRdfGraph]. */
+    private class ReadOnlyGraph(private val delegate: RdfGraph) : RdfGraph by delegate {
+        override fun equals(other: Any?): Boolean = other is ReadOnlyGraph && delegate == other.delegate
+        override fun hashCode(): Int = delegate.hashCode()
+        override fun toString(): String = delegate.toString()
     }
 
     /**

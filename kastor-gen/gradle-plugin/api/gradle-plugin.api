@@ -59,6 +59,7 @@ public abstract class com/geoknoesis/kastor/gen/gradle/tasks/OntologyGenerationT
 	public abstract fun getGenerateWriteSupport ()Lorg/gradle/api/provider/Property;
 	public abstract fun getInterfacePackage ()Lorg/gradle/api/provider/Property;
 	protected abstract fun getLayout ()Lorg/gradle/api/file/ProjectLayout;
+	public abstract fun getManifestFile ()Lorg/gradle/api/file/RegularFileProperty;
 	public abstract fun getNestedMode ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOntologyName ()Lorg/gradle/api/provider/Property;
 	public abstract fun getOutputDirectory ()Lorg/gradle/api/file/DirectoryProperty;

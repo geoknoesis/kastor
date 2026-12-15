@@ -1,7 +1,5 @@
 # Spring Boot 3 Quick Start (Java 21 & Kotlin)
 
-{% include version-banner.md %}
-
 > **Snapshot status:** `0.3.0-SNAPSHOT` is not yet published on Maven Central. Build from source with `./gradlew publishToMavenLocal` and enable `mavenLocal()`, or configure a composite build ([Installation](installation.md#consume-the-development-source)). Tagged releases publish via [Maven Central Portal](https://central.sonatype.com/).
 
 This guide shows how to embed a Kastor `RdfRepository` in a **Spring Boot 3** web application running on **JDK 21** (in either Java 21 or Kotlin): bean configuration for Jena TDB2 or in-memory backends, clean lifecycle shutdown, REST content negotiation (`text/turtle` and `application/ld+json`), atomic transactional writes, and sandboxed SPARQL query safety.
@@ -88,11 +86,10 @@ public class KastorRdfConfig {
 }
 ```
 
-If you need custom shutdown logging, drain checks, or metrics hooks before closing the repository, manage it through `DisposableBean` or `@PreDestroy`:
+If you need custom shutdown logging, drain checks, or metrics hooks before closing the repository, **replace** `destroyMethod = "close"` with `destroyMethod = ""` on the `@Bean` and manage shutdown in one lifecycle hook (`DisposableBean` or `@PreDestroy`, not both):
 
 ```java
 import com.geoknoesis.kastor.rdf.RdfRepository;
-import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.stereotype.Component;
 
@@ -104,7 +101,6 @@ public class RdfRepositoryLifecycle implements DisposableBean {
         this.repository = repository;
     }
 
-    @PreDestroy
     @Override
     public void destroy() {
         if (!repository.isClosed()) {
@@ -153,10 +149,8 @@ import com.geoknoesis.kastor.rdf.MutableRdfGraph;
 import com.geoknoesis.kastor.rdf.Rdf;
 import com.geoknoesis.kastor.rdf.RdfFormat;
 import com.geoknoesis.kastor.rdf.RdfGraph;
-import com.geoknoesis.kastor.rdf.RdfGraphExtensionsKt;
 import com.geoknoesis.kastor.rdf.RdfJava;
 import com.geoknoesis.kastor.rdf.RdfRepository;
-import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -179,12 +173,10 @@ public class CatalogGraphService {
     }
 
     public String exportGraph(String graphIri, RdfFormat format) {
-        AtomicReference<String> serialized = new AtomicReference<>();
-        RdfJava.readTransaction(repository, repo -> {
+        return RdfJava.readTransaction(repository, repo -> {
             RdfGraph graph = RdfJava.getGraph(repo, graphIri);
-            serialized.set(RdfGraphExtensionsKt.serialize(graph, format));
+            return RdfJava.serialize(graph, format);
         });
-        return serialized.get();
     }
 }
 ```
@@ -232,11 +224,14 @@ Negotiate RDF media types cleanly using Spring MVC `produces` / `consumes` heade
 ```java
 import com.geoknoesis.kastor.rdf.RdfFormat;
 import com.geoknoesis.kastor.rdf.RdfFormatException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -251,6 +246,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class CatalogController {
     public static final String MEDIA_TURTLE = "text/turtle";
     public static final String MEDIA_JSONLD = "application/ld+json";
+    private static final MediaType TURTLE_TYPE = MediaType.parseMediaType(MEDIA_TURTLE);
+    private static final MediaType JSONLD_TYPE = MediaType.parseMediaType(MEDIA_JSONLD);
 
     private final CatalogGraphService service;
 
@@ -263,12 +260,25 @@ public class CatalogController {
         @PathVariable String id,
         @RequestHeader(value = HttpHeaders.ACCEPT, defaultValue = MEDIA_TURTLE) String accept
     ) {
-        boolean wantsJsonLd = accept.contains(MEDIA_JSONLD);
+        MediaType negotiated = negotiate(accept);
+        boolean wantsJsonLd = JSONLD_TYPE.isCompatibleWith(negotiated);
         RdfFormat format = wantsJsonLd ? RdfFormat.JSON_LD : RdfFormat.TURTLE;
-        MediaType contentType = MediaType.parseMediaType(wantsJsonLd ? MEDIA_JSONLD : MEDIA_TURTLE);
+        MediaType contentType = wantsJsonLd ? JSONLD_TYPE : TURTLE_TYPE;
 
         String body = service.exportGraph("urn:catalog:" + id, format);
         return ResponseEntity.ok().contentType(contentType).body(body);
+    }
+
+    private static MediaType negotiate(String acceptHeader) {
+        List<MediaType> accepted = new ArrayList<>(MediaType.parseMediaTypes(acceptHeader));
+        MimeTypeUtils.sortBySpecificity(accepted);
+        accepted.sort((a, b) -> Double.compare(b.getQualityValue(), a.getQualityValue()));
+        for (MediaType candidate : accepted) {
+            if (candidate.getQualityValue() <= 0.0) continue;
+            if (candidate.isCompatibleWith(TURTLE_TYPE)) return TURTLE_TYPE;
+            if (candidate.isCompatibleWith(JSONLD_TYPE)) return JSONLD_TYPE;
+        }
+        return TURTLE_TYPE;
     }
 
     @PutMapping(value = "/{id}", consumes = {MEDIA_TURTLE, MEDIA_JSONLD})

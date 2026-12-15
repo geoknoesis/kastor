@@ -109,7 +109,19 @@ public infix fun Var.lt(value: Double): FilterExpressionAst =
 public infix fun Var.gte(value: Int): FilterExpressionAst =
     ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.GTE, TermExpressionAst(value.toLiteral()))
 
+public infix fun Var.gte(value: Long): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.GTE, TermExpressionAst(value.toLiteral()))
+
+public infix fun Var.gte(value: Double): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.GTE, TermExpressionAst(value.toLiteral()))
+
 public infix fun Var.lte(value: Int): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.LTE, TermExpressionAst(value.toLiteral()))
+
+public infix fun Var.lte(value: Long): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.LTE, TermExpressionAst(value.toLiteral()))
+
+public infix fun Var.lte(value: Double): FilterExpressionAst =
     ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.LTE, TermExpressionAst(value.toLiteral()))
 
 public infix fun Var.ne(value: String): FilterExpressionAst =
@@ -126,6 +138,15 @@ public infix fun Var.ne(value: Double): FilterExpressionAst =
 
 public infix fun Var.ne(value: Boolean): FilterExpressionAst =
     ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.NE, TermExpressionAst(boolean(value)))
+
+public infix fun Var.ne(literal: Literal): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.NE, TermExpressionAst(literal))
+
+public infix fun Var.eq(resource: RdfResource): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.EQ, TermExpressionAst(resource))
+
+public infix fun Var.ne(resource: RdfResource): FilterExpressionAst =
+    ComparisonExpressionAst(TermExpressionAst(this), ComparisonOperator.NE, TermExpressionAst(resource))
 
 // Logical operators
 public infix fun FilterExpressionAst.and(other: FilterExpressionAst): FilterExpressionAst =

@@ -1,7 +1,5 @@
 # 📖 RDF Fundamentals
 
-{% include version-banner.md %}
-
 Understanding the basics of RDF (Resource Description Framework) is essential for working effectively with Kastor RDF. This guide covers the core concepts you need to know.
 
 ## 📋 Table of Contents

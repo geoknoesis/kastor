@@ -124,9 +124,36 @@ internal class DatasetImpl(
 
     override fun select(query: SparqlSelect): SparqlQueryResult {
         val inPlace = inPlace(query.sparql)
-            ?: return executeOnMaterializedUnion { repo -> ListSparqlQueryResult(repo.select(query).toList()) }
+            ?: return executeOnMaterializedUnion { repo ->
+                repo.select(query).use { ListSparqlQueryResult(it.toList()) }
+            }
         // The rewritten query keeps the kind of [query]: a SandboxedSelectQuery keeps its sandbox and function library.
         return inPlace.repository.select(SparqlQueries.retarget(query, inPlace.sparql))
+    }
+
+    override fun <T> withSelectRows(query: SparqlSelect, consume: (Sequence<BindingSet>) -> T): T {
+        val inPlace = inPlace(query.sparql)
+            ?: return executeOnMaterializedUnion { repo -> repo.withSelectRows(query, consume) }
+        return inPlace.repository.withSelectRows(SparqlQueries.retarget(query, inPlace.sparql), consume)
+    }
+
+    override fun <T> withSelectRows(
+        query: SparqlSelect,
+        bindings: Map<String, RdfTerm>,
+        timeout: java.time.Duration,
+        consume: (Sequence<BindingSet>) -> T,
+    ): T {
+        val inPlace = inPlace(query.sparql)
+            ?: throw UnsupportedOperationException(
+                "Bound, timed withSelectRows is only supported when the dataset can be queried in place on one SPARQL-capable repository"
+            )
+        return inPlace.repository.withSelectRows(SparqlQueries.retarget(query, inPlace.sparql), bindings, timeout, consume)
+    }
+
+    override fun <T> withConstructTriples(query: SparqlConstruct, consume: (Sequence<RdfTriple>) -> T): T {
+        val inPlace = inPlace(query.sparql)
+            ?: return executeOnMaterializedUnion { repo -> repo.withConstructTriples(query, consume) }
+        return inPlace.repository.withConstructTriples(SparqlQueries.retarget(query, inPlace.sparql), consume)
     }
 
     override fun ask(query: SparqlAsk): Boolean {
@@ -199,6 +226,8 @@ internal class DatasetImpl(
         val seen = IdentityHashMap<RdfGraph, Boolean>()
         var failure: Throwable? = null
         for (ref in defaultGraphRefs.asSequence() + namedGraphRefs.values.asSequence()) {
+            // Never close graphs borrowed from a live RdfRepository; only standalone Closeable graphs are owned here.
+            if (ref.sourceRepository != null) continue
             val graph = ref.getReferencedGraph()
             if (seen.put(graph, true) != null || graph !is Closeable) continue
             try {
@@ -222,7 +251,7 @@ internal class DatasetImpl(
         val repository = defaultGraphRefs.firstOrNull()?.sourceRepository ?: return null
         // A repository without a SPARQL engine cannot run the query in place: its graphs are read through the graph
         // API and queried in the temporary repository, as the graphs of several repositories are.
-        if (repository is com.geoknoesis.kastor.rdf.provider.MemoryRepository) return null
+        if (!repository.getCapabilities().declaresSparqlSupport()) return null
         if (defaultGraphRefs.any { it.sourceRepository !== repository }) return null
         if (namedGraphRefs.any { (name, ref) -> ref.sourceRepository !== repository || ref.sourceGraphName != name }) {
             return null

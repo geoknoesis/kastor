@@ -1,7 +1,5 @@
 # How to Perform RDFS Reasoning
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** [Reasoning feature](../features/reasoning.md), [RDFS](https://www.w3.org/TR/rdf-schema/) (external). **Reference:** `RdfReasoning`, `ReasonerType`.
 
 ## Problem

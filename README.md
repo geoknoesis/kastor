@@ -351,9 +351,10 @@ dependencies {
     // Kastor RDF Core (includes SparqlSelectQuery / UpdateQuery markers)
     implementation("com.geoknoesis.kastor:rdf-core")
 
-    // Backends (at least one for SPARQL)
+    // Pick one RDF/SPARQL backend provider:
     implementation("com.geoknoesis.kastor:rdf-jena")
-    implementation("com.geoknoesis.kastor:rdf-rdf4j")
+    // Or swap in Eclipse RDF4J instead:
+    // implementation("com.geoknoesis.kastor:rdf-rdf4j")
 
     // Kastor Gen
     implementation("com.geoknoesis.kastor:kastor-gen-runtime")
@@ -363,9 +364,10 @@ dependencies {
     implementation("com.geoknoesis.kastor:rdf-sparql-lang")
     // Optional: SHACL shapes DSL (shacl {}, Rdf.shacl); pulls rdf-sparql-lang transitively
     implementation("com.geoknoesis.kastor:rdf-shacl-dsl")
-    // Optional: SHACL validation, reasoning
+    // Optional: SHACL validation and reasoning (add a reasoning provider such as rdf-jena-reasoning)
     implementation("com.geoknoesis.kastor:rdf-shacl-validation")
     implementation("com.geoknoesis.kastor:rdf-reasoning")
+    implementation("com.geoknoesis.kastor:rdf-jena-reasoning")
 }
 ```
 
@@ -388,6 +390,11 @@ dependencies {
     <dependency>
         <groupId>com.geoknoesis.kastor</groupId>
         <artifactId>rdf-core</artifactId>
+    </dependency>
+    <!-- RDF/SPARQL backend provider (or substitute rdf-rdf4j) -->
+    <dependency>
+        <groupId>com.geoknoesis.kastor</groupId>
+        <artifactId>rdf-jena</artifactId>
     </dependency>
     <!-- Kotlin SPARQL query DSL (optional) -->
     <dependency>
@@ -517,7 +524,7 @@ Requires JDK 21+ and Python 3: `check` also runs the repository quality gates (`
 
 ### Main Developer
 - **Stephane Fellah** - Principal Developer
-- **Contact**: [stephanef@geoknoesis.com](mailto:stephanef@geoknoesis.com)
+- **Contact**: [contact@geoknoesis.com](mailto:contact@geoknoesis.com)
 
 ## 💝 Support & Sponsorship
 
@@ -532,7 +539,7 @@ If Kastor is valuable to you or your organization, your financial support helps 
 **Ways to support:**
 - 💰 **[GitHub Sponsors](https://github.com/sponsors/geoknoesis)** - Monthly or one-time sponsorship
 - ☕ **[Ko-fi](https://ko-fi.com/fellahst)** - One-time donations
-- 🏢 **Enterprise Support** - For organizations needing priority support, custom features, or commercial licensing: [stephanef@geoknoesis.com](mailto:stephanef@geoknoesis.com)
+- 🏢 **Enterprise Support** - For organizations needing priority support, custom features, or commercial licensing: [contact@geoknoesis.com](mailto:contact@geoknoesis.com)
 - 🌟 **Star the repository** - Help others discover Kastor on [GitHub](https://github.com/geoknoesis/kastor)
 
 **For organizations:** If you're using Kastor in production or need specific features, consider enterprise sponsorship. This helps prioritize your needs and ensures the project continues to evolve in ways that benefit your use case.

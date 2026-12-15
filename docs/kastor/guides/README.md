@@ -1,7 +1,5 @@
 # Kastor Guides
 
-{% include version-banner.md %}
-
 This section contains task‑oriented guides for accomplishing specific outcomes.
 Each guide is scoped, reproducible, and includes prerequisites and expected outputs.
 

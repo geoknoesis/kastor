@@ -22,33 +22,29 @@ import com.geoknoesis.kastor.ontoquality.QualityFinding
  * graph, and without a key they are written as `_:` only, like anonymous shapes, whose blank-node label is left out
  * for the same reason.
  */
-@JvmInline
-public value class FindingRef(public val hexSha256: String) {
+public class FindingRef(public val hexSha256: String) {
     init {
         require(HEX_SHA256.matches(hexSha256)) {
             "FindingRef must be a 64-character lowercase hexadecimal SHA-256 digest"
         }
     }
 
+    public override fun equals(other: Any?): Boolean = this === other || (other is FindingRef && hexSha256 == other.hexSha256)
+    public override fun hashCode(): Int = hexSha256.hashCode()
+    public override fun toString(): String = "FindingRef($hexSha256)"
+
     public companion object {
         private val HEX_SHA256 = Regex("^[0-9a-f]{64}$")
 
         /** Validates and constructs a [FindingRef] from a 64-character hexadecimal SHA-256 string (normalized to lowercase). */
+        @JvmStatic
         public fun of(hexSha256: String): FindingRef = FindingRef(hexSha256.trim().lowercase())
 
-        /** Java-callable static factory returning a boxed [FindingRef]; Kotlin callers use [of]. */
         @JvmStatic
-        @JvmName("of")
-        public fun ofBoxed(hexSha256: String): FindingRef? = of(hexSha256)
-
         public fun from(finding: QualityFinding): FindingRef = FindingRef(FindingIdentityEncoding.digest(finding))
 
-        /** Java-callable static factory returning a boxed [FindingRef]; Kotlin callers use [from]. */
-        @JvmStatic
-        @JvmName("from")
-        public fun fromBoxed(finding: QualityFinding): FindingRef? = from(finding)
-
         /** Retained for API compatibility; refs are independent of report order. */
+        @JvmStatic
         public fun from(finding: QualityFinding, @Suppress("UNUSED_PARAMETER") reportOrderIndex: Int): FindingRef = from(finding)
     }
 }

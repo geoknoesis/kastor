@@ -1,7 +1,5 @@
 # Migrating from Kastor 0.1.x to 0.2.0 (RDF 1.2)
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide (upgrade).** **Explanation:** RDF 1.2 data model in Kastor → [RDF 1.2 in Kastor](../concepts/rdf-1.2.md), [RDF 1.2 conformance](../concepts/rdf-1.2-conformance.md). **Reference:** [CHANGELOG](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md).
 
 ## Problem

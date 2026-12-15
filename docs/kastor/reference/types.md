@@ -1,7 +1,5 @@
 # RDF types and query results
 
-{% include version-banner.md %}
-
 The public types live in `com.geoknoesis.kastor.rdf`. The
 [RDF terms guide](../resources/rdfterms.md) covers construction and conversion;
 this page summarizes the type and ownership contracts.

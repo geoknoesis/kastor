@@ -46,12 +46,11 @@ internal fun NativeShaclValidator.checkBlankNodeTargets(compiled: CompiledShapeG
         }
     }
     if (unsupported.isNotEmpty() && config.unsupportedFeatures == UnsupportedFeatureHandling.FAIL) {
-        val cause = UnsupportedShaclFeatureException(
+        throw UnsupportedShaclFeatureException(
             "Unsupported SHACL feature(s) for the native engine: ${unsupported.joinToString("; ")}. " +
                 "Set ValidationConfig.unsupportedFeatures = IGNORE_WITH_WARNING to skip these constructs.",
             setOf(UnsupportedShaclFeature.NODE_EXPRESSION),
         )
-        throw ShaclValidationException("SHACL validation failed: ${cause.message}", cause)
     }
     return unsupported.map { "Unsupported SHACL feature ignored: $it" }
 }

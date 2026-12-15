@@ -104,6 +104,13 @@ public object SparqlRenderer {
         append("WHERE ")
         append(renderGroup(query.where ?: EMPTY_GROUP, 0))
         append("\n")
+        if (query.orderBy.isNotEmpty()) {
+            append("ORDER BY ")
+            append(query.orderBy.joinToString(" ") { SparqlExpressionRenderer.renderOrderClause(it) })
+            append("\n")
+        }
+        query.limit?.let { require(it >= 0) { "LIMIT must not be negative: $it" }; append("LIMIT $it\n") }
+        query.offset?.let { require(it >= 0) { "OFFSET must not be negative: $it" }; append("OFFSET $it\n") }
     }
 
     private fun StringBuilder.renderDescribe(query: DescribeQueryAst) {

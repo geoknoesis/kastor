@@ -5,8 +5,6 @@ description: How Kastor relates to Apache Jena, Eclipse RDF4J, rdflib, and simil
 
 # Kastor vs other RDF APIs
 
-{% include version-banner.md %}
-
 This page is an **Explanation**: how Kastor fits next to popular RDF toolkits, without assuming you already use Kotlin. For **explicit `RdfTriple` calls vs Kastor's graph DSL**, see [RDF operations through the Kastor API](comparisons.md). For **why adopt Kastor** in a project, see [Benefits](benefits.md).
 
 ## What Kastor is (in one paragraph)

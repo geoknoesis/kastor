@@ -27,8 +27,7 @@ class RdfListWellFormednessTest {
             .validate(Rdf.parse("$prefixes\n$data", RdfFormat.TURTLE), Rdf.parse("$prefixes\n$shapes", RdfFormat.TURTLE))
 
     private fun assertIllFormed(shapes: String, expected: String) {
-        val error = assertThrows(ShaclValidationException::class.java, { validate(shapes) }, shapes)
-        assertTrue(error.cause is ShapeCompileException, "$shapes: $error")
+        val error = assertThrows(ShapeCompileException::class.java, { validate(shapes) }, shapes)
         assertTrue(error.message.orEmpty().contains(expected), "$shapes: ${error.message}")
     }
 

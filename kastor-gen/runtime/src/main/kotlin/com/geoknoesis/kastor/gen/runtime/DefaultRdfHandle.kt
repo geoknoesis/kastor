@@ -21,6 +21,18 @@ public class DefaultRdfHandle(
   /** Preserve validation while applying a generated wrapper's mapped-predicate filter. */
   public fun withKnownPredicates(predicates: Set<Iri>): DefaultRdfHandle = DefaultRdfHandle(node, graph, predicates, validationContext)
 
+  /** Attaches a [ValidationContext] to this handle (replaces any existing context). */
+  public fun withValidation(validation: ValidationContext): DefaultRdfHandle = DefaultRdfHandle(node, graph, known, validation)
+
+  /**
+   * Applies a generated wrapper's mapped-predicate filter and wires [fallbackValidation] when this handle
+   * does not already carry an explicit caller-supplied validation context.
+   */
+  public fun withKnownPredicatesAndValidation(
+    predicates: Set<Iri>,
+    fallbackValidation: ValidationContext?,
+  ): DefaultRdfHandle = DefaultRdfHandle(node, graph, predicates, validationContext ?: fallbackValidation)
+
   override val isValidationConfigured: Boolean get() = validationContext != null
 
   // PUBLICATION is sufficient: values are idempotent and immutable

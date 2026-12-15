@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 HISTORICAL = {
     "CHANGELOG.md",
+    "docs/kastor/guides/migrating-to-0.3.md",
     "docs/kastor/guides/migrating-to-rdf-1.2.md",
 }
 # docs/_site/ is the local, git-ignored Jekyll build output and mirrors stale sources.

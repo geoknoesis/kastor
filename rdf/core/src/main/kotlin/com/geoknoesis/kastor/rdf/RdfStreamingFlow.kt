@@ -1,24 +1,35 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf
 
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runInterruptible
-import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
 import java.io.InputStream
 
 /**
  * Lazily emits triples from a scoped parser inside a [Flow], so downstream operators
- * (for example `buffer` / `map` on the Flow) can apply backpressure.
+ * (for example `take` / `buffer` / `map` on the Flow) can apply backpressure and cancel cleanly.
  *
- * Collection owns and closes [inputStream]. If collection never starts, the caller still owns it.
+ * Collection owns and closes [inputStream]. Because an [InputStream] is single-use, prefer the
+ * [openStream] supplier overload when the returned [Flow] may be collected more than once.
  */
-public fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<RdfTriple> = channelFlow {
-    runInterruptible(Dispatchers.IO) {
-        openTripleStream(inputStream, format).use { rows ->
-            rows.forEach { trySendBlocking(it).getOrThrow() }
+public fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<RdfTriple> =
+    parseStreamingFlow(format) { inputStream }
+
+/**
+ * Reusable cold [Flow] that opens a fresh [InputStream] from [openStream] on every collection and closes
+ * it deterministically on completion, error, or downstream cancellation (e.g. `take(N)`).
+ */
+public fun Rdf.parseStreamingFlow(format: RdfFormat, openStream: () -> InputStream): Flow<RdfTriple> = channelFlow {
+    withContext(Dispatchers.IO) {
+        openTripleStream(openStream(), format).use { rows ->
+            for (triple in rows) {
+                ensureActive()
+                send(triple)
+            }
         }
     }
 }

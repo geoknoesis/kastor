@@ -1,7 +1,5 @@
 # SHACL DSL Quick Reference
 
-{% include version-banner.md %}
-
 Quick reference for the SHACL DSL syntax (provided by `com.geoknoesis.kastor:rdf-shacl-dsl`).
 
 ## Basic Structure

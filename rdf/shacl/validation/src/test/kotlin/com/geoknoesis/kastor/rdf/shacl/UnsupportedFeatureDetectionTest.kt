@@ -103,10 +103,10 @@ class UnsupportedFeatureDetectionTest {
         // node belongs to the shapes graph only, so it can never be a focus node: before, the shape was silently
         // never validated.
         val shapes = "ex:S a sh:NodeShape ; sh:targetNode [ ex:fn ( ex:a ) ] ; sh:property [ sh:path ex:missing ; sh:minCount 1 ] ."
-        val error = assertThrows(ShaclValidationException::class.java) { validateSeparate(shapes) }
+        val error = assertThrows(UnsupportedShaclFeatureException::class.java) { validateSeparate(shapes) }
         assertTrue(error.message.orEmpty().contains("Unsupported SHACL feature"), error.message)
         assertTrue(error.message.orEmpty().contains("http://example.org/fn"), error.message)
-        assertEquals(setOf(UnsupportedShaclFeature.NODE_EXPRESSION), (error.cause as UnsupportedShaclFeatureException).features)
+        assertEquals(setOf(UnsupportedShaclFeature.NODE_EXPRESSION), error.features)
 
         val report = validateSeparate(shapes, ignore)
         assertTrue(report.isValid, report.violations.toString())
@@ -121,10 +121,10 @@ class UnsupportedFeatureDetectionTest {
         val targets = listOf("[ ex:p 1 ; ex:q 2 ]", "( ex:a ex:b )", "[ sh:path ex:q ]", "[ a sh:PropertyShape ; sh:path ex:q ]", "[ ex:fn ( ex:a ) ]")
         for (target in targets) {
             val shapes = "ex:S a sh:NodeShape ; sh:targetNode $target , ex:a ; sh:property [ sh:path ex:p ; sh:minCount 1 ] ."
-            val error = assertThrows(ShaclValidationException::class.java, { validateSeparate(shapes) }, target)
+            val error = assertThrows(UnsupportedShaclFeatureException::class.java, { validateSeparate(shapes) }, target)
             assertTrue(error.message.orEmpty().contains("Unsupported SHACL feature"), "$target: ${error.message}")
             assertTrue(error.message.orEmpty().contains("sh:targetNode"), "$target: ${error.message}")
-            assertEquals(setOf(UnsupportedShaclFeature.NODE_EXPRESSION), (error.cause as UnsupportedShaclFeatureException).features, target)
+            assertEquals(setOf(UnsupportedShaclFeature.NODE_EXPRESSION), error.features, target)
 
             val report = validateSeparate(shapes, ignore)
             assertTrue(report.isValid, "$target: ${report.violations}")
@@ -168,8 +168,8 @@ class UnsupportedFeatureDetectionTest {
         for ((target, feature) in cases) {
             val shapes = "ex:S a sh:NodeShape ; sh:targetNode $target ; sh:property [ sh:path ex:p ; sh:minCount 1 ] ."
             for (run in listOf<() -> ValidationReport>({ validateSeparate(shapes) }, { validateSelf("$shapes\n$separateData") })) {
-                val error = assertThrows(ShaclValidationException::class.java, { run() }, target)
-                assertEquals(setOf(feature), (error.cause as UnsupportedShaclFeatureException).features, target)
+                val error = assertThrows(UnsupportedShaclFeatureException::class.java, { run() }, target)
+                assertEquals(setOf(feature), error.features, target)
             }
         }
     }

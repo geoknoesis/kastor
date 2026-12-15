@@ -179,7 +179,7 @@ public class SparqlEndpointConfig @JvmOverloads public constructor(
     public val connectTimeout: Duration = Duration.ofMillis(DEFAULT_CONNECT_TIMEOUT_MILLIS.toLong()),
     public val readTimeout: Duration = Duration.ofMillis(DEFAULT_READ_TIMEOUT_MILLIS.toLong()),
     public val requestTimeout: Duration? = Duration.ofMinutes(DEFAULT_REQUEST_TIMEOUT_MINUTES),
-    public val headers: Map<String, String> = emptyMap(),
+    headers: Map<String, String> = emptyMap(),
     public val username: String? = null,
     public val password: String? = null,
     public val queryMethod: SparqlQueryMethod = SparqlQueryMethod.POST,
@@ -196,6 +196,9 @@ public class SparqlEndpointConfig @JvmOverloads public constructor(
     public val maxBufferedResultBytes: Long = DEFAULT_MAX_BUFFERED_RESULT_BYTES,
     public val redirectAddressPolicy: UrlAddressPolicy = UrlAddressPolicy.PUBLIC_ADDRESSES,
 ) {
+    /** Immutable defensive snapshot of custom request headers, validated in full at construction time. */
+    public val headers: Map<String, String> = java.util.Collections.unmodifiableMap(LinkedHashMap(headers))
+
     init {
         HttpTarget.parse(endpoint)
         updateEndpoint?.let(HttpTarget::parse)

@@ -260,6 +260,7 @@ internal class KoogExplanationLlmSession(config: LlmExplanationConfig) : Explana
         internal fun createHttpClient(config: LlmExplanationConfig): HttpClient {
             val timeouts = timeoutConfig(config)
             return HttpClient {
+                followRedirects = false
                 install(HttpTimeout) {
                     requestTimeoutMillis = timeouts.requestTimeoutMillis
                     connectTimeoutMillis = timeouts.connectTimeoutMillis

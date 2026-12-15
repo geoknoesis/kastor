@@ -1,7 +1,5 @@
 # OWL DSL Guide
 
-{% include version-banner.md %}
-
 The OWL DSL provides a type-safe, natural language syntax for creating OWL 2 ontologies in Kotlin. Instead of manually creating RDF triples, you can use an intuitive DSL that makes OWL class expressions, properties, and axioms readable and maintainable.
 
 ## Overview

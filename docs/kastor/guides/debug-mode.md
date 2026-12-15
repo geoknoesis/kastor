@@ -1,7 +1,5 @@
 # Debug Mode
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** SPARQL and QName behavior → [SPARQL fundamentals](../concepts/sparql-fundamentals.md), [QName resolution](../reference/dsl.md#qname-resolution). **Reference:** [Error handling](error-handling.md).
 
 ## Problem

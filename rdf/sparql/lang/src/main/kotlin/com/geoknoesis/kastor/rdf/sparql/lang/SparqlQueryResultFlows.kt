@@ -6,6 +6,7 @@ import com.geoknoesis.kastor.rdf.SparqlQueryResult
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.withContext
 
 /**
  * [Flow] over SELECT result rows, with optional validation that each solution binds the given variables.
@@ -50,13 +52,16 @@ public fun SparqlQueryResult.asFlow(dispatcher: CoroutineDispatcher, vararg each
     val result = this
     return flow {
         coroutineScope {
-            // Suspended until this scope ends, by cancellation or because the rows are through. It then
-            // closes the result on a thread of its own, which is what frees a reader blocked in the result.
-            val closer = launch(start = CoroutineStart.UNDISPATCHED) {
+            // Suspended until this scope ends, by cancellation or because the rows are through. Closes on
+            // Dispatchers.IO so a single-threaded caller-supplied `dispatcher` blocked in `runInterruptible`
+            // never deadlocks waiting to run the closer.
+            val closer = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                 try {
                     awaitCancellation()
                 } finally {
-                    if (result is AutoCloseable) runCatching { result.close() }
+                    withContext(NonCancellable) {
+                        runCatching { result.close() }
+                    }
                 }
             }
             val rows = result.asSequence().iterator()

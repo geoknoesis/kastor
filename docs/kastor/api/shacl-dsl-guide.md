@@ -1,7 +1,5 @@
 # SHACL DSL Guide
 
-{% include version-banner.md %}
-
 The SHACL DSL provides a type-safe, natural language syntax for creating SHACL shapes graphs in Kotlin. Instead of manually creating RDF triples, you can use an intuitive DSL that makes SHACL constraint definitions readable and maintainable.
 
 ## Overview

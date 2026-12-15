@@ -1,7 +1,5 @@
 # JVM, Android and Kotlin Multiplatform boundaries
 
-{% include version-banner.md %}
-
 Kastor currently builds JVM artifacts with a JDK 21 toolchain. It does not publish
 Kotlin/Native, JavaScript or common-source-set variants, and this repository has
 no Android compatibility test lane. An Android API-level minimum has not been

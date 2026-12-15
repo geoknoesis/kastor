@@ -1,7 +1,5 @@
 # Glossary
 
-{% include version-banner.md %}
-
 Central definitions for terms reused across **Getting Started**, **Concepts**, **How-To Guides**, and **Reference**. See also [**How documentation fits together**](../getting-started/documentation-guide.md).
 
 ---

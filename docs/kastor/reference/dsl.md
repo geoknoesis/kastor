@@ -5,23 +5,23 @@
 ### Prefix Mapping Configuration
 
 #### `prefixes(configure: MutableMap<String, String>.() -> Unit)`
-Configure multiple prefix mappings at once.
+Configure multiple prefix mappings at once using `MutableMap` operations (`put` or indexed assignment).
 
 ```kotlin
-import com.geoknoesis.kastor.rdf.add
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.DCAT
 import com.geoknoesis.kastor.rdf.vocab.DCTERMS
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {
     prefixes {
-        "foaf" to FOAF.namespace
-        "dcat" to DCAT.namespace
-        "dcterms" to DCTERMS.namespace
+        put("foaf", FOAF.namespace)
+        put("dcat", DCAT.namespace)
+        put("dcterms", DCTERMS.namespace)
     }
-    
+
     val person = iri("http://example.org/person")
-    person - "foaf:name" - "Alice"
+    person - qname("foaf:name") - "Alice"
 }
 ```
 
@@ -29,26 +29,28 @@ repo.add {
 Add a single prefix mapping.
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {
     prefix("foaf", FOAF.namespace)
-    
+
     val person = iri("http://example.org/person")
-    person - "foaf:name" - "Alice"
+    person - qname("foaf:name") - "Alice"
 }
 ```
 
 #### `qname(iriOrQName: String): Iri`
-Create an IRI from a QName or full IRI string.
+Create an IRI from a QName or full IRI string. Built-in prefixes (`rdf`, `rdfs`, `owl`, `sh`, `xsd`, `skos`, `prov`, `dcat`, `dcterms`, `void`, `geo`, `time`, `h`, `obo`) are pre-registered in every DSL block.
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {
     prefix("foaf", FOAF.namespace)
-    
-    val nameIri = qname("foaf:name")  // Returns Iri("http://xmlns.com/foaf/0.1/name")
+
+    val nameIri = qname("foaf:name") // Returns Iri("http://xmlns.com/foaf/0.1/name")
     val person = iri("http://example.org/person")
     person - nameIri - "Alice"
 }
@@ -59,267 +61,151 @@ repo.add {
 #### Ultra-Compact Syntax (Bracket Notation)
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
-// With vocabulary constants
-person[FOAF.name] = "Alice"
-person[FOAF.age] = 30
-
-// With QNames (requires prefix mapping)
 repo.add {
-    prefix("foaf", FOAF.namespace)
-    
-    person["foaf:name"] = "Alice"
-    person["foaf:age"] = 30
-}
+    val person = iri("http://example.org/person")
 
-// With IRI objects
-val name = FOAF.name
-person[name] = "Alice"
+    // With vocabulary constants
+    person[FOAF.name] = "Alice"
+    person[FOAF.age] = 30
+
+    // With QNames (requires prefix mapping for non-built-in prefixes)
+    prefix("foaf", FOAF.namespace)
+    person[qname("foaf:name")] = "Alice"
+    person[qname("foaf:age")] = 30
+}
 ```
 
 **Supported value types:**
-- `String` → `Literal(value, XSD.string)`
-- `Int` → `Literal(value.toString(), XSD.integer)`
-- `Double` → `Literal(value.toString(), XSD.double)`
-- `Boolean` → `Literal(value.toString(), XSD.boolean)`
-- `RdfTerm` → used as-is
-- Other types → `Literal(value.toString(), XSD.string)`
+- `String` -> `Literal(value, XSD.string)`
+- `Int` / `Long` -> `TypedLiteral` (`xsd:integer` / `xsd:long`)
+- `Double` / `Float` -> `TypedLiteral` (`xsd:double` / `xsd:float`)
+- `Boolean` -> `TypedLiteral` (`xsd:boolean`)
+- `RdfTerm` / `RdfResource` -> used as-is
 
 #### Natural Language Syntax
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
-// With vocabulary constants
-person has FOAF.name with "Alice"
-
-// With QNames (requires prefix mapping)
 repo.add {
-    prefix("foaf", FOAF.namespace)
-    
-    person has "foaf:name" with "Alice"
-    person has "foaf:age" with 30
-}
+    val person = iri("http://example.org/person")
 
-// With IRI objects
-val name = FOAF.name
-person has name with "Alice"
+    // With vocabulary constants
+    person `is` FOAF.Person
+    person has FOAF.name with "Alice"
+
+    // With QNames
+    prefix("foaf", FOAF.namespace)
+    person has qname("foaf:name") with "Alice"
+    person has qname("foaf:age") with 30
+}
 ```
 
 #### Minus Operator Syntax
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
-// With vocabulary constants
-person - FOAF.name - "Alice"
-
-// With QNames (requires prefix mapping)
 repo.add {
-    prefix("foaf", FOAF.namespace)
-    
-    person - "foaf:name" - "Alice"
-    person - "foaf:age" - 30
-}
+    val person = iri("http://example.org/person")
 
-// With IRI objects
-val name = FOAF.name
-person - name - "Alice"
+    // With vocabulary constants
+    person - FOAF.name - "Alice"
+
+    // With QNames
+    prefix("foaf", FOAF.namespace)
+    person - qname("foaf:name") - "Alice"
+    person - qname("foaf:age") - 30
+}
 ```
 
 ### QName Resolution
 
-#### Automatic Resolution
-QNames are automatically resolved to full IRIs using the configured prefix mappings.
+#### Explicit Resolution with `qname(...)`
+Pass prefixed names to `qname(...)` to resolve them against the DSL block's prefix mappings:
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.DCAT
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {
     prefixes {
-        "foaf" to FOAF.namespace
-        "dcat" to DCAT.namespace
+        put("foaf", FOAF.namespace)
+        put("dcat", DCAT.namespace)
     }
-    
-    // These QNames are automatically resolved:
-    person - "foaf:name" - "Alice"           // → http://xmlns.com/foaf/0.1/name
-    person - "dcat:keyword" - "example"      // → http://www.w3.org/ns/dcat#keyword
+
+    val person = iri("http://example.org/person")
+    person - qname("foaf:name") - "Alice"      // -> http://xmlns.com/foaf/0.1/name
+    person - qname("dcat:keyword") - "example" // -> http://www.w3.org/ns/dcat#keyword
 }
 ```
 
 #### QName Detection Rules
-A string is considered a QName if:
-- It contains a colon (`:`)
-- It doesn't start with common IRI schemes (`http://`, `https://`, `urn:`, `file:`, `data:`)
-- It doesn't start or end with a colon
-
-```kotlin
-// QNames (will be resolved)
-"foaf:name"        // ✅ QName
-"dcat:keyword"     // ✅ QName
-"schema:Person"    // ✅ QName
-
-// Full IRIs (used as-is)
-"http://example.org/name"           // ✅ Full IRI
-"https://example.org/name"          // ✅ Full IRI
-"urn:uuid:12345678-1234-1234-1234-123456789abc"  // ✅ Full IRI
-
-// Invalid (will cause errors)
-":name"            // ❌ Invalid (starts with colon)
-"foaf:"            // ❌ Invalid (ends with colon)
-"name"             // ❌ Not a QName (no colon)
-```
+`qname(value)` treats `value` as a QName when:
+- It contains a colon (`:`) and neither starts nor ends with a colon.
+- Its prefix is explicitly declared via `prefix(...)`/`prefixes { ... }` (user-declared prefixes always win), OR it does not start with an absolute URI scheme (`http://`, `https://`, `urn:`, `mailto:`, `tel:`, `file:`, `data:`).
 
 #### Error Handling
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 repo.add {
     prefix("foaf", FOAF.namespace)
-    
-    // This will throw IllegalArgumentException: Unknown prefix: 'unknown'
-    person - "unknown:name" - "Alice"
+    val person = iri("http://example.org/person")
+
+    // Throws IllegalArgumentException: Unknown prefix: 'unknown'
+    person - qname("unknown:name") - "Alice"
 }
 ```
 
 ### Standalone Graph Creation
 
 #### `Rdf.graph { }`
-Create a standalone RDF graph with the same DSL syntax.
+Create a standalone mutable RDF graph with the same DSL syntax:
 
 ```kotlin
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.DCAT
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 
 val graph = Rdf.graph {
     prefixes {
-        "foaf" to FOAF.namespace
-        "dcat" to DCAT.namespace
+        put("foaf", FOAF.namespace)
+        put("dcat", DCAT.namespace)
     }
-    
+
     val person = iri("http://example.org/person")
-    person - "foaf:name" - "Alice"
-    person["foaf:age"] = 30
-    person has "dcat:keyword" with "example"
+    person - qname("foaf:name") - "Alice"
+    person[qname("foaf:age")] = 30
+    person has qname("dcat:keyword") with "example"
 }
 
-// Use the graph
 println("Graph has ${graph.getTriples().size} triples")
 ```
 
 ### Best Practices
 
-#### 1. Configure Prefixes at the Top
+1. **Prefer typed vocabulary constants (`FOAF.name`, `RDF.type`, `DCTERMS.title`)** when working with standard vocabularies for compile-time checking and IDE autocomplete.
+2. **Scope prefix declarations per DSL block:** each `repo.add { }` or `Rdf.graph { }` block has its own prefix table seeded with the built-in prefixes (`rdf`, `rdfs`, `owl`, `sh`, `xsd`, `skos`, `prov`, `dcat`, `dcterms`, `void`, `geo`, `time`).
+3. **Mix vocabulary constants, `qname(...)`, and `iri(...)` freely:**
 ```kotlin
-import com.geoknoesis.kastor.rdf.vocab.DCAT
-import com.geoknoesis.kastor.rdf.vocab.DCTERMS
+import com.geoknoesis.kastor.rdf.*
 import com.geoknoesis.kastor.rdf.vocab.FOAF
 import com.geoknoesis.kastor.rdf.vocab.RDF
-import com.geoknoesis.kastor.rdf.vocab.SCHEMA
 
 repo.add {
-    // Configure all prefixes at the beginning
-    prefixes {
-        "foaf" to FOAF.namespace
-        "dcat" to DCAT.namespace
-        "dcterms" to DCTERMS.namespace
-        "rdf" to RDF.namespace
-        "schema" to SCHEMA.namespace
-    }
-    
-    // Use QNames throughout
+    prefix("foaf", FOAF.namespace)
     val person = iri("http://example.org/person")
-    person - "rdf:type" - "foaf:Person"
-    person - "foaf:name" - "Alice"
-    person - "schema:email" - "alice@example.com"
+    person - RDF.type - FOAF.Person
+    person - FOAF.name - "Alice"
+    person - qname("foaf:mbox") - iri("mailto:alice@example.org")
+    person - iri("http://example.org/customProperty") - "value"
 }
 ```
-
-#### 2. Mix QNames and Full IRIs When Needed
-```kotlin
-import com.geoknoesis.kastor.rdf.vocab.FOAF
-
-repo.add {
-    prefix("foaf", FOAF.namespace)
-    
-    val person = iri("http://example.org/person")
-    
-    // Use QNames for standard vocabularies
-    person - "foaf:name" - "Alice"
-    
-    // Use full IRIs for custom properties
-    val customProp = iri("http://example.org/customProperty")
-    person - customProp - "value"
-    
-    // Use qname() for dynamic QName creation
-    val dynamicProp = qname("foaf:${propertyName}")
-    person - dynamicProp - "value"
-}
-```
-
-#### 3. Use Consistent Naming
-```kotlin
-// Good: Consistent prefix names
-import com.geoknoesis.kastor.rdf.vocab.DCAT
-import com.geoknoesis.kastor.rdf.vocab.DCTERMS
-import com.geoknoesis.kastor.rdf.vocab.FOAF
-
-prefixes {
-    "foaf" to FOAF.namespace
-    "dcat" to DCAT.namespace
-    "dcterms" to DCTERMS.namespace
-}
-
-// Avoid: Inconsistent prefix names
-prefixes {
-    "f" to FOAF.namespace                 // Too short
-    "data-catalog" to DCAT.namespace      // Too long
-    "DC" to DCTERMS.namespace             // Inconsistent case
-}
-```
-
-### Performance Considerations
-
-#### Prefix Mapping Scope
-Prefix mappings are scoped to the DSL block where they're defined.
-
-```kotlin
-// Each add block has its own prefix mappings
-import com.geoknoesis.kastor.rdf.vocab.DCAT
-import com.geoknoesis.kastor.rdf.vocab.FOAF
-
-repo.add {
-    prefix("foaf", FOAF.namespace)
-    person - "foaf:name" - "Alice"
-}
-
-repo.add {
-    // This block doesn't have the foaf prefix
-    // person - "foaf:name" - "Bob"  // ❌ Would throw error
-    
-    prefix("dcat", DCAT.namespace)
-    catalog - "dcat:title" - "My Catalog"
-}
-```
-
-#### QName Resolution Performance
-QName resolution is performed during triple creation and is very fast. The resolution logic is optimized for common cases.
-
-```kotlin
-// Efficient: QName resolution happens once per triple
-import com.geoknoesis.kastor.rdf.vocab.FOAF
-
-repo.add {
-    prefix("foaf", FOAF.namespace)
-    
-    // Each of these resolves "foaf:name" once
-    person1 - "foaf:name" - "Alice"
-    person2 - "foaf:name" - "Bob"
-    person3 - "foaf:name" - "Charlie"
-}
-```
-
-
-

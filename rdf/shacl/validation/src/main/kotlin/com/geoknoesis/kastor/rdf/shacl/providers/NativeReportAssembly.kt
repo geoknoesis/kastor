@@ -7,7 +7,6 @@ import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.shacl.ConstraintType
-import com.geoknoesis.kastor.rdf.shacl.SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY
 import com.geoknoesis.kastor.rdf.shacl.ShaclConstraint
 import com.geoknoesis.kastor.rdf.shacl.SourceConstraintTriples
 import com.geoknoesis.kastor.rdf.shacl.ValidationStatistics
@@ -84,14 +83,15 @@ internal fun buildStatistics(
 }
 
 /**
- * [v] with the handle [triples] on the shapes graph of the run, for the results whose source constraint Node
+ * [v] with the internal handle [triples] on the shapes graph of the run, for the results whose source constraint Node
  * Expressions §7.1 (`sh:expression`) and §7.2 (`sh:nodeByExpression`) define as a deep copy (SHACL 1.2 Core, "Deep
- * Copy") of a blank node: [com.geoknoesis.kastor.rdf.shacl.toShaclValidationReportRdf] writes the copy from it, under
- * [SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY]. Nothing is copied here, so validation never pays for, or fails on, a copy.
+ * Copy") of a blank node: [com.geoknoesis.kastor.rdf.shacl.toShaclValidationReportRdf] writes the copy from it without
+ * exposing internal state in [ValidationViolation.context]. Nothing is copied here, so validation never pays for, or
+ * fails on, a copy.
  */
 internal fun withSourceConstraintCopy(v: ValidationViolation, triples: SourceConstraintTriples): ValidationViolation {
     if (v.sourceConstraint !is BlankNode) return v
     val type = v.constraint.constraintType
     if (type != ConstraintType.EXPRESSION && type != ConstraintType.NODE_BY_EXPRESSION) return v
-    return v.copy(context = v.context + (SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY to triples))
+    return v.withSourceConstraintTriples(triples)
 }

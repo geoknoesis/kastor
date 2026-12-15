@@ -178,11 +178,11 @@ class ReifierShapeSemanticsTest {
                     ex:S a sh:NodeShape ; sh:targetNode ex:a ; sh:property [ sh:path $path ; $parameter ] .
                     $reifyShape
                 """
-                val error = assertThrows(ShaclValidationException::class.java, { validate(data, shapes) }, "$path $parameter")
+                val error = assertThrows(UnsupportedShaclFeatureException::class.java, { validate(data, shapes) }, "$path $parameter")
                 assertTrue(error.message.orEmpty().contains("Unsupported SHACL feature"), error.message)
                 assertEquals(
                     setOf(UnsupportedShaclFeature.REIFIER_CONSTRAINT_ON_COMPLEX_PATH),
-                    (error.cause as UnsupportedShaclFeatureException).features,
+                    error.features,
                 )
                 val report = validate(data, shapes, ignore)
                 assertTrue(report.isValid)

@@ -178,7 +178,7 @@ private class SourceConstraintCopies {
 
 /**
  * The `sh:sourceConstraint` value of [v] in the results graph: [source] itself, or, when [v] carries the shapes graph
- * of its deep copy ([SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY]), the copy, written here. The copy is walked one blank node
+ * of its deep copy ([ValidationViolation.sourceConstraintTriples]), the copy, written here. The copy is walked one blank node
  * at a time, from [source] through the blank-node objects of the triples written ([SourceConstraintTriples.of]). Its
  * blank nodes get labels of their own (`sourceConstraint<k>`), one per source blank node for the whole report
  * ([copies]): each one is written once, so shared structure is written once, a cycle ends where it closes, and all the
@@ -187,7 +187,7 @@ private class SourceConstraintCopies {
  * not co-refer with the copy.
  */
 private fun GraphDsl.copySourceConstraint(source: RdfTerm, v: ValidationViolation, copies: SourceConstraintCopies): RdfTerm {
-    val shapes = v.context[SOURCE_CONSTRAINT_TRIPLES_CONTEXT_KEY] as? SourceConstraintTriples
+    val shapes = v.sourceConstraintTriples
     if (source !is BlankNode || shapes == null) return source
     val names = copies.names.getOrPut(shapes) { HashMap() }
     names[source]?.let { return it }

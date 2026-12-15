@@ -1,7 +1,5 @@
 # How to Validate Data with SHACL
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** what SHACL is for → [SHACL validation feature](../features/shacl-validation.md), [**Glossary**](../concepts/glossary.md) (**shape**, **focus node**). **Reference:** [SHACL DSL](../api/shacl-dsl-guide.md), validators API.
 
 ## Problem

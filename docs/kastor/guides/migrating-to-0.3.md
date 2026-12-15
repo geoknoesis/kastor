@@ -1,7 +1,5 @@
 # Migrating from 0.2.x to the 0.3 Line
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide (upgrade).** **Reference:** [CHANGELOG](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md), [Hosted KDoc API Reference](https://geoknoesis.github.io/kastor/api/), [Release Contract](../../reference/release-contract.md).
 
 ## Problem
@@ -17,7 +15,7 @@ Upgrade an existing **0.2.x** codebase to the **0.3 line** (`0.3.0-SNAPSHOT`) cl
 
 ### 1. Package Moves (JPMS Split-Package Elimination)
 
-To eliminate JPMS split packages across all 25 published modules, `:rdf:shacl-dsl` and `:rdf:sparql-lang` moved into dedicated sub-packages.
+To eliminate JPMS split packages across all published modules, `:rdf:shacl-dsl` and `:rdf:sparql-lang` moved into dedicated sub-packages.
 
 | Module | Old package (0.2.x) | New package (0.3 line) |
 |---|---|---|
@@ -50,8 +48,8 @@ import com.geoknoesis.kastor.rdf.sparql.lang.TripleTermPatternAst
 
 ```kotlin
 dependencies {
-    implementation("com.geoknoesis.kastor:rdf-core:0.3.0-SNAPSHOT")
-    implementation("com.geoknoesis.kastor:rdf-sparql-contract:0.3.0-SNAPSHOT") // remove
+    implementation("com.geoknoesis.kastor:rdf-core:0.2.1")
+    implementation("com.geoknoesis.kastor:rdf-sparql-contract:0.2.1") // remove
 }
 ```
 
@@ -130,7 +128,7 @@ val providerId = config.providerId
 val variantId = config.variantId
 val options = config.options
 
-val conforms = report.conforms
+val isValid = report.isValid
 val violations = report.violations
 ```
 

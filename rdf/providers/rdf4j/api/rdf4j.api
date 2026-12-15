@@ -47,30 +47,30 @@ public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jRepository : com/geoknoe
 	public fun clear ()Z
 	public fun close ()V
 	public fun construct (Lcom/geoknoesis/kastor/rdf/SparqlConstruct;)Lkotlin/sequences/Sequence;
-	public fun createGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun createGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun describe (Lcom/geoknoesis/kastor/rdf/SparqlDescribe;)Lkotlin/sequences/Sequence;
 	public fun editDefaultGraph ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public fun editGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public fun editGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
 	public fun getCapabilities ()Lcom/geoknoesis/kastor/rdf/ProviderCapabilities;
 	public fun getDefaultGraph ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getDefaultGraphs ()Ljava/util/List;
-	public fun getGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public fun getNamedGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun getGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun getNamedGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getNamedGraphs ()Ljava/util/Map;
 	public final fun getUpdateLoadOptions ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
-	public fun graph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public fun hasGraph-J_zqV-w (Ljava/lang/String;)Z
-	public fun hasNamedGraph-J_zqV-w (Ljava/lang/String;)Z
+	public fun graph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun hasGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
+	public fun hasNamedGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
 	public fun isClosed ()Z
 	public fun listGraphs ()Ljava/util/List;
 	public fun listNamedGraphs ()Ljava/util/List;
 	public fun readTransaction (Lkotlin/jvm/functions/Function1;)V
-	public fun removeGraph-J_zqV-w (Ljava/lang/String;)Z
+	public fun removeGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
 	public fun select (Lcom/geoknoesis/kastor/rdf/SparqlSelect;)Lcom/geoknoesis/kastor/rdf/SparqlQueryResult;
 	public final fun setUpdateLoadOptions (Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;)V
-	public fun supportsDatasetGraph-J_zqV-w (Ljava/lang/String;)Z
+	public fun supportsDatasetGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
 	public fun transaction (Lkotlin/jvm/functions/Function1;)V
-	public fun update-asdzE4I (Ljava/lang/String;)V
+	public fun update (Lcom/geoknoesis/kastor/rdf/UpdateQuery;)V
 	public fun withConstructTriples (Lcom/geoknoesis/kastor/rdf/SparqlConstruct;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public fun withSelectRows (Lcom/geoknoesis/kastor/rdf/SparqlSelect;Ljava/util/Map;Ljava/time/Duration;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public fun withSelectRows (Lcom/geoknoesis/kastor/rdf/SparqlSelect;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
@@ -90,6 +90,7 @@ public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jRepository$Companion {
 public final class com/geoknoesis/kastor/rdf/rdf4j/Rdf4jResultSet : com/geoknoesis/kastor/rdf/SparqlQueryResult {
 	public fun <init> (Ljava/util/List;)V
 	public fun asSequence ()Lkotlin/sequences/Sequence;
+	public fun close ()V
 	public fun count ()I
 	public fun first ()Lcom/geoknoesis/kastor/rdf/BindingSet;
 	public fun iterator ()Ljava/util/Iterator;

@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: shacl-jmh-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   jmh:
     runs-on: ubuntu-latest

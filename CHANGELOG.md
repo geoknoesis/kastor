@@ -40,8 +40,34 @@ entries are regrouped under those kind headings.
   first, matching `ProviderRegistry` and `ReasonerRegistry`.
 - **Unified exception hierarchy:** `ShaclValidationException` and `ReasoningException` now extend
   `RdfExtensionException` (part of the `RdfException` hierarchy).
-- **Strict API and compiler enforcement:** `-Xexplicit-api=strict` and `-Werror` are now enabled across all 25
+- **Strict API and compiler enforcement:** `-Xexplicit-api=strict` and `-Werror` are now enabled across all
   published Kotlin library modules.
+- **Zero-mangling Java 21 ABI (un-inlined value types):** converted `Iri`, `BlankNode`, `ProviderId`, `VariantId`,
+  `SparqlSelectQuery`, `SparqlAskQuery`, `SparqlConstructQuery`, `SparqlDescribeQuery`, `UpdateQuery`, and `FindingRef`
+  from `@JvmInline value class` to regular `final class`es so Java 21 callers can use `FOAF.NAME`, `Rdf.iri(...)`,
+  and every repository/graph API directly with zero Kotlin name mangling.
+- **Focused Kastor Gen annotations (breaking / DX):** introduced `@RdfEntity`, `@RdfProperty`, `@RdfOntology`, and
+  `@RdfDsl` (resolving the `Rdf` vs `@Rdf` symbol collision with `com.geoknoesis.kastor.rdf.Rdf`) and turned invalid
+  mutually exclusive `@Rdf` combinations into KSP compile errors.
+- **Kastor Gen validation wiring:** generated KSP wrappers now wire `EMBEDDED` and `EXTERNAL` `ValidationContext`s
+  directly into `override val rdf: RdfHandle`, making `wrapper.asRdf().validate()` work out of the box. Added
+  `OntoMapper.validate(...)`, `OntoMapper.writeToGraph(...)`, and `SharedValidators.withShared(...)`.
+- **Direct SHACL exception propagation:** `ShaclValidation` no longer double-wraps `ShapeCompileException`,
+  `UnsupportedShaclFeatureException`, `ShapesGraphNotFoundException`, or `UnsupportedProfileException` inside
+  `ShaclValidationException`.
+- **`SPARQL12` vocabulary namespace:** moved non-W3C Kastor extension IRIs out of `http://www.w3.org/ns/sparql#` to
+  `https://geoknoesis.com/kastor/ns/sparql12#`.
+- **`kastor-bom` alignment:** evicted experimental `tools/onto-quality*` modules from `kastor-bom` (leaving 18
+  production Core BOM members) and decoupled `tools/onto-quality*` from compile-time Apache Jena / ARQ coupling.
+- **Builder-based configuration:** added ABI-safe Builders for `ProviderCapabilities`, `SparqlEndpointConfig`,
+  `Rdf.repository { option(...) }`, and `RdfJava` value-returning transaction/serialization helpers.
+- **`rdf/rdfb` & `rdf/holon` hardening:** added checked 64-bit index offsets, `AutoCloseable` `RdfbIndex` with
+  pre-read file-size bounds, iterative depth-bounded triple-term encoding, honest Kastor preset IRI, and preserved
+  SHACL syntax violations in `HolonValidation`.
+- **Provider & reasoning hardening:** implemented atomic snapshot/rollback on standalone `JenaGraph.mutateAtomically`,
+  blocked SSRF bypass on wrapped non-Sail RDF4J repositories, added `Rdf4jRepository.close()` latch, removed the
+  `"native-star"` variant misnomer, added generic `serializeDataset` fallback, removed wasted classification in
+  `HermitRdfReasoner.getInferredTriples`, and added `--base-iri` / `--version` support to `kastor-rdf`.
 
 ### Added
 

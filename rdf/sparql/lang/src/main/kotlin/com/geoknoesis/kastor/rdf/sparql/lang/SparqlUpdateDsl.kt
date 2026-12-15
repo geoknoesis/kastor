@@ -98,18 +98,6 @@ public class UpdateBuilder {
         operations.add(AddOperationAst(source, destination, silent, emptyList(), emptyList(), null))
     }
 
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-JZ4Kbmc")
-    public fun copyNotNull(source: Iri, destination: Iri, silent: Boolean = false): Unit = copy(source, destination, silent)
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("move-JZ4Kbmc")
-    public fun moveNotNull(source: Iri, destination: Iri, silent: Boolean = false): Unit = move(source, destination, silent)
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("add-JZ4Kbmc")
-    public fun addNotNull(source: Iri, destination: Iri, silent: Boolean = false): Unit = add(source, destination, silent)
-
     public fun build(): UpdateRequestAst = UpdateRequestAst(
         version = version,
         prefixes = prefixes.toList(),

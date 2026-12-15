@@ -6,16 +6,16 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/NodeKind : java/lang/Enum
 	public static final field IRIOrLiteral Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;
 	public static final field Literal Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public final fun getIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;
 	public static fun values ()[Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl : com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope {
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/dsl/GraphDsl;Lkotlin/jvm/functions/Function1;)V
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun and (Ljava/util/List;)V
 	public final fun and (Lkotlin/jvm/functions/Function1;)V
 	public final fun and ([Ljava/lang/String;)V
@@ -25,66 +25,66 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl : com/geokno
 	public static synthetic fun deactivated$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl;ZILjava/lang/Object;)V
 	public final fun ignoredProperties (Ljava/util/List;)V
 	public final fun ignoredProperties ([Ljava/lang/String;)V
+	public fun inverse (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun inverse (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun inverse-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun message (Ljava/lang/String;)V
 	public final fun message (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun node (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun node (Ljava/lang/String;)V
 	public final fun node (Lkotlin/jvm/functions/Function1;)V
-	public final fun node-J_zqV-w (Ljava/lang/String;)V
+	public final fun not (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun not (Ljava/lang/String;)V
 	public final fun not (Lkotlin/jvm/functions/Function1;)V
-	public final fun not-J_zqV-w (Ljava/lang/String;)V
+	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun oneOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun or (Ljava/util/List;)V
 	public final fun or (Lkotlin/jvm/functions/Function1;)V
 	public final fun or ([Ljava/lang/String;)V
 	public final fun orShapes (Lkotlin/jvm/functions/Function1;)V
-	public fun predicate-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun predicate (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public final fun property (Lcom/geoknoesis/kastor/rdf/Iri;Lkotlin/jvm/functions/Function1;)V
 	public final fun property (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lkotlin/jvm/functions/Function1;)V
 	public final fun property (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
-	public final fun property-UeRWmDE (Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun severity (Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;)V
+	public final fun shape (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun shape (Ljava/lang/String;)V
-	public final fun shape-J_zqV-w (Ljava/lang/String;)V
 	public final fun sparql (Lcom/geoknoesis/kastor/rdf/sparql/lang/SparqlQueryAst;Lkotlin/jvm/functions/Function1;)V
 	public final fun sparql (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun sparql$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl;Lcom/geoknoesis/kastor/rdf/sparql/lang/SparqlQueryAst;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public static synthetic fun sparql$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun sparqlAsk (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun sparqlAsk$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeShapeDsl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun targetClass (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun targetClass (Ljava/lang/String;)V
-	public final fun targetClass-J_zqV-w (Ljava/lang/String;)V
+	public final fun targetNode (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun targetNode (Ljava/lang/String;)V
-	public final fun targetNode-J_zqV-w (Ljava/lang/String;)V
+	public final fun targetObjectsOf (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun targetObjectsOf (Ljava/lang/String;)V
-	public final fun targetObjectsOf-J_zqV-w (Ljava/lang/String;)V
+	public final fun targetSubjectsOf (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun targetSubjectsOf (Ljava/lang/String;)V
-	public final fun targetSubjectsOf-J_zqV-w (Ljava/lang/String;)V
+	public final fun targetWhere (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun targetWhere (Ljava/lang/String;)V
 	public final fun targetWhere (Lkotlin/jvm/functions/Function1;)V
-	public final fun targetWhere-J_zqV-w (Ljava/lang/String;)V
 	public final fun targetWhereExpr (Ljava/lang/String;)V
 	public final fun targetWhereSelect (Lkotlin/jvm/functions/Function1;)V
 	public final fun xone (Ljava/util/List;)V
 	public final fun xone (Lkotlin/jvm/functions/Function1;)V
 	public final fun xone ([Ljava/lang/String;)V
 	public final fun xoneShapes (Lkotlin/jvm/functions/Function1;)V
+	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrOne-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope {
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/dsl/GraphDsl;Lkotlin/jvm/functions/Function1;)V
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun class (Ljava/lang/String;)V
 	public final fun datatype (Ljava/lang/String;)V
 	public final fun deactivated (Z)V
@@ -92,12 +92,12 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public final fun description (Ljava/lang/String;)V
 	public final fun description (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun directionalLangString ()V
+	public final fun disjoint (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun disjoint (Ljava/lang/String;)V
-	public final fun disjoint-J_zqV-w (Ljava/lang/String;)V
+	public final fun equals (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun equals (Ljava/lang/String;)V
-	public final fun equals-J_zqV-w (Ljava/lang/String;)V
-	public final fun getClass-UX4i1w8 ()Ljava/lang/String;
-	public final fun getDatatype-UX4i1w8 ()Ljava/lang/String;
+	public final fun getClass ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getDatatype ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getFlags ()Ljava/lang/String;
 	public final fun getFractionDigits ()Ljava/lang/Integer;
 	public final fun getHasValue ()Lcom/geoknoesis/kastor/rdf/RdfTerm;
@@ -116,7 +116,7 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public final fun getMinInclusive ()Ljava/lang/Number;
 	public final fun getMinLength ()Ljava/lang/Integer;
 	public final fun getNodeKind ()Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;
-	public final fun getPath-UX4i1w8 ()Ljava/lang/String;
+	public final fun getPath ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getPattern ()Ljava/lang/String;
 	public final fun getPropertyPath ()Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun getQualifiedMaxCount ()Ljava/lang/Integer;
@@ -130,19 +130,19 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public final fun group (Ljava/lang/String;)V
 	public final fun hasValue (D)V
 	public final fun hasValue (I)V
+	public final fun hasValue (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun hasValue (Ljava/lang/String;)V
-	public final fun hasValue-J_zqV-w (Ljava/lang/String;)V
 	public final fun in (Ljava/util/List;)V
 	public final fun in ([D)V
 	public final fun in ([I)V
 	public final fun in ([Ljava/lang/String;)V
+	public fun inverse (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun inverse (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun inverse-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun languageDirection (Lcom/geoknoesis/kastor/rdf/Direction;)V
+	public final fun lessThan (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun lessThan (Ljava/lang/String;)V
-	public final fun lessThan-J_zqV-w (Ljava/lang/String;)V
+	public final fun lessThanOrEquals (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun lessThanOrEquals (Ljava/lang/String;)V
-	public final fun lessThanOrEquals-J_zqV-w (Ljava/lang/String;)V
 	public final fun maxExclusive (Lcom/geoknoesis/kastor/rdf/Literal;)V
 	public final fun maxInclusive (Lcom/geoknoesis/kastor/rdf/Literal;)V
 	public final fun message (Ljava/lang/String;)V
@@ -151,26 +151,26 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public final fun minInclusive (Lcom/geoknoesis/kastor/rdf/Literal;)V
 	public final fun name (Ljava/lang/String;)V
 	public final fun name (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun node (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun node (Ljava/lang/String;)V
 	public final fun node (Lkotlin/jvm/functions/Function1;)V
-	public final fun node-J_zqV-w (Ljava/lang/String;)V
+	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun oneOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public final fun order (I)V
 	public final fun path (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)V
 	public final fun path (Ljava/lang/String;)V
-	public fun predicate-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun predicate (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public final fun qualifiedValueShape (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun qualifiedValueShape (Ljava/lang/String;)V
 	public final fun qualifiedValueShape (Lkotlin/jvm/functions/Function1;)V
-	public final fun qualifiedValueShape-J_zqV-w (Ljava/lang/String;)V
+	public final fun reifierShape (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun reifierShape (Ljava/lang/String;)V
 	public final fun reifierShape (Lkotlin/jvm/functions/Function1;)V
-	public final fun reifierShape-J_zqV-w (Ljava/lang/String;)V
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public final fun setClass-xWoYxd4 (Ljava/lang/String;)V
-	public final fun setDatatype-xWoYxd4 (Ljava/lang/String;)V
+	public final fun setClass (Lcom/geoknoesis/kastor/rdf/Iri;)V
+	public final fun setDatatype (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun setFlags (Ljava/lang/String;)V
 	public final fun setFractionDigits (Ljava/lang/Integer;)V
 	public final fun setHasValue (Lcom/geoknoesis/kastor/rdf/RdfTerm;)V
@@ -189,7 +189,7 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public final fun setMinInclusive (Ljava/lang/Number;)V
 	public final fun setMinLength (Ljava/lang/Integer;)V
 	public final fun setNodeKind (Lcom/geoknoesis/kastor/rdf/shacl/dsl/NodeKind;)V
-	public final fun setPath-xWoYxd4 (Ljava/lang/String;)V
+	public final fun setPath (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun setPattern (Ljava/lang/String;)V
 	public final fun setPropertyPath (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)V
 	public final fun setQualifiedMaxCount (Ljava/lang/Integer;)V
@@ -206,10 +206,10 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl : com/ge
 	public static synthetic fun sparql$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
 	public final fun sparqlAsk (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;)V
 	public static synthetic fun sparqlAsk$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/PropertyShapeDsl;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrOne-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/RdfShaclKt {
@@ -221,7 +221,7 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/Severity : java/lang/Enum
 	public static final field Violation Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;
 	public static final field Warning Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
-	public final fun getIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;
 	public static fun values ()[Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;
 }
@@ -243,39 +243,39 @@ public abstract interface annotation class com/geoknoesis/kastor/rdf/shacl/dsl/S
 }
 
 public abstract interface class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope {
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun alternative (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun alternative-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun inverse (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun inverse (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun inverse-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun oneOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun oneOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun predicate-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun predicate (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun sequence (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-2JJuiSg (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun sequence-fv8G0OI (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrMore-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public fun zeroOrOne-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope$DefaultImpls {
+	public static fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun alternative (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun alternative-2JJuiSg (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun alternative-fv8G0OI (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun inverse (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun inverse (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun inverse-J_zqV-w (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun oneOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun oneOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun oneOrMore-J_zqV-w (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun predicate-J_zqV-w (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun predicate (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun sequence (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;[Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun sequence-2JJuiSg (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun sequence-fv8G0OI (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun zeroOrMore (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun zeroOrMore-J_zqV-w (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
+	public static fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 	public static fun zeroOrOne (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
-	public static fun zeroOrOne-J_zqV-w (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPathScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath;
 }
 
 public abstract class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath {
@@ -315,12 +315,12 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$OneOrMo
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate : com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-tqZU9bw ()Ljava/lang/String;
-	public final fun copy-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;
-	public static synthetic fun copy-J_zqV-w$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;Lcom/geoknoesis/kastor/rdf/Iri;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$Predicate;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -359,9 +359,9 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/ShaclPropertyPath$ZeroOrO
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/ShapeListDsl {
+	public final fun shape (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun shape (Ljava/lang/String;)V
 	public final fun shape (Lkotlin/jvm/functions/Function1;)V
-	public final fun shape-J_zqV-w (Ljava/lang/String;)V
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/dsl/SparqlConstraintDsl {
@@ -372,8 +372,8 @@ public final class com/geoknoesis/kastor/rdf/shacl/dsl/SparqlConstraintDsl {
 	public final fun labelTemplate (Ljava/lang/String;Ljava/lang/String;)V
 	public final fun message (Ljava/lang/String;)V
 	public final fun message (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun parameter (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun parameter (Ljava/lang/String;)V
-	public final fun parameter-J_zqV-w (Ljava/lang/String;)V
 	public final fun prefixes (Lkotlin/jvm/functions/Function1;)V
 	public final fun severity (Lcom/geoknoesis/kastor/rdf/shacl/dsl/Severity;)V
 }

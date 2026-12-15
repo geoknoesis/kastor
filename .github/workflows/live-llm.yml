@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: live-llm-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   openai:
     runs-on: ubuntu-latest

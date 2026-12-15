@@ -16,17 +16,32 @@ public interface SparqlAsk : SparqlQuery
 public interface SparqlConstruct : SparqlQuery
 public interface SparqlDescribe : SparqlQuery
 
-@JvmInline
-public value class SparqlSelectQuery(public override val sparql: String) : SparqlSelect
+public class SparqlSelectQuery(public override val sparql: String) : SparqlSelect {
+    public override fun equals(other: Any?): Boolean = this === other || (other is SparqlSelectQuery && sparql == other.sparql)
+    public override fun hashCode(): Int = sparql.hashCode()
+    public override fun toString(): String = "SparqlSelectQuery(sparql=$sparql)"
+}
 
-@JvmInline
-public value class SparqlAskQuery(public override val sparql: String) : SparqlAsk
+public class SparqlAskQuery(public override val sparql: String) : SparqlAsk {
+    public override fun equals(other: Any?): Boolean = this === other || (other is SparqlAskQuery && sparql == other.sparql)
+    public override fun hashCode(): Int = sparql.hashCode()
+    public override fun toString(): String = "SparqlAskQuery(sparql=$sparql)"
+}
 
-@JvmInline
-public value class SparqlConstructQuery(public override val sparql: String) : SparqlConstruct
+public class SparqlConstructQuery(public override val sparql: String) : SparqlConstruct {
+    public override fun equals(other: Any?): Boolean = this === other || (other is SparqlConstructQuery && sparql == other.sparql)
+    public override fun hashCode(): Int = sparql.hashCode()
+    public override fun toString(): String = "SparqlConstructQuery(sparql=$sparql)"
+}
 
-@JvmInline
-public value class SparqlDescribeQuery(public override val sparql: String) : SparqlDescribe
+public class SparqlDescribeQuery(public override val sparql: String) : SparqlDescribe {
+    public override fun equals(other: Any?): Boolean = this === other || (other is SparqlDescribeQuery && sparql == other.sparql)
+    public override fun hashCode(): Int = sparql.hashCode()
+    public override fun toString(): String = "SparqlDescribeQuery(sparql=$sparql)"
+}
 
-@JvmInline
-public value class UpdateQuery(public val sparql: String)
+public class UpdateQuery(public val sparql: String) {
+    public override fun equals(other: Any?): Boolean = this === other || (other is UpdateQuery && sparql == other.sparql)
+    public override fun hashCode(): Int = sparql.hashCode()
+    public override fun toString(): String = "UpdateQuery(sparql=$sparql)"
+}

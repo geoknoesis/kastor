@@ -34,6 +34,7 @@ public fun HolonContext.validate(
   shapes: Map<Iri, RdfGraph>,
   scope: HolonScope = HolonScope.DIRECT,
   entailmentRegime: Iri = Iri("http://www.w3.org/ns/entailment/Simple"),
+  validator: ShaclValidator = HolonValidators.default,
 ): HolonValidation {
   if (entailmentRegime != Iri("http://www.w3.org/ns/entailment/Simple")) {
     fail(HolonError.UNSUPPORTED_CAPABILITY, "Scoped validation supports simple entailment")
@@ -42,7 +43,6 @@ public fun HolonContext.validate(
   val names = shapeGraphNames(holon)
   val effective = effectiveShapes(holon, shapes).snapshot()
   // Disable discovery from data and automatic owl:imports; only M selects this effective graph.
-  val validator = HolonValidators.default
   val syntax = try {
     validator.validate(effective, HolonShapeSyntax.graph)
   } catch (error: ShaclValidationException) {
@@ -50,7 +50,13 @@ public fun HolonContext.validate(
     if (error.definitionFailure()) throw IllegalStateException("The bundled SHACL syntax shapes could not be compiled", error)
     throw error
   }
-  if (!syntax.isValid) fail(HolonError.ILL_FORMED_SHAPES_GRAPH, "The effective shapes union violates the SHACL syntax shapes")
+  if (!syntax.isValid) {
+    val details = syntax.violations.take(5).joinToString("; ") { "${it.focusNode}: ${it.message}" }
+    fail(
+      HolonError.ILL_FORMED_SHAPES_GRAPH,
+      "The effective shapes union violates the SHACL syntax shapes (${syntax.violations.size} violation(s)): $details",
+    )
+  }
   try {
     val report = validator.validate(resolution.graph, effective)
     return HolonValidation(resolution, names, effective, entailmentRegime, report)

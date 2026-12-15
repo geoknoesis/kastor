@@ -1,7 +1,5 @@
 ## Load and Query
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — short path from empty repo to first **SELECT**. Terms: [**Glossary**](../concepts/glossary.md). Tasks without narration: [**How-to guides**](../guides/README.md).
 
 ### Goal

@@ -71,9 +71,9 @@ internal fun loadIndexedState(
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 38, "Invalid block_fanout_log2 $fanoutLog2")
     }
     val blockSize = 1 shl fanoutLog2
-    val dirOffset = ext.readU64Le().toInt()
-    val dictOffset = ext.readU64Le().toInt()
-    val graphDirOffset = ext.readU64Le().toInt()
+    val dirOffset = checkedSectionOffset(ext.readU64Le(), bodyEnd, 40, "dir_offset")
+    val dictOffset = checkedSectionOffset(ext.readU64Le(), bodyEnd, 48, "dict_offset")
+    val graphDirOffset = checkedSectionOffset(ext.readU64Le(), bodyEnd, 56, "graph_dir_offset")
     if (dirOffset % SECTION_ALIGN != 0 || dictOffset % SECTION_ALIGN != 0 || graphDirOffset % SECTION_ALIGN != 0) {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 40, "Indexed section offsets must be 64-byte aligned")
     }
@@ -347,4 +347,15 @@ private fun checkBandOrder(b: DictBands, pos: Int) {
             throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, pos, "Dictionary band ends are not in order")
         }
     }
+}
+
+private fun checkedSectionOffset(raw: Long, bodyEnd: Int, fieldPos: Int, name: String): Int {
+    if (raw < 0L || raw > bodyEnd.toLong()) {
+        throw RdfbException(
+            RdfbErrorCode.MALFORMED_SYNTAX,
+            fieldPos,
+            "Indexed $name ($raw) out of bounds [0, $bodyEnd]"
+        )
+    }
+    return raw.toInt()
 }

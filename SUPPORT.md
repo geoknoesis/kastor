@@ -4,7 +4,7 @@
 
 Use **[GitHub Discussions](https://github.com/geoknoesis/kastor/discussions)** for how-to questions, design feedback, and help interpreting RDF or Kastor APIs. That keeps the issue tracker focused on bugs and feature work.
 
-**Published documentation** (when [GitHub Pages](https://docs.github.com/en/pages) is enabled with the Actions workflow): `https://<owner>.github.io/<repo>/` — source in the repo [`docs/`](docs/) folder.
+**Published documentation:** [https://geoknoesis.github.io/kastor/](https://geoknoesis.github.io/kastor/) — source in the repo [`docs/`](docs/) folder (built with Astro + Starlight from [`site/`](site/)).
 
 ## Bugs and regressions
 

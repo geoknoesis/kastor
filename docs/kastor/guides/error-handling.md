@@ -1,7 +1,5 @@
 # Error Handling Guide
 
-{% include version-banner.md %}
-
 > **Documentation mode: Reference-oriented guide.** **Explanation:** resilience patterns → [Best Practices](best-practices.md#error-handling). **Reference:** full code list → [Error Codes](../reference/error-codes.md), exception types → [Core API](../api/core-api.md).
 
 ## Problem

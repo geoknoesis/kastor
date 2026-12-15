@@ -1,7 +1,5 @@
 # Jena-backed repository (portable API)
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — patterns using **`providerId = "jena"`** while staying on **`Rdf` / `RdfRepository`** types. For provider comparison, see **Explanation:** [Providers](../providers/jena.md).
 
 ### Goal

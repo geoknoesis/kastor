@@ -1,7 +1,5 @@
 # Best Practices Guide
 
-{% include version-banner.md %}
-
 > **Documentation mode: Explanation** — opinionated patterns for production-quality Kastor usage. **Supporting guides:** [Performance](performance.md), [Error handling](error-handling.md), [Debug mode](debug-mode.md).
 
 ## Audience

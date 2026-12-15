@@ -1,7 +1,5 @@
 # Dataset Reference
 
-{% include version-banner.md %}
-
 This page documents the `Dataset` API and its SPARQL semantics.
 
 ## What a Dataset is

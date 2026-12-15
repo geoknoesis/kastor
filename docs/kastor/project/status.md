@@ -5,8 +5,6 @@ description: High-level snapshot of major Kastor components and how they are val
 
 # Implementation status
 
-{% include version-banner.md %}
-
 This is a **high-level** snapshot for the docs site, not an exhaustive module list. For Gradle graph details, see [Repository architecture](../concepts/architecture.md). Release truth is [**CHANGELOG**](https://github.com/geoknoesis/kastor/blob/main/CHANGELOG.md) and published artifacts (see [Installation](../getting-started/installation.md)).
 
 The current development version is not on Maven Central; follow the source/composite workflow in [Installation](../getting-started/installation.md). Statuses use the following meanings:

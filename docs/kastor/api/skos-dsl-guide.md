@@ -1,7 +1,5 @@
 # SKOS DSL Guide
 
-{% include version-banner.md %}
-
 The SKOS DSL provides readable helpers for [Simple Knowledge Organization System](https://www.w3.org/TR/skos-reference/) (SKOS) **assertions** inside the same triple and graph DSL as the [RDFS DSL Guide](rdfs-dsl-guide.md) and [Compact DSL Guide](compact-dsl-guide.md). Use it to state broader–narrower links, scheme membership, labels, and documentation properties without spelling out every predicate IRI.
 
 ## Overview

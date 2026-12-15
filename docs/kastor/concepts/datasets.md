@@ -1,7 +1,5 @@
 # Datasets and Named Graphs
 
-{% include version-banner.md %}
-
 Kastor models SPARQL datasets explicitly. A dataset is **not** a single graph—it is:
 - a **default graph** (which may be the union of multiple graphs), and
 - **named graphs** that are addressable by IRI in `GRAPH <name> { ... }` patterns.

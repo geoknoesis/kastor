@@ -23,7 +23,9 @@ import java.nio.file.Path
  * numeric range pushdowns (`xsd:integer`, `xsd:double`), O(1) triple-term decomposition, and
  * direct [RdfGraph] views over the default and named graphs.
  */
-public class RdfbIndex private constructor(private val s: LoadedIndexState) {
+public class RdfbIndex private constructor(private val s: LoadedIndexState) : AutoCloseable {
+    /** Releases resources held by this index (no-op for in-memory buffers; safe to call via `use`/try-with-resources). */
+    public override fun close(): Unit = Unit
     /** Parsed 32-byte Common Header and Metadata TLVs. */
     public val header: RdfbHeader get() = s.header
 
@@ -454,11 +456,23 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) {
         ): RdfbIndex = RdfbIndex(loadIndexedState(bytes, limits, customPresets))
 
         /** Opens an **Indexed Profile (`0x02`)** RDF-B 1.2 binary file from a filesystem [Path]. */
+        @JvmStatic
+        @JvmOverloads
         public fun open(
             path: Path,
             limits: RdfbLimits = RdfbLimits.DEFAULT,
             customPresets: List<RdfbPreset> = emptyList()
-        ): RdfbIndex = fromBytes(Files.readAllBytes(path), limits, customPresets)
+        ): RdfbIndex {
+            val fileSize = Files.size(path)
+            if (fileSize > limits.maxUncompressedBytes) {
+                throw RdfbException(
+                    RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED,
+                    0,
+                    "RDF-B file size ($fileSize bytes) exceeds maxUncompressedBytes (${limits.maxUncompressedBytes})"
+                )
+            }
+            return fromBytes(Files.readAllBytes(path), limits, customPresets)
+        }
     }
 }
 

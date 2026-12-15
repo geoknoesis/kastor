@@ -1,7 +1,5 @@
 # JSON-LD Compaction and Framing
 
-{% include version-banner.md %}
-
 > **Documentation mode: Explanation** — how compaction/framing interact with the RDF graph. **Task:** serialization options → [How to Serialize RDF](how-to-serialize-rdf.md). **Concepts:** [RDF fundamentals](../concepts/rdf-fundamentals.md) (serialization formats).
 
 ## Problem

@@ -5,8 +5,6 @@ description: Thematic priorities and how roadmap discussions happen in the Kasto
 
 # Roadmap & plans
 
-{% include version-banner.md %}
-
 Kastor does not promise fixed delivery dates on this page. **Direction** is driven by standards track (RDF 1.2, SHACL 1.2), Kotlin ergonomics, and real-world catalogues (DCAT, SKOS, ontology quality). Use this page for **themes**; use GitHub for **scheduling and ownership**.
 
 ## Near-term themes

@@ -8,6 +8,7 @@ from zipfile import ZipFile
 
 MAVEN_NS = {"m": "http://maven.apache.org/POM/4.0.0"}
 KASTOR_GROUP = "com.geoknoesis.kastor"
+GENERIC_FALLBACK_DESCRIPTION = "Kastor Kotlin RDF and ontology tools"
 EXPECTED_VCS_URL = "https://github.com/geoknoesis/kastor"
 # Artifact naming scheme for the com.geoknoesis.kastor group (plugin markers use their own group).
 ARTIFACT_ID = re.compile(r"rdf-[a-z0-9-]+|kastor-bom|kastor-gen-[a-z0-9-]+|onto-quality(-[a-z0-9-]+)?")
@@ -240,6 +241,9 @@ def main(argv: list[str] | None = None) -> int:
             query = "/".join(f"m:{part}" for part in field.split("/"))
             if not root.findtext(query, "", MAVEN_NS).strip():
                 raise SystemExit(f"{pom}: missing or empty {field}")
+        description_text = root.findtext("m:description", "", MAVEN_NS).strip()
+        if description_text == GENERIC_FALLBACK_DESCRIPTION:
+            raise SystemExit(f"{pom}: POM uses generic fallback description '{GENERIC_FALLBACK_DESCRIPTION}'; provide a module-specific description")
         group = root.findtext("m:groupId", "", MAVEN_NS).strip()
         artifact = root.findtext("m:artifactId", "", MAVEN_NS).strip()
         pom_version = root.findtext("m:version", "", MAVEN_NS).strip()

@@ -480,24 +480,58 @@ public object Rdf {
 
     /**
      * Builder for configuring individual RDF repositories.
+     *
+     * Supports arbitrary provider-specific [option] and [secret] entries so remote and custom providers
+     * (such as `sparql` or `grit`) can be configured cleanly without encoding credentials in URI query strings.
      */
     public class RdfRepositoryBuilder(
         defaultRegistry: ProviderRegistry = RdfProviderRegistry
     ) {
+        /** Explicit provider identifier (e.g. `"jena"`, `"rdf4j"`, `"grit"`, `"sparql"`). */
         public var providerId: String? = null
+        /** Explicit provider variant identifier (e.g. `"memory"`, `"tdb2"`, `"native"`). */
         public var variantId: String? = null
+        /** Capability requirements used when selecting a provider automatically. */
         public var requirements: ProviderRequirements = ProviderRequirements()
+        /** Storage path or endpoint location passed as the `"location"` option when non-null. */
         public var location: String? = null
+        /** Whether to request inference support (passed as the `"inference"` option). */
         public var inference: Boolean = false
+        /** Provider registry used to resolve and instantiate the repository. */
         public var registry: ProviderRegistry = defaultRegistry
 
-        public fun provider(id: ProviderId): Unit {
+        private val customOptions: MutableMap<String, String> = LinkedHashMap()
+
+        /** Set [providerId] using a typed [ProviderId]. */
+        public fun provider(id: ProviderId): RdfRepositoryBuilder = apply {
             providerId = id.value
         }
 
-        public fun variant(id: VariantId): Unit {
+        /** Set [variantId] using a typed [VariantId]. */
+        public fun variant(id: VariantId): RdfRepositoryBuilder = apply {
             variantId = id.value
         }
+
+        /** Add a single provider-specific option. */
+        public fun option(key: String, value: String): RdfRepositoryBuilder = apply {
+            require(key.isNotBlank()) { "Option key must not be blank" }
+            customOptions[key] = value
+        }
+
+        /** Add multiple provider-specific options. */
+        public fun options(values: Map<String, String>): RdfRepositoryBuilder = apply {
+            values.forEach { (k, v) -> option(k, v) }
+        }
+
+        /**
+         * Supply a sensitive provider option (such as a bearer token or API key) via [supplier],
+         * keeping credentials out of URLs and log output.
+         */
+        public fun secret(key: String, supplier: () -> String): RdfRepositoryBuilder = apply {
+            option(key, supplier())
+        }
+
+        internal fun snapshotOptions(): Map<String, String> = LinkedHashMap(customOptions)
 
         /** The repository this builder describes. @throws RdfProviderException if no registered provider matches. */
         @Throws(RdfException::class)

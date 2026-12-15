@@ -1,7 +1,5 @@
 # How to Serialize a Graph to RDF Formats
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** [RDF Fundamentals](../concepts/rdf-fundamentals.md). **Reference:** `serialize`, `RdfFormat`, `SerializationOptions` → [Core API](../api/core-api.md).
 
 ## Problem

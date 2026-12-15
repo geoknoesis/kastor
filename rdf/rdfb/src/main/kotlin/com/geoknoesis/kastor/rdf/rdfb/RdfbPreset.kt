@@ -8,8 +8,9 @@ import java.security.MessageDigest
 /**
  * Immutable RDF-B 1.2 vocabulary preset mapping compact integer IDs to fixed [Iri] terms.
  *
- * The built-in [W3C_CORE_V1] table (`preset_id = 0x0001`) is permanently frozen and byte-for-byte
- * identical to Appendix A of the W3C RDF-B 1.2 specification and `rdfast::rdfb::preset::W3C_CORE_PRESET_V1`.
+ * The built-in [W3C_CORE_V1] table (`preset_id = 0x0001`) contains 256 commonly used W3C/Semantic Web
+ * vocabulary IRIs and matches Kastor/rdfast's frozen binary preset table (`rdfast::rdfb::preset::W3C_CORE_PRESET_V1`).
+ * Note: RDF-B is a Geoknoesis/Kastor binary format specification (not a W3C Recommendation).
  */
 public class RdfbPreset private constructor(
     public val id: Int,
@@ -54,11 +55,11 @@ public class RdfbPreset private constructor(
         /** Empty preset (`preset_id = 0x0000`). */
         public val NONE: RdfbPreset = of(PRESET_NONE, "", emptyList())
 
-        /** Built-in frozen W3C Core Vocabulary Preset v1 (`preset_id = 0x0001`, 256 IRIs). */
+        /** Built-in frozen Core Vocabulary Preset v1 (`preset_id = 0x0001`, 256 IRIs). */
         public val W3C_CORE_V1: RdfbPreset by lazy {
             of(
                 PRESET_W3C_CORE_V1,
-                "https://www.w3.org/ns/rdf-binary/preset/w3c-core-v1",
+                "https://kastor.geoknoesis.com/ns/rdfb/preset/core-v1",
                 W3C_CORE_V1_IRIS.map { Iri(it) }
             )
         }

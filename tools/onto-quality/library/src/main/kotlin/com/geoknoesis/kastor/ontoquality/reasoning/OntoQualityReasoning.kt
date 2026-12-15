@@ -5,8 +5,6 @@ import com.geoknoesis.kastor.ontoquality.QualityChecker
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
 import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.RdfGraph
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
-import com.geoknoesis.kastor.rdf.jena.reasoning.JenaReasonerProvider
 import com.geoknoesis.kastor.rdf.reasoning.ReasonerConfig
 import com.geoknoesis.kastor.rdf.reasoning.ReasonerRegistry
 import com.geoknoesis.kastor.rdf.reasoning.ReasonerType
@@ -66,16 +64,11 @@ internal fun OntoQualityReasoningProfile.toReasonerConfigOrNull(timeout: Duratio
  * v0.4: expand a graph with optional RDFS / OWL RL rules (Jena) or OWL DL (HermiT) before [QualityChecker.check].
  */
 public object OntoQualityReasoning {
-    private val jena = JenaReasonerProvider()
-
-    private fun findHermitProvider() = ReasonerRegistry.findProviderForType(ReasonerType.HERMIT)
+    private fun findProvider(type: ReasonerType) = ReasonerRegistry.findProviderForType(type)
 
     public fun supports(profile: OntoQualityReasoningProfile): Boolean {
         val c = profile.toReasonerConfigOrNull() ?: return true
-        return when (c.reasonerType) {
-            ReasonerType.HERMIT -> findHermitProvider()?.isSupported(ReasonerType.HERMIT) == true
-            else -> jena.isSupported(c.reasonerType)
-        }
+        return findProvider(c.reasonerType)?.isSupported(c.reasonerType) == true
     }
 
     public fun expand(ontology: RdfGraph, profile: OntoQualityReasoningProfile): RdfGraph =
@@ -99,27 +92,22 @@ public object OntoQualityReasoning {
         if (config == null) {
             return MaterializeWithReasoningResult(graph = ontology, reasoningResult = null)
         }
-        val reasoner =
+        val provider = findProvider(config.reasonerType)
+        require(provider != null && provider.isSupported(config.reasonerType)) {
             when (config.reasonerType) {
-                ReasonerType.HERMIT -> {
-                    val provider = findHermitProvider()
-                    require(provider != null && provider.isSupported(ReasonerType.HERMIT)) {
-                        "HermiT provider not available. Add com.geoknoesis.kastor:rdf-reasoning-hermit to the runtime classpath."
-                    }
-                    provider.createReasoner(config)
-                }
-                else -> {
-                    require(jena.isSupported(config.reasonerType)) {
-                        "onto-quality Jena reasoning unsupported profile ${config.reasonerType}. " +
-                            "Supported: ${jena.getSupportedTypes()}"
-                    }
-                    jena.createReasoner(config)
-                }
+                ReasonerType.HERMIT ->
+                    "HermiT provider not available. Add com.geoknoesis.kastor:rdf-reasoning-hermit to the runtime classpath."
+                else ->
+                    "No reasoner provider available for ${config.reasonerType}. " +
+                        "Add a Kastor reasoning provider (e.g. com.geoknoesis.kastor:rdf-jena-reasoning) to the runtime classpath. " +
+                        "Discovered types: ${ReasonerRegistry.getSupportedTypes()}"
             }
+        }
+        val reasoner = provider.createReasoner(config)
         val result = reasoner.reason(ontology)
-        val out = JenaBridge.createEmptyModel()
+        val out = com.geoknoesis.kastor.rdf.provider.MemoryGraph()
         // Streamed: no list copy of the asserted graph next to the merged one.
-        out.addTriples(ontology.getTriplesSequence())
+        for (t in ontology.getTriplesSequence()) out.addTriple(t)
         out.addTriples(result.inferredTriples)
         return MaterializeWithReasoningResult(graph = out, reasoningResult = result)
     }

@@ -1,7 +1,5 @@
 # RDF operations through the Kastor API
 
-{% include version-banner.md %}
-
 Kastor supplies a common Kotlin API over its providers. This page compares two
 ways to express the same graph write; it is not a benchmark of developer time,
 readability, defect rates or third-party libraries.

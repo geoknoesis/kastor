@@ -48,6 +48,8 @@ public class RdfConfig(
     public fun variantIdTyped(): VariantId? = variantId?.let(::VariantId)
 
     public companion object {
+        @JvmStatic
+        @JvmOverloads
         public fun of(
             providerId: ProviderId?,
             variantId: VariantId? = null,
@@ -58,13 +60,32 @@ public class RdfConfig(
 }
 
 /**
- * Typed provider identifiers to avoid stringly-typed APIs.
+ * Typed provider identifier to avoid stringly-typed APIs.
  */
-@JvmInline
-public value class ProviderId(public val value: String)
+public class ProviderId(public val value: String) {
+    public companion object {
+        @JvmStatic
+        public fun of(value: String): ProviderId = ProviderId(value)
+    }
 
-@JvmInline
-public value class VariantId(public val value: String)
+    public override fun equals(other: Any?): Boolean = this === other || (other is ProviderId && value == other.value)
+    public override fun hashCode(): Int = value.hashCode()
+    public override fun toString(): String = "ProviderId(value=$value)"
+}
+
+/**
+ * Typed provider variant identifier to avoid stringly-typed APIs.
+ */
+public class VariantId(public val value: String) {
+    public companion object {
+        @JvmStatic
+        public fun of(value: String): VariantId = VariantId(value)
+    }
+
+    public override fun equals(other: Any?): Boolean = this === other || (other is VariantId && value == other.value)
+    public override fun hashCode(): Int = value.hashCode()
+    public override fun toString(): String = "VariantId(value=$value)"
+}
 
 /**
  * Provider variant metadata.

@@ -157,10 +157,20 @@ public class InstanceDslGenerator(
         options: DslGenerationOptions
     ): FileSpec {
         val dslClassName = "${NamingUtils.toTypeIdentifier(dslName)}Dsl"
+        val dslMarkerName = "${dslClassName}Marker"
         val dslFunctionName = NamingUtils.toMemberIdentifier(dslName)
 
         val fileBuilder = FileSpec.builder(packageName, dslClassName)
             .addFileComment("GENERATED FILE - DO NOT EDIT\nGenerated DSL for instance creation")
+
+        // @DslMarker prevents nested class builders from accidentally accessing outer DSL receivers.
+        fileBuilder.addType(
+            TypeSpec.annotationBuilder(dslMarkerName)
+                .addModifiers(PUBLIC)
+                .addAnnotation(DslMarker::class)
+                .addKdoc("DSL scope marker for [%L] and its instance builders.", dslClassName)
+                .build()
+        )
 
         // Generate top-level DSL function
         val dslFunction = FunSpec.builder(dslFunctionName)
@@ -185,11 +195,11 @@ public class InstanceDslGenerator(
                 .addStatement("addTriple(%T(subject, predicate, obj))", ClassName(CodegenConstants.RDF_PACKAGE, "RdfTriple"))
                 .build()
         )
-        fileBuilder.addType(generateMainDslClass(dslClassName, classBuilders, packageName, options))
+        fileBuilder.addType(generateMainDslClass(dslClassName, dslMarkerName, classBuilders, packageName, options))
 
         // Generate builder classes
         classBuilders.forEach { classBuilder ->
-            fileBuilder.addType(generateBuilderClass(classBuilder, packageName, options))
+            fileBuilder.addType(generateBuilderClass(classBuilder, dslMarkerName, packageName, options))
         }
 
         // sh:pattern regexes referenced by setters and validate(): compiled lazily once per pattern, not per call.
@@ -207,12 +217,14 @@ public class InstanceDslGenerator(
      */
     private fun generateMainDslClass(
         dslClassName: String,
+        dslMarkerName: String,
         classBuilders: List<ClassBuilderModel>,
         packageName: String,
         options: DslGenerationOptions
     ): TypeSpec {
         val classBuilder = TypeSpec.classBuilder(dslClassName)
             .addModifiers(PUBLIC)
+            .addAnnotation(ClassName(packageName, dslMarkerName))
 
         // Add properties
         val memoryGraphType = ClassName(CodegenConstants.RDF_PROVIDER_PACKAGE, "MemoryGraph")
@@ -317,12 +329,14 @@ public class InstanceDslGenerator(
      */
     private fun generateBuilderClass(
         classBuilder: ClassBuilderModel,
-        @Suppress("UNUSED_PARAMETER") packageName: String,
+        dslMarkerName: String,
+        packageName: String,
         options: DslGenerationOptions
     ): TypeSpec {
         val builderClassName = "${classBuilder.className}Builder"
         val classBuilderSpec = TypeSpec.classBuilder(builderClassName)
             .addModifiers(PUBLIC)
+            .addAnnotation(ClassName(packageName, dslMarkerName))
             .addKdoc("%L", kdocText("Builder for ${classBuilder.className} instances."))
             .primaryConstructor(
                 FunSpec.constructorBuilder()

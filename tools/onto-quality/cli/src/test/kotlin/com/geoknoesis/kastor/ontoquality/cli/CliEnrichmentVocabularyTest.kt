@@ -6,7 +6,7 @@ import com.geoknoesis.kastor.rdf.Iri
 import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfTriple
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
+import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 import kotlinx.serialization.json.Json
@@ -49,7 +49,7 @@ class CliEnrichmentVocabularyTest {
         override fun open(options: EmbeddingCliOptions): PipelineEnricher =
             object : PipelineEnricher {
                 override fun enrich(ontology: RdfGraph): RdfGraph {
-                    val out = JenaBridge.createEmptyModel()
+                    val out = MemoryGraph()
                     out.addTriples(ontology.getTriples())
                     val root = Iri("urn:onto-quality:enrichment:00000000-0000-0000-0000-000000000000")
                     val v = EnrichmentVocabulary

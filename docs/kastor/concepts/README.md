@@ -1,7 +1,5 @@
 # Concepts Overview
 
-{% include version-banner.md %}
-
 This section builds the semantic mental model you need to use the SDK correctly and confidently.
 Read these before deep API work to avoid accidental semantic mistakes.
 

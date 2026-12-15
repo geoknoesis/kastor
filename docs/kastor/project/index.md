@@ -5,8 +5,6 @@ description: Where Kastor is headed, what is implemented today, and how we evalu
 
 # Project overview
 
-{% include version-banner.md %}
-
 This section is for **contributors, adopters, and sponsors** who want transparency beyond user-facing tutorials: **roadmap themes**, **implementation status**, and **how we judge code quality**. It complements [Repository architecture](../concepts/architecture.md) (module layout) and the repo’s [**CONTRIBUTING**](https://github.com/geoknoesis/kastor/blob/main/CONTRIBUTING.md) (build commands, PR workflow).
 
 | Page | Purpose |

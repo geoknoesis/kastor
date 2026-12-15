@@ -48,6 +48,14 @@ internal object Rdf4jUpdateBounds {
         val sailUpdate = prepared as? SailUpdate
         val sailConn = unwrapSailConnection(conn)
         if (sailUpdate == null || sailConn == null) {
+            // Non-Sail wrapped RDF4J repository (e.g. HTTPRepository): refuse LOAD updates rather than
+            // silently bypassing UrlLoadOptions SSRF validation.
+            val rawQuery = prepared.toString()
+            if (Regex("""(?i)\bLOAD\b""").containsMatchIn(rawQuery)) {
+                throw UpdateExecutionException(
+                    "SPARQL LOAD is not permitted on wrapped non-Sail RDF4J repositories because UrlLoadOptions SSRF bounds cannot be enforced"
+                )
+            }
             prepared.execute()
             return
         }

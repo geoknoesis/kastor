@@ -43,23 +43,6 @@ public data class InsertDataOperationAst(
     public val graphData: List<QuadBlockAst> = emptyList(),
 ) : UpdateOperationAst {
     init { requireNoDatasetClauses(using, usingNamed, with) }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    public constructor(
-        data: List<TriplePatternAst>,
-        using: List<Iri> = emptyList(),
-        usingNamed: List<Iri> = emptyList(),
-        with: Iri? = null,
-    ) : this(data, using, usingNamed, with, emptyList())
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-HMI5rLE")
-    public fun copyWithoutGraphData(
-        data: List<TriplePatternAst> = this.data,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): InsertDataOperationAst = InsertDataOperationAst(data, using, usingNamed, with, graphData)
 }
 
 /**
@@ -74,23 +57,6 @@ public data class DeleteDataOperationAst(
     public val graphData: List<QuadBlockAst> = emptyList(),
 ) : UpdateOperationAst {
     init { requireNoDatasetClauses(using, usingNamed, with) }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    public constructor(
-        data: List<TriplePatternAst>,
-        using: List<Iri> = emptyList(),
-        usingNamed: List<Iri> = emptyList(),
-        with: Iri? = null,
-    ) : this(data, using, usingNamed, with, emptyList())
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-HMI5rLE")
-    public fun copyWithoutGraphData(
-        data: List<TriplePatternAst> = this.data,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): DeleteDataOperationAst = DeleteDataOperationAst(data, using, usingNamed, with, graphData)
 }
 
 /**
@@ -108,29 +74,7 @@ public data class ModifyOperationAst(
     public val deleteGraphs: List<QuadBlockAst> = emptyList(),
     /** `GRAPH ?g { ... }` blocks of the INSERT template. */
     public val insertGraphs: List<QuadBlockAst> = emptyList(),
-) : UpdateOperationAst {
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    public constructor(
-        delete: List<TriplePatternAst> = emptyList(),
-        insert: List<TriplePatternAst> = emptyList(),
-        where: GraphPatternAst? = null,
-        using: List<Iri> = emptyList(),
-        usingNamed: List<Iri> = emptyList(),
-        with: Iri? = null,
-    ) : this(delete, insert, where, using, usingNamed, with, emptyList(), emptyList())
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-wt97nKI")
-    public fun copyWithoutGraphs(
-        delete: List<TriplePatternAst> = this.delete,
-        insert: List<TriplePatternAst> = this.insert,
-        where: GraphPatternAst? = this.where,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): ModifyOperationAst = ModifyOperationAst(delete, insert, where, using, usingNamed, with, deleteGraphs, insertGraphs)
-}
+) : UpdateOperationAst
 
 /**
  * DELETE WHERE operation.
@@ -174,25 +118,6 @@ public data class ClearOperationAst(
         requireNoDatasetClauses(using, usingNamed, with)
         require(graph == null || scope == GraphScope.DEFAULT) { "CLEAR takes either a graph IRI or a scope, not both" }
     }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    public constructor(
-        graph: Iri? = null,
-        silent: Boolean = false,
-        using: List<Iri> = emptyList(),
-        usingNamed: List<Iri> = emptyList(),
-        with: Iri? = null,
-    ) : this(graph, silent, using, usingNamed, with, GraphScope.DEFAULT)
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-z3iZ69M")
-    public fun copyWithoutScope(
-        graph: Iri? = this.graph,
-        silent: Boolean = this.silent,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): ClearOperationAst = ClearOperationAst(graph, silent, using, usingNamed, with, if (graph == null) scope else GraphScope.DEFAULT)
 }
 
 /**
@@ -224,25 +149,6 @@ public data class DropOperationAst(
         requireNoDatasetClauses(using, usingNamed, with)
         require(graph == null || scope == GraphScope.DEFAULT) { "DROP takes either a graph IRI or a scope, not both" }
     }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    public constructor(
-        graph: Iri? = null,
-        silent: Boolean = false,
-        using: List<Iri> = emptyList(),
-        usingNamed: List<Iri> = emptyList(),
-        with: Iri? = null,
-    ) : this(graph, silent, using, usingNamed, with, GraphScope.DEFAULT)
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-z3iZ69M")
-    public fun copyWithoutScope(
-        graph: Iri? = this.graph,
-        silent: Boolean = this.silent,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): DropOperationAst = DropOperationAst(graph, silent, using, usingNamed, with, if (graph == null) scope else GraphScope.DEFAULT)
 }
 
 /**
@@ -257,33 +163,6 @@ public data class CopyOperationAst(
     public override val with: Iri? = null,
 ) : UpdateOperationAst {
     init { requireNoDatasetClauses(using, usingNamed, with) }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getSource-tqZU9bw")
-    public fun sourceNotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getDestination-tqZU9bw")
-    public fun destinationNotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component1-tqZU9bw")
-    public fun component1NotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component2-tqZU9bw")
-    public fun component2NotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-VXt0FlY")
-    public fun copyNotNull(
-        source: Iri = compatNotNull(this.source, "source"),
-        destination: Iri = compatNotNull(this.destination, "destination"),
-        silent: Boolean = this.silent,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): CopyOperationAst = CopyOperationAst(source, destination, silent, using, usingNamed, with)
 }
 
 /**
@@ -298,33 +177,6 @@ public data class MoveOperationAst(
     public override val with: Iri? = null,
 ) : UpdateOperationAst {
     init { requireNoDatasetClauses(using, usingNamed, with) }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getSource-tqZU9bw")
-    public fun sourceNotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getDestination-tqZU9bw")
-    public fun destinationNotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component1-tqZU9bw")
-    public fun component1NotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component2-tqZU9bw")
-    public fun component2NotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-VXt0FlY")
-    public fun copyNotNull(
-        source: Iri = compatNotNull(this.source, "source"),
-        destination: Iri = compatNotNull(this.destination, "destination"),
-        silent: Boolean = this.silent,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): MoveOperationAst = MoveOperationAst(source, destination, silent, using, usingNamed, with)
 }
 
 /**
@@ -339,33 +191,6 @@ public data class AddOperationAst(
     public override val with: Iri? = null,
 ) : UpdateOperationAst {
     init { requireNoDatasetClauses(using, usingNamed, with) }
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getSource-tqZU9bw")
-    public fun sourceNotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("getDestination-tqZU9bw")
-    public fun destinationNotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component1-tqZU9bw")
-    public fun component1NotNull(): Iri = compatNotNull(source, "source")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("component2-tqZU9bw")
-    public fun component2NotNull(): Iri = compatNotNull(destination, "destination")
-
-    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
-    @JvmName("copy-VXt0FlY")
-    public fun copyNotNull(
-        source: Iri = compatNotNull(this.source, "source"),
-        destination: Iri = compatNotNull(this.destination, "destination"),
-        silent: Boolean = this.silent,
-        using: List<Iri> = this.using,
-        usingNamed: List<Iri> = this.usingNamed,
-        with: Iri? = this.with,
-    ): AddOperationAst = AddOperationAst(source, destination, silent, using, usingNamed, with)
 }
 
 /**

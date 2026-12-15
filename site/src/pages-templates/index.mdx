@@ -86,16 +86,15 @@ check(report.isValid) { report.violations.joinToString() }
       </TabItem>
       <TabItem label="Kastor Gen">
 ```kotlin
-import com.geoknoesis.kastor.gen.annotations.Rdf
-import com.geoknoesis.kastor.gen.annotations.ValidationAnnotations
+import com.geoknoesis.kastor.gen.annotations.RdfEntity
+import com.geoknoesis.kastor.gen.annotations.RdfProperty
 
-@Rdf(
-    ontologyPath = "ontologies/dcat-catalog.ttl",
-    shacl = "shapes/dcat-shapes.shacl.ttl",
-    validationAnnotations = ValidationAnnotations.JAKARTA
-)
+@RdfEntity(iri = "http://www.w3.org/ns/dcat#Catalog")
 interface Catalog {
+    @RdfProperty(iri = "http://purl.org/dc/terms/title")
     val title: String
+
+    @RdfProperty(iri = "http://www.w3.org/ns/dcat#dataset")
     val datasets: List<Dataset>
 }
 ```
@@ -112,7 +111,9 @@ try (var repo = Rdf.memory()) {
         "PREFIX foaf: <http://xmlns.com/foaf/0.1/> " +
         "SELECT ?n WHERE { ?s foaf:name ?n }"
     );
-    repo.select(q).forEach(r -> System.out.println(r.getString("n")));
+    try (var rows = repo.select(q)) {
+        rows.forEach(r -> System.out.println(r.getString("n")));
+    }
 }
 ```
       </TabItem>
@@ -126,7 +127,7 @@ try (var repo = Rdf.memory()) {
     <span>W3C suites &amp; linear-time RE2/J validation</span>
   </div>
   <div class="kastor-stat">
-    <strong>25 Modules · 0 Split Packages</strong>
+    <strong>21 Core BOM Modules · 0 Split Packages</strong>
     <span>JDK 21 JPMS-ready with binary ABI checks</span>
   </div>
   <div class="kastor-stat">

@@ -1,7 +1,5 @@
 # PROV-O DSL Guide
 
-{% include version-banner.md %}
-
 The PROV-O DSL adds readable helpers for [W3C PROV-O](https://www.w3.org/TR/prov-o/) assertions inside the same [TripleDsl](core-api.md) / `GraphDsl` blocks as the [Compact DSL Guide](compact-dsl-guide.md). It covers common generation, use, attribution, derivation, and time edges used in provenance graphs.
 
 ## Overview

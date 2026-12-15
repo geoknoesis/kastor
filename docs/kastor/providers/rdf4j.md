@@ -39,10 +39,10 @@ val api = Rdf.repository {
 }
 ```
 
-### RDF-star Repositories
+### RDF-star / RDF 1.2 Repositories
 
 #### `rdf4j:memory:star`
-In-memory repository with explicit RDF-star support.
+In-memory repository with explicit RDF-star / RDF 1.2 support.
 
 ```kotlin
 val api = Rdf.repository {
@@ -51,16 +51,7 @@ val api = Rdf.repository {
 }
 ```
 
-#### `rdf4j:native:star`
-Persistent repository with explicit RDF-star support.
-
-```kotlin
-val api = Rdf.repository {
-    providerId = "rdf4j"
-    variantId = "native-star"
-    location = "/data/rdf4j"
-}
-```
+> **Note:** Persistent RDF4J `NativeStore` does not support RDF-star/RDF 1.2 triple terms; use `rdf4j:memory-star` or Apache Jena (`jena:tdb2`) when persisting triple terms.
 
 ### Inference Repositories
 

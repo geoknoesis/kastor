@@ -1,7 +1,5 @@
 # How to test RDF graphs (golden Turtle, isomorphism, CLI)
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** RDF identity vs isomorphism (especially **blank nodes**) → [RDF Fundamentals](../concepts/rdf-fundamentals.md). **Reference:** `rdf-testkit` helpers in source.
 
 ## Problem

@@ -32,13 +32,36 @@ internal open class JenaGraph(
     /** Skip statements that are not representable as Kastor terms (with a warning) instead of throwing. */
     private val lenientRead: Boolean = false,
 ) : AtomicMutableRdfGraph {
+    private val standaloneLock = Any()
 
     override fun mutateAtomically(operations: MutableRdfGraph.() -> Unit) {
         if (readOnly) throw UnsupportedOperationException(UNION_GRAPH_READ_ONLY)
-        val owner = repository ?: throw UnsupportedOperationException(
-            "Atomic edits require a repository-backed Jena graph",
-        )
-        owner.transaction { operations(this@JenaGraph) }
+        val owner = repository
+        if (owner != null) {
+            owner.transaction { operations(this@JenaGraph) }
+            return
+        }
+        // Standalone Jena graph: snapshot triples and restore on failure for full atomic rollback parity with RDF4J.
+        synchronized(standaloneLock) {
+            val snapshot = ArrayList<org.apache.jena.graph.Triple>()
+            val it = model.graph.find()
+            try {
+                it.forEachRemaining(snapshot::add)
+            } finally {
+                it.close()
+            }
+            try {
+                operations(this@JenaGraph)
+            } catch (failure: Throwable) {
+                try {
+                    model.graph.clear()
+                    snapshot.forEach { model.graph.add(it) }
+                } catch (rollbackFailure: Throwable) {
+                    if (rollbackFailure !== failure) failure.addSuppressed(rollbackFailure)
+                }
+                throw failure
+            }
+        }
     }
 
     /** Runs [block] against this graph's read view (inference view for inference repositories). */

@@ -105,7 +105,7 @@ public class HermitRdfReasoner internal constructor(
     }
     public override fun reason(graph: RdfGraph): ReasoningResult = compute(graph, true, config.includeAxioms)
     public override fun isConsistent(graph: RdfGraph): Boolean = compute(graph, false, false).consistencyCheck.isConsistent
-    public override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> = reason(graph).inferredTriples
+    public override fun getInferredTriples(graph: RdfGraph): List<RdfTriple> = compute(graph, true, false).inferredTriples
     public override fun classify(graph: RdfGraph): ClassificationResult = compute(graph, false, true).classification
         ?: throw IllegalStateException("Cannot classify an inconsistent ontology")
 
@@ -198,10 +198,21 @@ public class HermitRdfReasoner internal constructor(
 
     /** [graph] as the serializer reads it: handing out its triples checks the budget every few triples. */
     private class BudgetedGraph(private val graph: RdfGraph, private val checkBudget: () -> Unit) : RdfGraph by graph {
-        override fun getTriples(): List<RdfTriple> = BudgetedTriples(graph.getTriples(), checkBudget)
-        override fun getTriplesSequence(): Sequence<RdfTriple> = getTriples().asSequence()
-        override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> =
-            BudgetedTriples(graph.find(subject, predicate, obj), checkBudget)
+        override fun getTriples(): List<RdfTriple> {
+            checkBudget()
+            return BudgetedTriples(graph.getTriples(), checkBudget)
+        }
+        override fun getTriplesSequence(): Sequence<RdfTriple> = sequence {
+            var handedOut = 0
+            for (t in graph.getTriplesSequence()) {
+                if (handedOut++ % SERIALIZATION_CHECK_INTERVAL == 0) checkBudget()
+                yield(t)
+            }
+        }
+        override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> {
+            checkBudget()
+            return BudgetedTriples(graph.find(subject, predicate, obj), checkBudget)
+        }
     }
 
     private class BudgetedTriples(private val source: List<RdfTriple>, private val checkBudget: () -> Unit) : AbstractList<RdfTriple>() {

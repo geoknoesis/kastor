@@ -1,7 +1,5 @@
 # Incremental Builds
 
-{% include version-banner.md %}
-
 ## Overview
 
 Kastor Gen can generate code in two ways, and they behave differently when ontology files change:

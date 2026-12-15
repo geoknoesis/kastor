@@ -63,10 +63,9 @@ class KastorShaclVocabularyTest {
 
     @Test
     fun `terms lists every IRI constant of the vocabulary object`() {
-        // Iri is a value class: the constants are static String fields of the object.
         val constants = KastorShaclVocabulary::class.java.declaredFields
-            .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java }
-            .map { it.isAccessible = true; it.get(null) as String }
+            .filter { Modifier.isStatic(it.modifiers) && it.type == Iri::class.java }
+            .map { it.isAccessible = true; (it.get(null) as Iri).value }
             .filter { it.startsWith(KastorShaclVocabulary.NAMESPACE) && it != KastorShaclVocabulary.NAMESPACE }
         assertTrue(constants.size >= 7, constants.toString())
         assertEquals(constants.toSet(), KastorShaclVocabulary.terms.map { it.value }.toSet())

@@ -32,16 +32,17 @@ Model downloads are pinned to an immutable upstream revision, hash-verified wher
 
 ## Published artifacts and BOM
 
-Kastor publishes **26 Gradle modules** (**27 Maven publications** including the Gradle plugin marker `com.geoknoesis.kastor.gen:com.geoknoesis.kastor.gen.gradle.plugin`). Library and tool artifacts use the group `com.geoknoesis.kastor` and one naming scheme enforced by `scripts/check-staged-publications.py`:
+Kastor publishes **27 Gradle modules** (**28 Maven publications** including the Gradle plugin marker `com.geoknoesis.kastor.gen:com.geoknoesis.kastor.gen.gradle.plugin`). Library and tool artifacts use the group `com.geoknoesis.kastor` and one naming scheme enforced by `scripts/check-staged-publications.py`:
 
-- **15 `rdf-*` modules:** `rdf-core`, `rdf-holon`, `rdf-sparql-contract`, `rdf-sparql-lang`, `rdf-shacl-dsl`, `rdf-shacl-validation`, `rdf-jena`, `rdf-jena-reasoning`, `rdf-rdf4j`, `rdf-rdf4j-reasoning`, `rdf-sparql`, `rdf-reasoning`, `rdf-reasoning-hermit`, `rdf-testkit`, `rdf-cli`.
+- **16 `rdf-*` modules:** `rdf-core`, `rdf-holon`, `rdf-rdfb`, `rdf-sparql-contract`, `rdf-sparql-lang`, `rdf-shacl-dsl`, `rdf-shacl-validation`, `rdf-jena`, `rdf-jena-reasoning`, `rdf-rdf4j`, `rdf-rdf4j-reasoning`, `rdf-sparql`, `rdf-reasoning`, `rdf-reasoning-hermit`, `rdf-testkit`, `rdf-cli`.
 - **5 `kastor-gen-*` modules:** `kastor-gen-runtime`, `kastor-gen-processor`, `kastor-gen-gradle-plugin` (plus the plugin marker `com.geoknoesis.kastor.gen:com.geoknoesis.kastor.gen.gradle.plugin`), `kastor-gen-validation-jena`, `kastor-gen-validation-rdf4j`.
-- **5 `onto-quality[-*]` modules:** `onto-quality`, `onto-quality-metrics`, `onto-quality-embed`, `onto-quality-llm-koog`, `onto-quality-cli`.
+- **5 experimental `onto-quality[-*]` modules (excluded from `kastor-bom`):** `onto-quality`, `onto-quality-metrics`, `onto-quality-embed`, `onto-quality-llm-koog`, `onto-quality-cli`.
 - **1 BOM platform:** `kastor-bom`.
 
-`kastor-bom` constrains all **22** Apache-2.0 published Kastor library modules. `:bom:verifyBomCoverage` (part of `check`) keeps it complete. Three published modules are intentionally excluded from `kastor-bom`:
+`kastor-bom` constrains all **18** core Apache-2.0 published Kastor library modules. `:bom:verifyBomCoverage` (part of `check`) keeps it complete. Eight published modules are intentionally excluded from `kastor-bom`:
 
 - **`kastor-gen-processor` and `kastor-gen-gradle-plugin`** are build-time artifacts (added via `ksp(...)` or `plugins {}`), excluded so tooling and Gradle API jars never enter runtime classpaths.
+- **`onto-quality`, `onto-quality-metrics`, `onto-quality-embed`, `onto-quality-llm-koog`, and `onto-quality-cli`** are experimental ontology-QA tooling modules (carrying optional native ONNX / Koog LLM stacks); consume them with explicit coordinates and versions.
 - **`rdf-reasoning-hermit`** is an optional OWL 2 DL adapter whose Kastor source is Apache-2.0, but whose runtime dependencies carry LGPL-3.0 (`net.sourceforge.owlapi:org.semanticweb.hermit`), LGPL-2.1(+) (`net.sf.trove4j:trove4j`, `gnu.getopt:java-getopt`), and dual LGPL-3.0/Apache-2.0 (`net.sourceforge.owlapi:owlapi-*`). Consumers must opt in explicitly by coordinate and version. `checkNoLgplPropagation` (part of `check` on every non-HermiT JVM module) guarantees HermiT and its LGPL transitive graph never leak onto any Apache-2.0 module's compile or runtime classpath.
 
 The BOM does **not** import third-party platforms or security floors. The Kastor build applies Jackson, Netty and OpenTelemetry alignment plus floors for Guava, commons-beanutils, HttpComponents, apache-mime4j, libthrift, jsoup, commons-lang3, lz4-java, SLF4J, Caffeine, commons-codec and commons-io internally through the non-published `gradle/build-platform` project. Applications that need the same floors should declare them in their own builds; current versions are in `gradle/libs.versions.toml`.

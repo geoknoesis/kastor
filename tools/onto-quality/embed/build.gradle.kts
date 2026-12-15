@@ -20,7 +20,7 @@ dependencies {
   implementation(libs.slf4j.api)
 
   api(project(":rdf:core"))
-  implementation(project(":rdf:jena"))
+  testRuntimeOnly(project(":rdf:jena"))
   implementation(libs.jakarta.json)
   implementation(libs.onnxruntime)
 }

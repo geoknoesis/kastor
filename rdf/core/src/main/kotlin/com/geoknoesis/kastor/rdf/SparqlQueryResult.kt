@@ -8,8 +8,11 @@ private fun parseXsdDouble(lexical: String): Double? = XsdNumbers.parseFloating(
 
 /**
  * Result of a SPARQL SELECT query.
+ *
+ * Implements [AutoCloseable] so provider-backed streaming results can release cursors and connections
+ * deterministically via `use` (Kotlin) or try-with-resources (Java). Closing is idempotent.
  */
-public interface SparqlQueryResult : Iterable<BindingSet> {
+public interface SparqlQueryResult : Iterable<BindingSet>, AutoCloseable {
     
     /**
      * Get the number of result rows.
@@ -30,6 +33,9 @@ public interface SparqlQueryResult : Iterable<BindingSet> {
      * Get result rows as a sequence for streaming.
      */
     public fun asSequence(): Sequence<BindingSet>
+
+    /** Release any underlying provider cursor or stream resources. */
+    public override fun close(): Unit = Unit
 }
 
 /**
@@ -58,9 +64,9 @@ public class MapBindingSet(private val values: Map<String, RdfTerm>) : BindingSe
 public interface BindingSet {
     
     /**
-     * Get the value for a variable.
+     * Get the value for a variable. Supports Kotlin index syntax (`row["name"]`).
      */
-    public fun get(variable: String): RdfTerm?
+    public operator fun get(variable: String): RdfTerm?
     
     /**
      * Get all variable names in this binding set.

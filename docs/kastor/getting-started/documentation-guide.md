@@ -1,7 +1,5 @@
 # How this documentation fits together
 
-{% include version-banner.md %}
-
 This site follows **[Diátaxis](https://diataxis.fr/)**: four documentation modes that answer **different cognitive needs**. Keeping them separate avoids “tutorial pages that dump full APIs” and “reference pages that tell stories.”
 
 If a word is unclear (**IRI**, **repository**, **provider**, **shape**), use the [**Glossary**](../concepts/glossary.md).

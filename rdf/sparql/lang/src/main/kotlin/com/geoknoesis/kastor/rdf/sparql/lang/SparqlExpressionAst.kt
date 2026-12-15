@@ -174,6 +174,14 @@ public data class UnaryMinusExpressionAst(
 ) : ExpressionAst
 
 /**
+ * Effective Boolean Value (EBV) wrapper turning any [ExpressionAst] (such as a variable or literal)
+ * into a [FilterExpressionAst] without emitting synthetic functions.
+ */
+public data class BooleanFilterAst(
+    public val expression: ExpressionAst,
+) : FilterExpressionAst
+
+/**
  * Built-in function call.
  */
 public data class FunctionCallAst(

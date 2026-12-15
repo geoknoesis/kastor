@@ -213,7 +213,7 @@ We welcome contributions of new examples! To contribute:
 
 For questions about examples or the Kastor framework:
 
-- **Email**: stephanef@geoknoesis.com
+- **Email**: contact@geoknoesis.com
 - **Issues**: GitHub Issues
 - **Documentation**: [Kastor Docs](../docs/README.md)
 

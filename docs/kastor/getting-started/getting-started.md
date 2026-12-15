@@ -1,7 +1,5 @@
 ## Getting Started
 
-{% include version-banner.md %}
-
 > **Documentation mode: Tutorial** — learning-oriented. You follow steps toward a first working setup. For comparisons and philosophy without procedures, see **Explanation:** [Design Philosophy](../philosophy.md), [Benefits](benefits.md). For exact dependency coordinates and JVM rules, see **Reference:** [Installation](installation.md).
 
 > **Not yet on Maven Central.** Kastor artifacts are not published yet. Build from source and install locally with `./gradlew publishToMavenLocal` (then add `mavenLocal()` to your repositories), or use a composite build with [explicit artifact substitutions](installation.md#consume-the-development-source). The version shown (`0.3.0-SNAPSHOT`) is defined once in the root `gradle.properties`.
@@ -195,8 +193,10 @@ val plainText = string("Some text")           // Plain literal (xsd:string)
 // Triples
 val triple = triple(person1, nameProperty, personName)
 
-// Or use the natural language DSL
-val tripleDsl = person1 has nameProperty with personName
+// Or build a graph with the natural-language DSL
+val graph = Rdf.graph {
+    person1 has nameProperty with personName
+}
 ```
 
 ### Working with QNames
@@ -213,31 +213,24 @@ val repo = Rdf.memory()
 
 // Add data using QNames
 repo.add {
-    // Configure prefix mappings
+    // Configure prefix mappings (put into the prefix map, or call prefix(name, namespace))
     prefixes {
-        "foaf" to FOAF.namespace
-        "rdf" to RDF.namespace
-        "dcterms" to DCTERMS.namespace
+        put("foaf", FOAF.namespace)
+        put("rdf", RDF.namespace)
+        put("dcterms", DCTERMS.namespace)
     }
-    
+
     val person = iri("http://example.org/person")
-    
-    // Use QNames with different syntax styles
-    person["a"] = "foaf:Person"                       // Turtle-style "a" alias
-    person - "a" - "foaf:Agent"                      // With quotes
-    person - a - "foaf:Agent"                        // Without quotes
-    person `is` "foaf:Agent"        // Natural language "is" alias
-    person - "rdf:type" - "foaf:Person"              // Traditional minus operator
-    person["foaf:name"] = "Alice Johnson"             // Bracket syntax
-    person has "foaf:age" with 30                     // Natural language
-    person has "dcterms:description" with "A person"  // Mixed vocabularies
-    
-    // Create IRIs from QNames
-    val nameIri = qname("foaf:name")
-    person - nameIri - "Alice"
-    
-    // Mix QNames and full IRIs
-    person - "foaf:knows" - iri("http://example.org/bob")
+
+    // Resolve QNames via qname(...) or use typed vocabulary constants directly
+    person - RDF.type - qname("foaf:Person")
+    person `is` qname("foaf:Agent")                   // Natural-language rdf:type alias
+    person[qname("foaf:name")] = "Alice Johnson"      // Bracket syntax
+    person has qname("foaf:age") with 30              // Natural language
+    person has qname("dcterms:description") with "A person"
+
+    // Mix QNames, vocabulary constants, and full IRIs
+    person - FOAF.knows - iri("http://example.org/bob")
     val customProp = iri("http://example.org/customProp")
     person - customProp - "value"
 }

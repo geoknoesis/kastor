@@ -131,6 +131,9 @@ public data class ConstructQueryAst(
     public val where: GraphPatternAst? = null,
     public val from: List<Iri> = emptyList(),
     public val fromNamed: List<Iri> = emptyList(),
+    public val orderBy: List<OrderClauseAst> = emptyList(),
+    public val limit: Int? = null,
+    public val offset: Int? = null,
 ) : SparqlQueryAst
 
 /**

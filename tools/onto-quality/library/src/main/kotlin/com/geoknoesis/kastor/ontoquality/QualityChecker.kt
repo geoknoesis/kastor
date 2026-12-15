@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.ontoquality
 
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
+import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import com.geoknoesis.kastor.ontoquality.catalog.BundledCatalogs
 import com.geoknoesis.kastor.ontoquality.catalog.EvaluationScopes
 import com.geoknoesis.kastor.ontoquality.catalog.ShapeCatalog
@@ -293,9 +293,9 @@ public class QualityChecker private constructor(
         }
 
         private fun mergeScopedCatalogShapes(catalogs: List<ShapeCatalog>): RdfGraph {
-            val merged = JenaBridge.createEmptyModel()
+            val merged = MemoryGraph()
             for (c in catalogs) {
-                merged.addTriples(c.loadShapesGraph().getTriplesSequence())
+                for (t in c.loadShapesGraph().getTriplesSequence()) merged.addTriple(t)
             }
             return merged
         }

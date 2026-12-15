@@ -29,6 +29,7 @@ import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.InputFile
 import org.gradle.api.tasks.InputFiles
 import org.gradle.api.tasks.Internal
+import org.gradle.api.tasks.LocalState
 import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.PathSensitive
@@ -141,6 +142,11 @@ public abstract class OntologyGenerationTask : DefaultTask() {
         contextCandidates.from(contextPath.map { ontologyInputCandidates(root, it) }.orElse(emptyList()))
         shaclFile.convention(firstExisting(shaclPath, root))
         contextFile.convention(firstExisting(contextPath, root))
+        manifestFile.convention(
+            layout.buildDirectory.file(
+                ontologyName.orElse(name).map { "kastor-gen/manifests/$it.manifest" },
+            ),
+        )
     }
 
     /**
@@ -255,6 +261,14 @@ public abstract class OntologyGenerationTask : DefaultTask() {
     @get:OutputDirectory
     public abstract val outputDirectory: DirectoryProperty
 
+    /**
+     * Local state file tracking generated relative paths for atomic stale-file cleanup across runs.
+     * Kept outside [outputDirectory] so the generated source tree contains only Kotlin sources and
+     * remains clean for Gradle's build cache.
+     */
+    @get:LocalState
+    public abstract val manifestFile: RegularFileProperty
+
     @TaskAction
     public fun generateOntology() {
         val label = ontologyName.getOrElse(name)
@@ -311,6 +325,7 @@ public abstract class OntologyGenerationTask : DefaultTask() {
 
         val generated = writeOutputAtomically(
             outputDir = outputDirectory.get().asFile,
+            manifestFile = manifestFile.get().asFile,
             temporaryDir = temporaryDir,
             files = files,
             beforeFileWritten = beforeFileWritten,

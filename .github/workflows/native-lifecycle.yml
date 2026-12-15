@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: native-lifecycle-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   native-lifecycle:
     strategy:

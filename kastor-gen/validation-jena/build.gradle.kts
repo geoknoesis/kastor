@@ -22,8 +22,8 @@ dependencies {
   api(project(":kastor-gen:runtime"))
   implementation(project(":rdf:jena"))
   
-  // Jena SHACL support
-  api(libs.jena.shacl)
+  // Jena SHACL support (internal implementation detail; no Jena types appear in public ABI)
+  implementation(libs.jena.shacl)
   
   testImplementation(libs.kotlin.test)
 

@@ -372,10 +372,11 @@ internal fun peekHeaderInternal(bytes: ByteArray): Pair<RdfbHeader, Int> {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, 24, "metadata_len > 0 without FLAG_HAS_METADATA")
     }
     val metaStart = COMMON_HEADER_LEN + headerExtLen
-    val metaEnd = metaStart + metadataLen
-    if (metadataLen < 0 || metaEnd > bytes.size) {
+    val metaEndLong = metaStart.toLong() + metadataLen.toLong()
+    if (metadataLen < 0 || metaEndLong > bytes.size.toLong()) {
         throw RdfbException(RdfbErrorCode.MALFORMED_SYNTAX, metaStart, "Truncated Metadata TLV section")
     }
+    val metaEnd = metaEndLong.toInt()
     val metadata = if (metadataLen > 0) {
         parseMetadataTlv(bytes, metaStart, metaEnd, (flagBits and RdfbFlags.CANONICAL) != 0)
     } else {

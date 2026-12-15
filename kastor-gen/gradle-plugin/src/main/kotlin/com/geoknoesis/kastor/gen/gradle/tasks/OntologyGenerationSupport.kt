@@ -226,9 +226,14 @@ internal fun generateOntologyFiles(
         files += InstanceDslGenerator(kspLogger).generate(
             InstanceDslRequest(
                 dslName = actualDslName,
-                ontologyModel = fullModel,
+                ontologyModel = enriched,
                 packageName = options.dslPackage,
-                options = DslGenerationOptions(),
+                options = DslGenerationOptions(
+                    validation = DslGenerationOptions.ValidationConfig(
+                        enabled = options.validationMode != ValidationMode.NONE,
+                        mode = options.validationMode,
+                    ),
+                ),
             ),
         )
     }
@@ -317,6 +322,7 @@ internal fun validateManifestEntries(
 
 internal fun writeOutputAtomically(
     outputDir: File,
+    manifestFile: File,
     temporaryDir: File,
     files: List<FileSpec>,
     beforeFileWritten: ((File) -> Unit)?,
@@ -324,10 +330,14 @@ internal fun writeOutputAtomically(
     fail: (String, Throwable?) -> Nothing,
 ): List<String> {
     val root = outputDir.toPath().toAbsolutePath().normalize()
-    val manifest = File(outputDir, GENERATED_MANIFEST)
+    val legacyManifest = File(outputDir, GENERATED_MANIFEST)
+    val manifest = manifestFile
 
-    // 1. Validate every entry of the previous manifest before deleting anything.
-    val previousEntries = if (manifest.exists()) manifest.readLines().filter { it.isNotBlank() } else emptyList()
+    // 1. Validate every entry of the previous manifest (and any legacy dotfile inside outputDir) before deleting anything.
+    val previousEntries = buildList {
+        if (manifest.exists()) addAll(manifest.readLines().filter { it.isNotBlank() })
+        if (legacyManifest.exists()) addAll(legacyManifest.readLines().filter { it.isNotBlank() })
+    }.distinct()
     val previous = validateManifestEntries(root, previousEntries) { fail(it, null) }
 
     // 2. Write the complete new output to a staging directory: an IO failure leaves previous output untouched.
@@ -349,6 +359,7 @@ internal fun writeOutputAtomically(
     // 3. Atomic tracked replacement.
     try {
         outputDir.mkdirs()
+        manifest.parentFile?.mkdirs()
         manifest.writeText((previousEntries + generated).distinct().sorted().joinToString("\n"))
         previous.forEach { replacement.delete(it) }
         generated.forEach { relative ->
@@ -357,6 +368,7 @@ internal fun writeOutputAtomically(
             replacement.move(File(staging, relative).toPath(), target)
         }
         manifest.writeText(generated.joinToString("\n"))
+        if (legacyManifest.exists()) legacyManifest.delete()
     } catch (e: IOException) {
         fail(
             "cannot replace the generated files in ${outputDir.path} (${e.javaClass.simpleName}: ${e.message}); " +

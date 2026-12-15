@@ -9,17 +9,17 @@ public abstract interface class com/geoknoesis/kastor/ontoquality/embed/Embeddin
 public final class com/geoknoesis/kastor/ontoquality/embed/EnrichmentVocabulary {
 	public static final field INSTANCE Lcom/geoknoesis/kastor/ontoquality/embed/EnrichmentVocabulary;
 	public static final field NS Ljava/lang/String;
-	public final fun getEnrichment-tqZU9bw ()Ljava/lang/String;
-	public final fun getEntitiesProcessed-tqZU9bw ()Ljava/lang/String;
-	public final fun getLabelDefinitionDriftScore-tqZU9bw ()Ljava/lang/String;
-	public final fun getModel-tqZU9bw ()Ljava/lang/String;
-	public final fun getModelHash-tqZU9bw ()Ljava/lang/String;
-	public final fun getPairsAboveThreshold-tqZU9bw ()Ljava/lang/String;
-	public final fun getSemanticallyCloseTo-tqZU9bw ()Ljava/lang/String;
-	public final fun getSimilaritySearchMode-tqZU9bw ()Ljava/lang/String;
-	public final fun getThreshold-tqZU9bw ()Ljava/lang/String;
-	public final fun getTimestamp-tqZU9bw ()Ljava/lang/String;
-	public final fun getTokenizer-tqZU9bw ()Ljava/lang/String;
+	public final fun getEnrichment ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getEntitiesProcessed ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getLabelDefinitionDriftScore ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getModel ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getModelHash ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getPairsAboveThreshold ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getSemanticallyCloseTo ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getSimilaritySearchMode ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getThreshold ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getTimestamp ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun getTokenizer ()Lcom/geoknoesis/kastor/rdf/Iri;
 }
 
 public final class com/geoknoesis/kastor/ontoquality/embed/LabelExtractor {

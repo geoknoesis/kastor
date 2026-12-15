@@ -1,7 +1,5 @@
 # How to Create SHACL Shapes
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** what SHACL shapes express → [SHACL validation feature](../features/shacl-validation.md), [**Glossary**](../concepts/glossary.md) (**shape**, **focus node**). **Reference:** full DSL surface → [SHACL DSL Guide](../api/shacl-dsl-guide.md).
 
 ## Problem

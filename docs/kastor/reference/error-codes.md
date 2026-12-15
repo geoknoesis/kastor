@@ -1,7 +1,5 @@
 # Error Codes Reference
 
-{% include version-banner.md %}
-
 Complete reference of all error codes in Kastor.
 
 ## Query Errors (QUERY_*)

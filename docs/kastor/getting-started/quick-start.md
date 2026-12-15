@@ -1,7 +1,5 @@
 # Quick start: write and query a graph
 
-{% include version-banner.md %}
-
 This tutorial creates a local Jena repository, writes one person's name and age,
 checks a SELECT result, and closes the repository. It requires an installed JDK 21
 and the repository's Kotlin/Gradle toolchain.

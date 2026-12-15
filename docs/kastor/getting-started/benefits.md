@@ -1,7 +1,5 @@
 # Benefits and tradeoffs
 
-{% include version-banner.md %}
-
 Kastor provides a Kotlin-facing RDF term model, graph DSL and provider seam. It
 can reduce repeated adapter code when an application uses several RDF backends;
 provider capabilities and operational behavior still need application tests.

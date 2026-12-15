@@ -172,9 +172,10 @@ public class MemoryRepository(private val config: RdfConfig) : RdfRepository {
     }
 
     private val default = newGraph(null)
+    private val readOnlyDefault: RdfGraph = ReadOnlyGraphView(default)
 
-    public override val defaultGraph: RdfGraph get() { checkAccess(false); return default }
-    public override fun getGraph(name: Iri): RdfGraph { checkAccess(false); return NamedGraphView(name) }
+    public override val defaultGraph: RdfGraph get() { checkAccess(false); return readOnlyDefault }
+    public override fun getGraph(name: Iri): RdfGraph { checkAccess(false); return ReadOnlyGraphView(NamedGraphView(name)) }
     private fun existsUnlocked(name: Iri): Boolean = name in createdGraphs || (graphs[name]?.size() ?: 0) > 0
     public override fun hasGraph(name: Iri): Boolean = lock.read { checkAccess(false); existsUnlocked(name) }
     public override fun listGraphs(): List<Iri> = lock.read { checkAccess(false); graphs.keys.filter(::existsUnlocked) }
@@ -188,7 +189,7 @@ public class MemoryRepository(private val config: RdfConfig) : RdfRepository {
             }
             if (createdGraphs.add(name)) recordUndo { lock.write { createdGraphs.remove(name) } }
         }
-        return NamedGraphView(name)
+        return ReadOnlyGraphView(NamedGraphView(name))
     }
     public override fun removeGraph(name: Iri): Boolean {
         checkAccess(true)
@@ -365,6 +366,26 @@ public class MemoryRepository(private val config: RdfConfig) : RdfRepository {
             other is MemoryRepository.NamedGraphView && other.repository === repository && other.name == name
         override fun hashCode(): Int = name.hashCode()
         override fun toString(): String = "MemoryGraph($name)"
+    }
+
+    /**
+     * Unmodifiable read-only wrapper preventing downcasts to [MutableRdfGraph] while preserving
+     * [VersionedRdfGraph] and [SourceTrackedGraph] metadata for dataset and SHACL optimizations.
+     */
+    private class ReadOnlyGraphView<G>(private val delegate: G) :
+        RdfGraph, VersionedRdfGraph, SourceTrackedGraph where G : RdfGraph, G : VersionedRdfGraph, G : SourceTrackedGraph {
+        override val modificationStamp: Long get() = delegate.modificationStamp
+        override val sourceRepository: RdfRepository? get() = delegate.sourceRepository
+        override val sourceGraphName: Iri? get() = delegate.sourceGraphName
+        override fun hasTriple(triple: RdfTriple): Boolean = delegate.hasTriple(triple)
+        override fun getTriples(): List<RdfTriple> = delegate.getTriples()
+        override fun getTriplesSequence(): Sequence<RdfTriple> = delegate.getTriplesSequence()
+        override fun find(subject: RdfResource?, predicate: Iri?, obj: RdfTerm?): List<RdfTriple> =
+            delegate.find(subject, predicate, obj)
+        override fun size(): Int = delegate.size()
+        override fun equals(other: Any?): Boolean = other is ReadOnlyGraphView<*> && delegate == other.delegate
+        override fun hashCode(): Int = delegate.hashCode()
+        override fun toString(): String = delegate.toString()
     }
 
     private companion object {

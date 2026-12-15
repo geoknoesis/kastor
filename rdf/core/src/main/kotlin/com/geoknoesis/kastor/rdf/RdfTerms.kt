@@ -10,12 +10,12 @@ import com.geoknoesis.kastor.rdf.vocab.RDF
  * Core RDF term model providing idiomatic Kotlin interfaces for RDF data structures.
  *
  * This module defines the fundamental building blocks of the RDF data model using a sealed type hierarchy.
- * The design follows Kotlin best practices with value classes for performance and sealed interfaces for
- * type safety.
+ * All term classes are standard JVM final classes (no `@JvmInline` name mangling) so both Kotlin and Java 21
+ * callers get clean, predictable signatures and value-based equality.
  *
  * ## Key Features
  * - **Type Safety**: Sealed interfaces ensure exhaustive pattern matching
- * - **Performance**: Value classes for IRI and Blank Node with minimal allocation overhead
+ * - **Java 21 & Kotlin Interop**: Unmangled final classes with value equality and `@JvmStatic` factories
  * - **Validation**: Centralized literal creation with proper XSD datatype validation
  * - **Simplicity**: Clean, focused API without overwhelming complexity
  *
@@ -62,15 +62,20 @@ public sealed interface RdfResource : RdfTerm
  * @throws IllegalArgumentException if the IRI is invalid according to RFC 3987
  * @see [RdfResource]
  */
-@JvmInline
-public value class Iri(public val value: String) : RdfResource {
-    init {
-        require(isValidIri(value)) {
-            "Invalid IRI: '$value'. IRIs must be valid according to RFC 3987."
-        }
-    }
+public class Iri private constructor(
+    public val value: String,
+    @Suppress("UNUSED_PARAMETER") trusted: Boolean,
+) : RdfResource {
+    public constructor(value: String) : this(value, validate(value))
 
     public companion object {
+        private fun validate(value: String): Boolean {
+            require(isValidIri(value)) {
+                "Invalid IRI: '$value'. IRIs must be valid according to RFC 3987."
+            }
+            return true
+        }
+
         /**
          * Creates an IRI with validation (explicit factory method).
          *
@@ -78,16 +83,18 @@ public value class Iri(public val value: String) : RdfResource {
          * @return A validated Iri instance
          * @throws IllegalArgumentException if the IRI is invalid
          */
+        @JvmStatic
         public fun of(value: String): Iri = Iri(value)
 
         /**
-         * Creates an IRI without validation (use only for trusted sources).
-         *
-         * Note: Due to value class limitations, validation still occurs.
-         * This method serves as documentation that the IRI is from a trusted source.
+         * Creates an IRI without validation (use only for trusted, already-validated sources).
          */
-        internal fun unsafe(value: String): Iri = Iri(value)
+        internal fun unsafe(value: String): Iri = Iri(value, trusted = true)
     }
+
+    public override fun equals(other: Any?): Boolean = this === other || (other is Iri && value == other.value)
+
+    public override fun hashCode(): Int = value.hashCode()
 
     public override fun toString(): String = "<$value>"
 }
@@ -103,9 +110,22 @@ public value class Iri(public val value: String) : RdfResource {
  * @throws IllegalArgumentException if the id is blank
  * @see [RdfResource]
  */
-@JvmInline
-public value class BlankNode(public val id: String) : RdfResource {
+public class BlankNode(public val id: String) : RdfResource {
     init { require(id.isNotBlank()) { "Blank node id must not be blank" } }
+
+    public companion object {
+        /**
+         * Creates a blank node with the given non-blank [id].
+         *
+         * @throws IllegalArgumentException if [id] is blank
+         */
+        @JvmStatic
+        public fun of(id: String): BlankNode = BlankNode(id)
+    }
+
+    public override fun equals(other: Any?): Boolean = this === other || (other is BlankNode && id == other.id)
+
+    public override fun hashCode(): Int = id.hashCode()
 
     /**
      * The N-Triples/Turtle/SPARQL form `_:label`.

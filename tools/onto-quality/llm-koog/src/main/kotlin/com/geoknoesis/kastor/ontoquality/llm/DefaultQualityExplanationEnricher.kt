@@ -75,7 +75,7 @@ public class DefaultQualityExplanationEnricher internal constructor(
         report: QualityReport,
         options: ExplanationOptions,
     ): ExplainedQualityReport =
-        withContext(Dispatchers.Default) {
+        withContext(Dispatchers.IO) {
             val indexed =
                 report.findings
                     .mapIndexed { i, f -> i to f }
@@ -142,7 +142,7 @@ public class DefaultQualityExplanationEnricher internal constructor(
                         )
                         continue
                     }
-                    val runId = promptRunId(chunk.map { it.second }, canonicalMsg, config.modelKey())
+                    val runId = promptRunId(chunk.map { it.second }, canonicalMsg, "$providerKind:$modelId")
                     val parsed =
                         try {
                             requestExplanations(session, wireMessage, refs, budget, usageTracker, secrets)
@@ -195,18 +195,23 @@ public class DefaultQualityExplanationEnricher internal constructor(
         all: MutableList<FindingExplanation>,
         onFailure: (List<FindingRef>, String, Throwable?) -> Unit,
     ) {
+        val secrets = secretsToRedact(config)
+        fun cleanLlmText(text: String): String =
+            cap(ExplanationPromptSafety.scrubOutbound(text, secrets), MAX_REPLY_FIELD_CHARS)
+
         val allowedByHex = refs.associateBy { it.hexSha256 }
         val explained = mutableSetOf<FindingRef>()
         for (item in parsed.items) {
             val ref = allowedByHex[item.findingRef] ?: continue
-            if (item.summary.isBlank() || !explained.add(ref)) continue
+            val cleanSummary = cleanLlmText(item.summary)
+            if (cleanSummary.isBlank() || !explained.add(ref)) continue
             all.add(
                 FindingExplanation(
                     findingRef = ref,
-                    summary = cap(item.summary, MAX_REPLY_FIELD_CHARS),
-                    whyItMatters = item.whyItMatters?.let { cap(it, MAX_REPLY_FIELD_CHARS) },
-                    suggestedActions = item.suggestedActions.take(MAX_REPLY_ACTIONS).map { cap(it, MAX_REPLY_FIELD_CHARS) },
-                    confidenceNote = item.confidenceNote?.let { cap(it, MAX_REPLY_FIELD_CHARS) },
+                    summary = cleanSummary,
+                    whyItMatters = item.whyItMatters?.let(::cleanLlmText),
+                    suggestedActions = item.suggestedActions.take(MAX_REPLY_ACTIONS).map(::cleanLlmText),
+                    confidenceNote = item.confidenceNote?.let(::cleanLlmText),
                     modelId = modelId,
                     providerKind = providerKind,
                     promptRunId = runId,
@@ -258,10 +263,19 @@ public class DefaultQualityExplanationEnricher internal constructor(
 
     private fun truncated(reply: LlmReply): BatchFailure =
         BatchFailure(
-            "reply truncated at ${reply.outputTokens ?: config.maxOutputTokens} tokens; raise --llm-max-output-tokens " +
-                "(LlmExplanationConfig.maxOutputTokens, now ${config.maxOutputTokens}) or use a smaller batch; no repair request was sent",
+            "reply truncated at ${reply.outputTokens ?: config.maxOutputTokens} tokens; raise " +
+                "LlmExplanationConfig.maxOutputTokens (now ${config.maxOutputTokens}) or use a smaller batch; no repair request was sent",
             circuitSignature = "reply truncated at the output-token limit",
         )
+
+    private fun stripInvisibleChars(text: String): String = buildString(text.length) {
+        for (ch in text) {
+            val type = Character.getType(ch)
+            val disallowedControl = (type == Character.CONTROL.toInt() && ch != '\n' && ch != '\r' && ch != '\t') ||
+                type == Character.FORMAT.toInt()
+            if (!disallowedControl) append(ch)
+        }
+    }
 
     private fun requireReplyWithinLimit(reply: String) {
         if (reply.length > MAX_REPLY_CHARS) {

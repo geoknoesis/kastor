@@ -341,6 +341,36 @@ public class DefaultProviderRegistry(
         return true
     }
 
+    /**
+     * Unregisters a provider by [providerId]. Returns `true` if a provider was removed.
+     */
+    public fun unregister(providerId: String): Boolean = lock.write {
+        val removed = providers.remove(providerId) ?: return@write false
+        providersByType.entries.removeIf { it.value.id == removed.provider.id }
+        true
+    }
+
+    /**
+     * Re-runs [ServiceLoader] discovery using [classLoader] (or context/API classloaders when `null`),
+     * registering any newly discovered providers.
+     */
+    @JvmOverloads
+    public fun reload(classLoader: ClassLoader? = null): Unit {
+        if (classLoader != null) {
+            val errors = ArrayList<Throwable>()
+            try {
+                val iterator = ServiceLoader.load(RdfProvider::class.java, classLoader).iterator()
+                discoverFrom(iterator, errors, HashSet(), HashSet())
+            } catch (e: Throwable) {
+                recordDiscoveryFailure(e, errors)
+            } finally {
+                discoveryErrors = errors
+            }
+        } else {
+            discoverWithServiceLoader()
+        }
+    }
+
     private fun discoverWithServiceLoader() {
         val tccl = Thread.currentThread().contextClassLoader
         val apiLoader = RdfProvider::class.java.classLoader
@@ -431,7 +461,7 @@ internal object MissingCapability {
     /** The modules of the bundled providers, by the variants they offer. */
     private val MODULES_BY_VARIANT: Map<String, String> = mapOf(
         "memory-inference" to JENA, "tdb2" to JENA, "tdb2-inference" to JENA,
-        "native" to RDF4J, "memory-star" to RDF4J, "native-star" to RDF4J, "memory-rdfs" to RDF4J,
+        "native" to RDF4J, "memory-star" to RDF4J, "memory-rdfs" to RDF4J,
         "native-rdfs" to RDF4J, "memory-shacl" to RDF4J, "native-shacl" to RDF4J,
     )
 

@@ -500,9 +500,27 @@ public class Rdf4jRepository @JvmOverloads public constructor(
         }
     )
 
+    private val storeClosed = java.util.concurrent.CountDownLatch(1)
+
     public override fun close() {
         check(txConnection.get() == null) { "Cannot close inside a transaction" }
-        if (!closed.compareAndSet(false, true)) return
-        repository.shutDown()
+        if (!closed.compareAndSet(false, true)) {
+            var interrupted = false
+            while (true) {
+                try {
+                    storeClosed.await()
+                    break
+                } catch (_: InterruptedException) {
+                    interrupted = true
+                }
+            }
+            if (interrupted) Thread.currentThread().interrupt()
+            return
+        }
+        try {
+            repository.shutDown()
+        } finally {
+            storeClosed.countDown()
+        }
     }
 }

@@ -262,26 +262,17 @@ internal class NativeShaclValidator(
         }
         val importWarnings = ArrayList<String>()
         val mergedShapesTriples =
-            try {
-                NativeShapesPreparation(config).prepare(graph, shapes, datasetForDiscovery, budget, importWarnings)
-            } catch (e: ShapesGraphNotFoundException) {
-                throw ShaclValidationException(e.message ?: "Referenced shapes graph not found", e)
-            }
-        val digest =
-            try {
-                digestOf(mergedShapesTriples, budget)
-            } catch (e: ShapeCompileException) {
-                throw ShaclValidationException("SHACL shapes digest failed: ${e.message}", e)
-            }
+            NativeShapesPreparation(config).prepare(graph, shapes, datasetForDiscovery, budget, importWarnings)
+        val digest = digestOf(mergedShapesTriples, budget)
         config.cache.shapesGraphVersion?.let { compileCache.assertTagOrRecord(it, digest, budget) }
         // The unsupported-feature policy changes the compile outcome, so it is part of the key.
         val cacheKey = ShapesStructuralDigest.compileCacheKey(digest, config) + "|" + config.unsupportedFeatures.name
         if (graph.size().toLong() + mergedShapesTriples.size > config.maxCombinedGraphTriples) {
             throw ShaclValidationException("Expanded data and shapes exceed maxCombinedGraphTriples")
         }
-        val compiled = try {
-            compileCache.getOrCompile(cacheKey, budget) { ShapesCompiler.compile(mergedShapesTriples, config, budget) }
-        } catch (e: ShapeCompileException) { throw ShaclValidationException("SHACL compile failed: ${e.message}", e) }
+        val compiled = compileCache.getOrCompile(cacheKey, budget) {
+            ShapesCompiler.compile(mergedShapesTriples, config, budget)
+        }
         newContext(compiled, graph, budget, sparqlInPlace).use { ctx ->
             val dataIndex = ctx.data
             ctx.checkDeadline()

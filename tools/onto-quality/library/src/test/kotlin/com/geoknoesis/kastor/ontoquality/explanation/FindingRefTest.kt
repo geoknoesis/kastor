@@ -46,7 +46,7 @@ class FindingRefTest {
         val upper = "ABCDEF0123456789".repeat(4)
         val ref = FindingRef.of("  $upper  ")
         assertEquals(upper.lowercase(), ref.hexSha256)
-        assertEquals(ref, FindingRef.ofBoxed(upper))
+        assertEquals(ref, FindingRef.of(upper))
 
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef("too-short") }
         org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException::class.java) { FindingRef("z".repeat(64)) }

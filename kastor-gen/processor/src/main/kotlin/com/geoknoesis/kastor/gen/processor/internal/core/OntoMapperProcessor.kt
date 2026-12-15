@@ -2,6 +2,7 @@
 package com.geoknoesis.kastor.gen.processor.internal.core
 
 import com.geoknoesis.kastor.gen.annotations.RDF_ANNOTATION_FQN
+import com.geoknoesis.kastor.gen.annotations.RDF_ENTITY_ANNOTATION_FQN
 import com.geoknoesis.kastor.gen.annotations.RDF_MATERIALIZABLE_ANNOTATION_FQN
 import com.geoknoesis.kastor.gen.processor.internal.model.ClassModel
 import com.geoknoesis.kastor.gen.processor.internal.model.PropertyModel
@@ -75,7 +76,10 @@ public class OntoMapperProcessor(
 
   override fun process(resolver: Resolver): List<KSAnnotated> {
     logger.info("OntoMapper processor starting…")
-    val symbols = resolver.getSymbolsWithAnnotation(RDF_ANNOTATION_FQN).toList()
+    val symbols = (
+      resolver.getSymbolsWithAnnotation(RDF_ANNOTATION_FQN) +
+        resolver.getSymbolsWithAnnotation(RDF_ENTITY_ANNOTATION_FQN)
+      ).distinct().toList()
 
     logger.info("Found ${symbols.iterator().asSequence().count()} symbols with @Rdf")
 
@@ -169,6 +173,14 @@ public class OntoMapperProcessor(
 
   private fun isOwnedClassDeclaration(symbol: KSAnnotated): Boolean {
     if (symbol !is KSClassDeclaration) return false
+    val entityAnn = symbol.annotations.find { ann ->
+      val fqn = runCatching { ann.annotationType.resolve().declaration.qualifiedName?.asString() }.getOrNull()
+      ann.shortName.asString() == "RdfEntity" && (fqn == null || fqn == RDF_ENTITY_ANNOTATION_FQN)
+    }
+    if (entityAnn != null) {
+      val iriRaw = entityAnn.arguments.find { it.name?.asString() == "iri" }?.value as? String ?: ""
+      return iriRaw.isNotBlank()
+    }
     val rdfAnn = symbol.annotations.find { it.shortName.asString() == "Rdf" } ?: return false
     val resolvedFqn = runCatching { rdfAnn.annotationType.resolve().declaration.qualifiedName?.asString() }.getOrNull()
     if (resolvedFqn != null && resolvedFqn != RDF_ANNOTATION_FQN) return false
@@ -321,7 +333,11 @@ public class OntoMapperProcessor(
         }
         return@forEach
       }
-      val propertyModel = analyzeProperty(property, classDecl, prefixMappings, resolver)
+      val propPrefixes = (property.parentDeclaration as? KSClassDeclaration)
+        ?.takeIf { it != classDecl }
+        ?.let { owner -> prefixMappings + prefixMappingsFor(owner) }
+        ?: prefixMappings
+      val propertyModel = analyzeProperty(property, classDecl, propPrefixes, resolver)
       if (propertyModel != null) {
         properties.add(propertyModel)
       } else {

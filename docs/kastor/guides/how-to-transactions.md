@@ -1,7 +1,5 @@
 # How to Use Transactions
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** when providers offer atomic writes vs best-effort batches → [Architecture](../concepts/architecture.md). **Reference:** `transaction`, `readTransaction` → [Core API](../api/core-api.md).
 
 ## Problem

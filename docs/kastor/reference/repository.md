@@ -1,7 +1,5 @@
 # Repository reference
 
-{% include version-banner.md %}
-
 `RdfRepository` combines `Dataset` and `SparqlMutable` in
 `com.geoknoesis.kastor.rdf`. The repository owner closes it; graph views and
 query callbacks do not transfer repository ownership.

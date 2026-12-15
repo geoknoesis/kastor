@@ -1,7 +1,5 @@
 # Performance Guide
 
-{% include version-banner.md %}
-
 > **Documentation mode: Explanation** — typical complexity and provider tradeoffs (not a substitute for profiling your data). **Tasks:** streaming parse → [How to Parse RDF](how-to-parse-rdf.md), serialization → [How to Serialize RDF](how-to-serialize-rdf.md), `Flow` pipelines → [Typed SPARQL bindings & Flow](how-to-sparql-bindings-and-flows.md).
 
 ## Problem

@@ -29,7 +29,6 @@ public class Rdf4jProvider : RdfProvider {
             RdfVariant("memory", "In-memory store"),
             RdfVariant("native", "Native persistent store"),
             RdfVariant("memory-star", "Alias of memory (RDF-star triple terms are enabled on memory stores)"),
-            RdfVariant("native-star", "Alias of native (RDF4J's NativeStore cannot store RDF-star triple terms)"),
             RdfVariant("memory-rdfs", "In-memory store with RDFS inference"),
             RdfVariant("native-rdfs", "Native store with RDFS inference"),
             RdfVariant("memory-shacl", "In-memory store with SHACL"),

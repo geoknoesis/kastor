@@ -172,9 +172,9 @@ public class ValidationViolation(
     public val resultMessages: List<Literal> = emptyList(),
     /**
      * `sh:sourceConstraint` (e.g. the SHACL-SPARQL constraint node), when applicable. For a blank-node expression of
-     * `sh:expression`, or a blank-node shape of `sh:nodeByExpression`, the native engine also puts a handle on the
-     * shapes graph in [context] (key `"sourceConstraintTriples"`), from which [toShaclValidationReportRdf] writes the
-     * node's deep copy; nothing is copied until then.
+     * `sh:expression`, or a blank-node shape of `sh:nodeByExpression`, the native engine attaches an internal handle
+     * from which [toShaclValidationReportRdf] writes the node's deep copy; nothing is copied until then and no
+     * internal engine types are exposed in [context].
      */
     public val sourceConstraint: RdfTerm? = null,
     /**
@@ -185,6 +185,13 @@ public class ValidationViolation(
     /** SHACL-SPARQL result annotations (`sh:resultAnnotation`): property to values, emitted on the `sh:ValidationResult`. */
     public val resultAnnotations: Map<Iri, List<RdfTerm>> = emptyMap(),
 ) {
+
+    /** Internal handle for `sh:sourceConstraint` deep-copy serialization; never exposed in [context]. */
+    internal var sourceConstraintTriples: SourceConstraintTriples? = null
+        private set
+
+    internal fun withSourceConstraintTriples(triples: SourceConstraintTriples?): ValidationViolation =
+        copy().also { it.sourceConstraintTriples = triples }
 
     /**
      * Get a human-readable description of the violation.
@@ -286,7 +293,7 @@ public class ValidationViolation(
         sourceConstraint = sourceConstraint,
         sourceConstraintComponent = sourceConstraintComponent,
         resultAnnotations = resultAnnotations,
-    )
+    ).also { it.sourceConstraintTriples = this.sourceConstraintTriples }
 
     public override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -308,7 +315,8 @@ public class ValidationViolation(
             resultMessages == other.resultMessages &&
             sourceConstraint == other.sourceConstraint &&
             sourceConstraintComponent == other.sourceConstraintComponent &&
-            resultAnnotations == other.resultAnnotations
+            resultAnnotations == other.resultAnnotations &&
+            sourceConstraintTriples == other.sourceConstraintTriples
     }
 
     public override fun hashCode(): Int = Objects.hash(
@@ -330,6 +338,7 @@ public class ValidationViolation(
         sourceConstraint,
         sourceConstraintComponent,
         resultAnnotations,
+        sourceConstraintTriples,
     )
 
     public override fun toString(): String =

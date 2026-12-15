@@ -1,7 +1,5 @@
 # How to Extend Kastor (SPI)
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** provider model → [Provider architecture](../features/enhanced-providers.md), [Repository architecture](../concepts/architecture.md). **Reference:** [`RdfProvider`](../api/core-api.md), [Android & KMP](android-kmp.md) when **`ServiceLoader`** is unavailable.
 
 ## Problem

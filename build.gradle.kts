@@ -992,7 +992,35 @@ subprojects {
               }
             }
           } else {
-            description.convention("Kastor Kotlin RDF and ontology tools")
+            val moduleDescriptions = mapOf(
+              ":bom" to "Kastor Bill of Materials (BOM) aligning all core Apache-2.0 Kastor RDF and Kastor Gen runtime artifacts.",
+              ":rdf:core" to "Kastor RDF Core API: provider-agnostic RDF 1.2 terms, graphs, datasets, repositories, DSLs, Java 21 facade, and standard vocabularies.",
+              ":rdf:sparql-contract" to "Internal SPARQL security sandbox and RE2/J pattern contract shared by Kastor RDF providers.",
+              ":rdf:sparql-lang" to "Pure-Kotlin SPARQL 1.1/1.2 parser, AST, renderer, and type-safe query/update DSL.",
+              ":rdf:shacl-dsl" to "Type-safe Kotlin DSL for authoring W3C SHACL 1.2 shapes graphs.",
+              ":rdf:shacl-validation" to "Native W3C SHACL 1.2 validation engine backed by linear-time RE2/J regex evaluation and validation report serialization.",
+              ":rdf:jena" to "Apache Jena backend provider for Kastor RDF (in-memory, RDFS inference, TDB2 persistence, and RIOT parsing/serialization).",
+              ":rdf:jena-reasoning" to "Apache Jena RDFS and OWL rule reasoning provider for Kastor RDF.",
+              ":rdf:rdf4j" to "Eclipse RDF4J backend provider for Kastor RDF (MemoryStore, NativeStore, RDFS inference, ShaclSail, and Rio parsing/serialization).",
+              ":rdf:rdf4j-reasoning" to "Eclipse RDF4J RDFS reasoning provider for Kastor RDF.",
+              ":rdf:sparql" to "Hardened HTTP SPARQL 1.1/1.2 endpoint provider for Kastor RDF with DNS pinning, bounded responses, and SPARQL 1.2 JSON decoding.",
+              ":rdf:reasoning" to "Provider-agnostic RDF/OWL reasoning API and ServiceLoader registry for Kastor RDF.",
+              ":rdf:testkit" to "JUnit testing utilities, graph isomorphism assertions, and provider contract suites for Kastor RDF.",
+              ":rdf:cli" to "Command-line utility (kastor-rdf) for parsing, converting, inspecting, and diffing RDF 1.2 documents.",
+              ":rdf:holon" to "Verifiable SHACL-validated RDF Holon graph packages with bundled W3C SHACL-for-SHACL validation.",
+              ":rdf:rdfb" to "Pure-Kotlin RDF-B compact binary RDF 1.2 serialization and indexed triple store.",
+              ":kastor-gen:runtime" to "Kastor Gen runtime library for RDF-backed domain interfaces, wrappers, materialization, and SHACL validation hooks.",
+              ":kastor-gen:processor" to "Kastor Gen KSP symbol processor generating type-safe Kotlin interfaces, wrappers, data classes, and instance DSLs from SHACL and annotations.",
+              ":kastor-gen:gradle-plugin" to "Kastor Gen Gradle plugin generating domain models, wrappers, vocabularies, and DSLs from SHACL shapes and JSON-LD contexts.",
+              ":kastor-gen:validation-jena" to "Apache Jena SHACL validation adapter for Kastor Gen domain wrappers.",
+              ":kastor-gen:validation-rdf4j" to "Eclipse RDF4J SHACL validation adapter for Kastor Gen domain wrappers.",
+              ":tools:onto-quality" to "Experimental Kastor ontology quality checker evaluating OWL/SKOS/RDF ontologies against curated SHACL pitfall catalogs.",
+              ":tools:onto-quality-metrics" to "Experimental OQuaRE and structural vocabulary metrics calculator for OWL/SKOS ontologies.",
+              ":tools:onto-quality-embed" to "Experimental local ONNX MiniLM embedding and semantic similarity enrichment for ontology quality checks.",
+              ":tools:onto-quality-llm-koog" to "Experimental Koog LLM-powered finding explanation enricher for Kastor ontology quality reports.",
+              ":tools:onto-quality-cli" to "Experimental onto-qa command-line tool for auditing OWL/SKOS ontologies in local workflows and CI pipelines.",
+            )
+            description.convention(moduleDescriptions[project.path] ?: "Kastor module ${project.path}")
             licenses { license { name.set("Apache License, Version 2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0.txt") } }
           }
           scm {

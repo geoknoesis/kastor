@@ -470,42 +470,42 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/JsonLdContext {
-	public synthetic fun <init> (Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/Map;
-	public final fun component2-UX4i1w8 ()Ljava/lang/String;
-	public final fun component3-UX4i1w8 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun component3 ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun component4 ()Ljava/util/Map;
 	public final fun component5 ()Ljava/util/Map;
 	public final fun component6 ()Ljava/util/Map;
-	public final fun copy-MvE_ves (Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
-	public static synthetic fun copy-MvE_ves$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/Map;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
+	public final fun copy (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;Ljava/util/Map;Ljava/util/Map;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getBaseIri-UX4i1w8 ()Ljava/lang/String;
+	public final fun getBaseIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getKeywordAliases ()Ljava/util/Map;
 	public final fun getPrefixes ()Ljava/util/Map;
 	public final fun getPropertyMappings ()Ljava/util/Map;
 	public final fun getTypeMappings ()Ljava/util/Map;
-	public final fun getVocabIri-UX4i1w8 ()Ljava/lang/String;
+	public final fun getVocabIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty {
-	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-tqZU9bw ()Ljava/lang/String;
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun component2 ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;
 	public final fun component3 ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;
 	public final fun component4 ()Ljava/util/List;
 	public final fun component5 ()Z
 	public final fun component6 ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
-	public final fun copy-fNhpqaQ (Ljava/lang/String;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;
-	public static synthetic fun copy-fNhpqaQ$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;Ljava/lang/String;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;Ljava/util/List;ZLcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdProperty;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getContainer ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContainer;
 	public final fun getContainers ()Ljava/util/List;
-	public final fun getId-tqZU9bw ()Ljava/lang/String;
+	public final fun getId ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getReverse ()Z
 	public final fun getScopedContext ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdContext;
 	public final fun getType ()Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType;
@@ -524,12 +524,12 @@ public final class com/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Id :
 }
 
 public final class com/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri : com/geoknoesis/kastor/gen/processor/api/model/JsonLdType {
-	public synthetic fun <init> (Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public final fun component1-tqZU9bw ()Ljava/lang/String;
-	public final fun copy-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;
-	public static synthetic fun copy-J_zqV-w$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;)V
+	public final fun component1 ()Lcom/geoknoesis/kastor/rdf/Iri;
+	public final fun copy (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;
+	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;Lcom/geoknoesis/kastor/rdf/Iri;ILjava/lang/Object;)Lcom/geoknoesis/kastor/gen/processor/api/model/JsonLdType$Iri;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getIri-tqZU9bw ()Ljava/lang/String;
+	public final fun getIri ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }

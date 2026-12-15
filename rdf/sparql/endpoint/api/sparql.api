@@ -78,20 +78,53 @@ public final class com/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig$Compani
 	public final fun fromOptions (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;
 }
 
+public final class com/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;)V
+	public fun <init> (Ljava/lang/String;)V
+	public final fun basicAuth (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;
+	public final fun connectTimeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun endpoint (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun followCrossOriginRedirects (Z)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun header (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun headers (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun insertBatchSize (I)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun malformedTerms (Lcom/geoknoesis/kastor/rdf/sparql/MalformedTermPolicy;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxBlankNodeComponentTriples (I)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxBufferedResultBytes (J)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxGetUrlLength (I)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxRedirects (I)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxResponseBytes (J)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxResultRowChars (I)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun maxStreamedResponseBytes (Ljava/lang/Long;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun queryMethod (Lcom/geoknoesis/kastor/rdf/sparql/SparqlQueryMethod;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun readTimeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun redirectAddressPolicy (Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun requestTimeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun streamingRequestTimeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun strictContentType (Z)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun updateEndpoint (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+	public final fun updateMethod (Lcom/geoknoesis/kastor/rdf/sparql/SparqlUpdateMethod;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+}
+
+public final class com/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilderKt {
+	public static final fun toBuilder (Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfigBuilder;
+}
+
 public final class com/geoknoesis/kastor/rdf/sparql/SparqlGraph : com/geoknoesis/kastor/rdf/MutableRdfGraph, com/geoknoesis/kastor/rdf/SourceTrackedGraph {
-	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/SparqlMutable;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/SparqlMutable;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/SparqlMutable;Lcom/geoknoesis/kastor/rdf/Iri;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/SparqlMutable;Lcom/geoknoesis/kastor/rdf/Iri;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun addTriple (Lcom/geoknoesis/kastor/rdf/RdfTriple;)V
 	public fun addTriples (Ljava/lang/Iterable;)V
 	public fun addTriples (Ljava/util/Collection;)V
 	public fun addTriples (Lkotlin/sequences/Sequence;)V
 	public fun clear ()Z
-	public fun find-BohvoVE (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/util/List;
-	public fun getSourceGraphName-UX4i1w8 ()Ljava/lang/String;
+	public fun find (Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/util/List;
+	public fun getSourceGraphName ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public fun getSourceRepository ()Lcom/geoknoesis/kastor/rdf/RdfRepository;
 	public fun getTriples ()Ljava/util/List;
-	public final fun getTriples-BohvoVE (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/util/List;
-	public static synthetic fun getTriples-BohvoVE$default (Lcom/geoknoesis/kastor/rdf/sparql/SparqlGraph;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;ILjava/lang/Object;)Ljava/util/List;
+	public final fun getTriples (Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/util/List;
+	public static synthetic fun getTriples$default (Lcom/geoknoesis/kastor/rdf/sparql/SparqlGraph;Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfTerm;ILjava/lang/Object;)Ljava/util/List;
 	public fun getTriplesSequence ()Lkotlin/sequences/Sequence;
 	public fun hasTriple (Lcom/geoknoesis/kastor/rdf/RdfTriple;)Z
 	public fun removeTriple (Lcom/geoknoesis/kastor/rdf/RdfTriple;)Z
@@ -150,28 +183,28 @@ public final class com/geoknoesis/kastor/rdf/sparql/SparqlRepository : com/geokn
 	public fun clear ()Z
 	public fun close ()V
 	public fun construct (Lcom/geoknoesis/kastor/rdf/SparqlConstruct;)Lkotlin/sequences/Sequence;
-	public fun createGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun createGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun describe (Lcom/geoknoesis/kastor/rdf/SparqlDescribe;)Lkotlin/sequences/Sequence;
 	public fun editDefaultGraph ()Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
-	public fun editGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
+	public fun editGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
 	public fun getCapabilities ()Lcom/geoknoesis/kastor/rdf/ProviderCapabilities;
 	public final fun getConfig ()Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;
 	public fun getDefaultGraph ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getDefaultGraphs ()Ljava/util/List;
-	public fun getGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public fun getNamedGraph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun getGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun getNamedGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
 	public fun getNamedGraphs ()Ljava/util/Map;
-	public fun graph-J_zqV-w (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public fun hasGraph-J_zqV-w (Ljava/lang/String;)Z
-	public fun hasNamedGraph-J_zqV-w (Ljava/lang/String;)Z
+	public fun graph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public fun hasGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
+	public fun hasNamedGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
 	public fun isClosed ()Z
 	public fun listGraphs ()Ljava/util/List;
 	public fun listNamedGraphs ()Ljava/util/List;
 	public fun readTransaction (Lkotlin/jvm/functions/Function1;)V
-	public fun removeGraph-J_zqV-w (Ljava/lang/String;)Z
+	public fun removeGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Z
 	public fun select (Lcom/geoknoesis/kastor/rdf/SparqlSelect;)Lcom/geoknoesis/kastor/rdf/SparqlQueryResult;
 	public fun transaction (Lkotlin/jvm/functions/Function1;)V
-	public fun update-asdzE4I (Ljava/lang/String;)V
+	public fun update (Lcom/geoknoesis/kastor/rdf/UpdateQuery;)V
 	public fun withConstructTriples (Lcom/geoknoesis/kastor/rdf/SparqlConstruct;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public fun withSelectRows (Lcom/geoknoesis/kastor/rdf/SparqlSelect;Ljava/util/Map;Ljava/time/Duration;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;
 	public fun withSelectRows (Lcom/geoknoesis/kastor/rdf/SparqlSelect;Lkotlin/jvm/functions/Function1;)Ljava/lang/Object;

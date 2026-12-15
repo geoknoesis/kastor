@@ -188,6 +188,45 @@ public object SharedValidators {
     private val activeTypes: MutableSet<Class<*>> =
         java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap<Class<*>, Boolean>()))
 
+    /**
+     * Borrows the shared validator of [type] under the slot's read lock and runs [action].
+     * Preferred over [get] because callers cannot accidentally close the shared validator via `.use {}`,
+     * and [close]/[closeAll] cleanly wait for in-flight actions to complete.
+     */
+    @JvmStatic
+    public fun <V : ValidationContext, R> withShared(
+        type: Class<V>,
+        create: () -> V,
+        action: (V) -> R,
+    ): R {
+        val slot = slots.get(type)
+        val readLock = slot.lock.readLock()
+        val writeLock = slot.lock.writeLock()
+        while (true) {
+            readLock.lock()
+            val current = slot.validator
+            if (current != null) {
+                try {
+                    @Suppress("UNCHECKED_CAST")
+                    return action(current as V)
+                } finally {
+                    readLock.unlock()
+                }
+            }
+            readLock.unlock()
+            writeLock.lock()
+            try {
+                if (slot.validator == null) {
+                    val created = create()
+                    activeTypes.add(type)
+                    slot.validator = created
+                }
+            } finally {
+                writeLock.unlock()
+            }
+        }
+    }
+
     /** The shared validator of [type], created with [create] on first use. */
     @JvmStatic
     public fun <V : ValidationContext> get(type: Class<V>, create: () -> V): V {

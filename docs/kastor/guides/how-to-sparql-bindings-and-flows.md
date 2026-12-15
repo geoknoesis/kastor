@@ -1,7 +1,5 @@
 # How to use typed SPARQL bindings and Flow APIs
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** SPARQL solutions and streaming pipelines → [SPARQL fundamentals](../concepts/sparql-fundamentals.md). **Reference:** `BindingSet`, `asFlow`, streaming parse → [Core API](../api/core-api.md).
 
 ## Problem

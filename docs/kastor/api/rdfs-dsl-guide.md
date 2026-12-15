@@ -1,7 +1,5 @@
 # RDFS DSL Guide
 
-{% include version-banner.md %}
-
 The RDFS DSL provides a type-safe, natural language syntax for creating RDF Schema ontologies in Kotlin. Instead of manually creating RDF triples, you can use an intuitive DSL that makes RDFS class and property definitions readable and maintainable.
 
 ## Overview

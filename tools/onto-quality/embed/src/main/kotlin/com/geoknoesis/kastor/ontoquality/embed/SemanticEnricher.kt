@@ -7,7 +7,7 @@ import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.decimal
-import com.geoknoesis.kastor.rdf.jena.JenaBridge
+import com.geoknoesis.kastor.rdf.provider.MemoryGraph
 import com.geoknoesis.kastor.rdf.vocab.RDF
 import com.geoknoesis.kastor.rdf.vocab.XSD
 import java.math.BigDecimal
@@ -102,9 +102,9 @@ public class SemanticEnricher(
      */
     public fun enrich(ontology: RdfGraph): RdfGraph {
         check(!closed.get()) { "Semantic enricher is closed" }
-        val out = JenaBridge.createEmptyModel()
+        val out = MemoryGraph()
         // Streamed: no list copy of the input graph next to the enriched one.
-        out.addTriples(ontology.getTriplesSequence())
+        for (t in ontology.getTriplesSequence()) out.addTriple(t)
         out.addTriples(enrichmentOnly(ontology).getTriples())
         return out
     }
@@ -200,7 +200,7 @@ public class SemanticEnricher(
         labelDriftTriples: List<RdfTriple>,
         similarityTriples: List<RdfTriple>,
     ): RdfGraph {
-        val g = JenaBridge.createEmptyModel()
+        val g = MemoryGraph()
         val enrichmentId = enrichmentIdProvider().trim()
         require(enrichmentId.isNotEmpty()) { "enrichmentIdProvider must return a non-blank id" }
         val root = Iri("urn:onto-quality:enrichment:$enrichmentId")

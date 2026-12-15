@@ -101,7 +101,12 @@ public class OntologyProcessor internal constructor(
     logger.info("Ontology processor starting…")
     val deferred = mutableListOf<KSAnnotated>()
 
-    resolver.getSymbolsWithAnnotation(AnnotationParser.RDF_ANNOTATION).forEach { symbol ->
+    val symbols = (
+      resolver.getSymbolsWithAnnotation(AnnotationParser.RDF_ANNOTATION) +
+        resolver.getSymbolsWithAnnotation(AnnotationParser.RDF_ONTOLOGY_ANNOTATION) +
+        resolver.getSymbolsWithAnnotation(AnnotationParser.RDF_DSL_ANNOTATION)
+      ).distinct()
+    symbols.forEach { symbol ->
       val defaultPkg = when (symbol) {
         is KSClassDeclaration -> symbol.packageName.asString()
         is KSFile -> symbol.packageName.asString()

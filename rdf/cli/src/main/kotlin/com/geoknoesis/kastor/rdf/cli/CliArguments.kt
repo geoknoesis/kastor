@@ -40,9 +40,9 @@ internal class CommandArguments(rest: List<String>, options: Map<String, String>
     /** The value of [option], or null when it is not given; the last one wins when it is given twice. */
     fun value(option: String): String? = values[option]
 
-    /** `--base <iri>`: an absolute IRI to resolve relative IRIs of the input against, or null. */
+    /** `--base <iri>` (or `--base-iri <iri>`): an absolute IRI to resolve relative IRIs of the input against, or null. */
     fun baseIri(): String? {
-        val base = value(BASE_OPTION) ?: return null
+        val base = value(BASE_OPTION) ?: value(BASE_IRI_OPTION) ?: return null
         val absolute =
             try {
                 URI(base).isAbsolute
@@ -55,13 +55,15 @@ internal class CommandArguments(rest: List<String>, options: Map<String, String>
 
     companion object {
         const val BASE_OPTION = "--base"
+        const val BASE_IRI_OPTION = "--base-iri"
         val BASE: Pair<String, String> = BASE_OPTION to "--base requires an absolute IRI"
+        val BASE_IRI: Pair<String, String> = BASE_IRI_OPTION to "--base-iri requires an absolute IRI"
     }
 }
 
 /** `parse` and `to-turtle` arguments: `[--base <iri>] [--] <file> [FORMAT]`. */
 internal class FileArguments(rest: List<String>) {
-    private val arguments = CommandArguments(rest, mapOf(CommandArguments.BASE))
+    private val arguments = CommandArguments(rest, mapOf(CommandArguments.BASE, CommandArguments.BASE_IRI))
     val path: Path
     val format: String?
     val baseIri: String? = arguments.baseIri()
@@ -87,6 +89,7 @@ internal class DiffArguments(rest: List<String>) {
                 TIMEOUT to "--timeout requires a number of seconds (0 = no limit)",
                 MAX_SEARCH_STATES to "--max-search-states requires a number (0 = no limit)",
                 CommandArguments.BASE,
+                CommandArguments.BASE_IRI,
             ),
         )
     val positional: List<String> = arguments.positional

@@ -58,7 +58,8 @@ class PluginRobustnessTest {
         val first = task()
         first.generateOntology()
         val out = first.outputDirectory.get().asFile
-        val manifest = File(out, ".kastor-generated-files")
+        val manifest = first.manifestFile.get().asFile
+        assertFalse(File(out, ".kastor-generated-files").exists(), "manifest must not pollute outputDirectory")
         val before = out.walkTopDown().filter { it.isFile }.associate { it.relativeTo(out).path to it.readText() }
         assertTrue(before.keys.any { it.endsWith("Person.kt") }, before.keys.toString())
 
@@ -78,7 +79,8 @@ class PluginRobustnessTest {
         val first = task()
         first.generateOntology()
         val out = first.outputDirectory.get().asFile
-        val manifest = File(out, ".kastor-generated-files")
+        val manifest = first.manifestFile.get().asFile
+        assertFalse(File(out, ".kastor-generated-files").exists(), "manifest must not pollute outputDirectory")
         manifest.writeText(manifest.readText() + "\n../../outside.kt")
 
         val e = assertFailsWith<GradleException> { task().generateOntology() }
@@ -255,7 +257,7 @@ class PluginRobustnessTest {
         val created = runCatching { Files.createSymbolicLink(link.toPath(), outside.toPath()) }.isSuccess
         Assumptions.assumeTrue(created, "OS does not permit unprivileged symlink creation")
 
-        val manifest = File(out, ".kastor-generated-files")
+        val manifest = first.manifestFile.get().asFile
         manifest.writeText(manifest.readText() + "\ndemo/domain/link.kt")
 
         val e = assertFailsWith<GradleException> { task().generateOntology() }

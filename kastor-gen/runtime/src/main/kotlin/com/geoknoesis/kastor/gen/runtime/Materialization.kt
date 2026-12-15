@@ -3,6 +3,7 @@ package com.geoknoesis.kastor.gen.runtime
 
 import com.geoknoesis.kastor.rdf.RdfGraph
 import com.geoknoesis.kastor.rdf.RdfRepository
+import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.getCbdClosure
 import kotlin.reflect.KClass
@@ -356,6 +357,36 @@ public object OntoMapper {
   }
 
   /**
+   * Validates any materialized domain entity (Kotlin or Java) via its wired [RdfHandle] without requiring
+   * access to the generated internal wrapper class.
+   *
+   * @throws IllegalArgumentException if [entity] is not RDF-backed
+   * @throws IllegalStateException if no validation context was configured or generated for [entity]
+   */
+  @JvmStatic
+  public fun validate(entity: Any): ValidationResult {
+    val backed = entity as? RdfBacked
+      ?: throw IllegalArgumentException("Entity ${entity::class.java.name} is not RDF-backed (expected RdfBacked)")
+    return backed.rdf.validate()
+  }
+
+  /**
+   * Writes the Concise Bounded Description (CBD) of a materialized domain entity to [targetGraph].
+   * Public, cross-module, Java-callable entry point replacing internal wrapper `writeToGraph` methods.
+   */
+  @JvmStatic
+  @JvmOverloads
+  public fun writeToGraph(
+    entity: Any,
+    targetGraph: com.geoknoesis.kastor.rdf.MutableRdfGraph,
+    subjectIri: String? = null,
+  ): RdfResource {
+    val backed = entity as? RdfBacked
+      ?: throw IllegalArgumentException("Entity ${entity::class.java.name} is not RDF-backed (expected RdfBacked)")
+    return backed.writeToGraph(targetGraph, subjectIri?.let { com.geoknoesis.kastor.rdf.Iri(it) })
+  }
+
+  /**
    * Explicitly loads wrapper classes for the given domain types (e.g. to avoid first-hit
    * class-loading races in server startup).
    */
@@ -377,6 +408,9 @@ public object OntoMapper {
     // If still unregistered, try the data-class factory (eager-projection pattern).
     if (!isRegistered(type)) {
       tryLoad("${type.name}$FACTORY_SUFFIX", type.classLoader)
+    }
+    if (!isRegistered(type) && '$' in type.name) {
+      tryLoad("${type.name.replace('$', '_')}$FACTORY_SUFFIX", type.classLoader)
     }
   }
 

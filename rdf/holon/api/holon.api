@@ -22,8 +22,8 @@ public final class com/geoknoesis/kastor/rdf/holon/Holon {
 	public fun toString ()Ljava/lang/String;
 	public final fun validate (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
 	public final fun validate (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
-	public final fun validate-Jp1kQnw (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
-	public static synthetic fun validate-Jp1kQnw$default (Lcom/geoknoesis/kastor/rdf/holon/Holon;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
+	public final fun validate (Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
+	public static synthetic fun validate$default (Lcom/geoknoesis/kastor/rdf/holon/Holon;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Lcom/geoknoesis/kastor/rdf/Iri;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
 	public final fun visible ()Lcom/geoknoesis/kastor/rdf/holon/HolonResolution;
 }
 
@@ -101,8 +101,8 @@ public final class com/geoknoesis/kastor/rdf/holon/HolonDsl {
 	public final fun getGraphName ()Lcom/geoknoesis/kastor/rdf/RdfResource;
 	public final fun getId ()Lcom/geoknoesis/kastor/rdf/RdfResource;
 	public final fun imports ([Lcom/geoknoesis/kastor/rdf/RdfResource;)V
+	public final fun importsShapes (Lcom/geoknoesis/kastor/rdf/Iri;)V
 	public final fun importsShapes (Ljava/lang/Iterable;)V
-	public final fun importsShapes-J_zqV-w (Ljava/lang/String;)V
 	public final fun parent (Lcom/geoknoesis/kastor/rdf/RdfResource;)V
 }
 
@@ -199,7 +199,7 @@ public final class com/geoknoesis/kastor/rdf/holon/HolonScope : java/lang/Enum {
 
 public final class com/geoknoesis/kastor/rdf/holon/HolonValidation {
 	public final fun getEffectiveShapes ()Lcom/geoknoesis/kastor/rdf/RdfGraph;
-	public final fun getEntailmentRegime-tqZU9bw ()Ljava/lang/String;
+	public final fun getEntailmentRegime ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getReport ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationReport;
 	public final fun getResolution ()Lcom/geoknoesis/kastor/rdf/holon/HolonResolution;
 	public final fun getShapeGraphNames ()Ljava/util/Set;
@@ -208,8 +208,9 @@ public final class com/geoknoesis/kastor/rdf/holon/HolonValidation {
 public final class com/geoknoesis/kastor/rdf/holon/HolonValidationKt {
 	public static final fun validate (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
 	public static final fun validate (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
-	public static final fun validate-TYQxqFA (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
-	public static synthetic fun validate-TYQxqFA$default (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Ljava/lang/String;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
+	public static final fun validate (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
+	public static final fun validate (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
+	public static synthetic fun validate$default (Lcom/geoknoesis/kastor/rdf/holon/HolonContext;Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/holon/HolonScope;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/holon/HolonValidation;
 }
 
 public final class com/geoknoesis/kastor/rdf/holon/HolonsDsl {

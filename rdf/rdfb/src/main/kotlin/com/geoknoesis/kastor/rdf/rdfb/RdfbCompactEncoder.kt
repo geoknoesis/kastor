@@ -70,7 +70,8 @@ internal fun encodeCompactQuads(quads: List<RdfbQuad>, options: RdfbCompactOptio
     val state = CompactEncodeState(options, graphs, listHeads, listCells)
     collectDictionaryTerms(state)
 
-    val body = ByteBufferWriter(totalQuadCount.toInt() * 16 + 64)
+    val initialCapacity = (totalQuadCount.coerceAtMost(1_000_000L).toInt() * 16 + 64)
+    val body = ByteBufferWriter(initialCapacity)
     writeLocalIriTable(body, state)
     writeLangAndLiteralPool(body, state)
     assignBlankNodeIds(state)
@@ -325,9 +326,23 @@ private fun assignBlankNodeIds(state: CompactEncodeState) {
     for (bn in all) state.bnodeId[bn] = idx++
 }
 
-private fun tripleTermDepth(tt: RdfTriple): Int = when (val o = tt.obj) {
-    is TripleTerm -> tripleTermDepth(o.triple) + 1
-    else -> 0
+private const val MAX_ENCODE_TRIPLE_TERM_DEPTH: Int = 64
+
+private fun tripleTermDepth(tt: RdfTriple): Int {
+    var depth = 0
+    var cur: RdfTerm = tt.obj
+    while (cur is TripleTerm) {
+        depth++
+        if (depth > MAX_ENCODE_TRIPLE_TERM_DEPTH) {
+            throw RdfbException(
+                RdfbErrorCode.RESOURCE_LIMIT_EXCEEDED,
+                0,
+                "Triple-term nesting depth exceeds maximum ($MAX_ENCODE_TRIPLE_TERM_DEPTH)"
+            )
+        }
+        cur = cur.triple.obj
+    }
+    return depth
 }
 
 private fun writeTripleTermTable(body: ByteBufferWriter, state: CompactEncodeState) {
@@ -570,16 +585,7 @@ private fun assembleCompactFrame(
     if (metaBytes.isNotEmpty()) flagBits = flagBits or RdfbFlags.HAS_METADATA
 
     val out = ByteBufferWriter(COMMON_HEADER_LEN + metaBytes.size + 12 + compressed.size)
-    writeCommonHeader(
-        out,
-        RdfbProfile.COMPACT,
-        state.options.codec,
-        flagBits,
-        state.preset.id,
-        0,
-        totalQuadCount,
-        metaBytes.size
-    )
+    writeCommonHeader(out, RdfbProfile.COMPACT, state.options.codec, flagBits, state.preset.id, 0, totalQuadCount, metaBytes.size)
     out.writeBytes(metaBytes)
     out.writeU32Le(compressed.size)
     out.writeU32Le(bodyBytes.size)

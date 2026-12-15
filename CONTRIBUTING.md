@@ -84,8 +84,8 @@ and executes the local fixtures. The reviewed selections live in the example
 module's `documentation-examples.json`; update them deliberately when a source
 block moves. The Pages workflow builds PRs without deploying and checks real
 rendered links/anchors before accepting the site artifact. To repeat that check
-after a local Jekyll build, run
-`python scripts/check-doc-links.py --rendered <site-output> --baseurl /kastor`.
+after a local Astro + Starlight build (`pnpm --dir site build`), run
+`python scripts/check-doc-links.py --rendered site/dist --baseurl /kastor`.
 
 The complexity ratchet prevents growth beyond reviewed Kotlin file and function ceilings in
 `scripts/code-complexity-baseline.json`. Prefer extracting responsibilities to raising a ceiling. After you shrink a
@@ -130,7 +130,7 @@ Suites that must never disappear are named with `--require-suite CLASS=MIN`. The
 | [`live-llm.yml`](.github/workflows/live-llm.yml) | Manual | Bounded live OpenAI integration, execution gate and coverage |
 | [`native-lifecycle.yml`](.github/workflows/native-lifecycle.yml) | Weekly + manual | ONNX embedding lifecycle and soak tests |
 | [`wrapper-validation.yml`](.github/workflows/wrapper-validation.yml) | When `gradle/wrapper/**` changes | Validates official `gradle-wrapper.jar` checksums |
-| [`pages.yml`](.github/workflows/pages.yml) | Push to `main` / `master` & manual | Jekyll build from `docs/` → GitHub Pages |
+| [`pages.yml`](.github/workflows/pages.yml) | Push to `main` / `master` & manual | Astro + Starlight build from `site/` (synced from `docs/`) + Dokka → GitHub Pages |
 
 Actions are pinned to full commit SHAs, with the release tag as a trailing comment. Dependabot updates both. Every workflow declares least-privilege `permissions`.
 

@@ -1,7 +1,5 @@
 # BFO DSL Guide
 
-{% include version-banner.md %}
-
 The BFO DSL adds a small, readable layer for **instance-level** triples that use [Basic Formal Ontology](http://purl.obolibrary.org/obo/bfo.owl) (BFO) classes and common [Relation Ontology](http://purl.obolibrary.org/obo/ro.owl) (RO) object properties. It lives alongside the general triple DSL (`repo.add { }`, `Rdf.graph { }`) the same way the [RDFS DSL Guide](rdfs-dsl-guide.md) is a focused helper for schema-style graphs.
 
 ## Overview

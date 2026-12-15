@@ -1,7 +1,5 @@
 # How to Check Ontology Quality
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** tiers, catalogues, pitfalls → [Ontology quality feature](../features/ontology-quality.md), [Reasoning in Kastor](../design/reasoning-in-kastor.md), [**Glossary**](../concepts/glossary.md). **Reference:** [tools/onto-quality README](https://github.com/geoknoesis/kastor/blob/main/tools/onto-quality/library/README.md).
 
 ## Problem

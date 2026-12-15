@@ -1,7 +1,5 @@
 # How to Use Datasets
 
-{% include version-banner.md %}
-
 > **Documentation mode: How-to guide.** **Explanation:** what a **dataset** is (default vs named graphs) → [Datasets](../concepts/datasets.md), [**Glossary**](../concepts/glossary.md). **Reference:** `Dataset`, `RdfRepository` query APIs → [Core API](../api/core-api.md).
 
 ## Problem

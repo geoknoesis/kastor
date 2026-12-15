@@ -15,16 +15,23 @@ class MemoryNamedGraphEmptyWriteTest {
     private fun stamp(): Long = (repo.getGraph(name) as VersionedRdfGraph).modificationStamp
 
     @Test
+    fun `read-only graph views cannot be downcast to MutableRdfGraph`() {
+        assertFalse(repo.defaultGraph is MutableRdfGraph)
+        assertFalse(repo.getGraph(name) is MutableRdfGraph)
+        assertFalse(repo.createGraph(name) is MutableRdfGraph)
+    }
+
+    @Test
     fun `adding no triples leaves the stamp and the graph list alone`() {
         val before = stamp()
-        repo.getGraph(name).let { it as MutableRdfGraph }.addTriples(emptyList())
+        repo.editGraph(name).addTriples(emptyList())
         assertEquals(before, stamp())
         assertFalse(repo.hasGraph(name))
     }
 
     @Test
     fun `adding no triples to a closed repository still fails`() {
-        val graph = repo.getGraph(name) as MutableRdfGraph
+        val graph = repo.editGraph(name)
         repo.close()
         assertThrows(IllegalStateException::class.java) { graph.addTriples(emptyList()) }
     }
@@ -34,7 +41,7 @@ class MemoryNamedGraphEmptyWriteTest {
         val before = stamp()
         assertThrows(IllegalStateException::class.java) {
             repo.transaction {
-                (getGraph(name) as MutableRdfGraph).addTriple(RdfTriple(Iri("urn:s"), Iri("urn:p"), Literal("a")))
+                editGraph(name).addTriple(RdfTriple(Iri("urn:s"), Iri("urn:p"), Literal("a")))
                 error("boom")
             }
         }

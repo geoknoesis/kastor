@@ -53,10 +53,14 @@ internal object RdfProviderDiscovery {
         }
     }
 
-    private fun eligibleProviders(registry: ProviderRegistry): List<RdfProvider> =
-        registry.discoverProviders().filter {
+    private fun eligibleProviders(registry: ProviderRegistry): List<RdfProvider> {
+        val base = registry.discoverProviders().filter {
             it !is MemoryRepositoryProvider && it.getProviderCategory() != ProviderCategory.SPARQL_ENDPOINT
         }
+        val preferredId = DefaultRdfProvider.get().takeIf { it != DefaultRdfProvider.DEFAULT_PROVIDER_ID }
+            ?: return base
+        return base.filter { it.id == preferredId } + base.filterNot { it.id == preferredId }
+    }
 
     private fun supportsInference(provider: RdfProvider, variantId: String): Boolean =
         runCatching { provider.getCapabilities(variantId).supportsInference }.getOrDefault(false)

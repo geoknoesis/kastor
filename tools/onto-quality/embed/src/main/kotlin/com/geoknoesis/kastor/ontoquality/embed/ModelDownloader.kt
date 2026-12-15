@@ -127,10 +127,12 @@ public object ModelDownloader {
             throw IllegalArgumentException("Invalid model mirror URL '$configured': ${e.message}", e)
         }
         val scheme = uri.scheme?.lowercase()
-        require(scheme == "https" || scheme == "http") {
-            "Model mirror URL must use http or https scheme: '$configured'"
+        val host = uri.host?.lowercase()
+        require(!host.isNullOrBlank()) { "Model mirror URL must include a host: '$configured'" }
+        val isLoopback = host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]"
+        require(scheme == "https" || (scheme == "http" && isLoopback)) {
+            "Model mirror URL must use https (plain http is allowed only for loopback hosts): '$configured'"
         }
-        require(!uri.host.isNullOrBlank()) { "Model mirror URL must include a host: '$configured'" }
         require(uri.rawUserInfo == null) { "Model mirror URL must not embed credentials (userInfo)" }
         return configured.trimEnd('/')
     }
@@ -207,6 +209,20 @@ public object ModelDownloader {
     ): List<Path> {
         val budget = DownloadBudget(timeout)
         val dir = directory.toAbsolutePath().normalize()
+        if (!allowDownload) {
+            // Read-only / air-gapped verification: never create directories, lockfiles, or delete files.
+            if (!Files.isDirectory(dir)) {
+                throw IllegalStateException(
+                    "Model cache directory $dir does not exist and downloads are disabled (offline mode)"
+                )
+            }
+            val key = dir.toRealPath()
+            return assets.map { asset ->
+                val target = key.resolve(asset.fileName)
+                ensureFile(target, asset.uri, asset.sha256, asset.fileName, budget, allowDownload = false)
+                target
+            }
+        }
         Files.createDirectories(dir)
         val key = dir.toRealPath()
         var sharedFailures = 0
@@ -285,8 +301,12 @@ public object ModelDownloader {
         allowDownload: Boolean,
     ): Boolean {
         if (Files.isSymbolicLink(target)) {
-            log.warn("Cached {} at {} is a symbolic link; deleting it", label, target)
-            Files.deleteIfExists(target)
+            if (allowDownload) {
+                log.warn("Cached {} at {} is a symbolic link; deleting it", label, target)
+                Files.deleteIfExists(target)
+            } else {
+                log.warn("Cached {} at {} is a symbolic link; refusing in offline read-only mode", label, target)
+            }
             return false
         }
         if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) return false
@@ -296,13 +316,15 @@ public object ModelDownloader {
         val hash = if (Files.size(target) <= 512L * 1024 * 1024) sha256Hex(target, budget) else null
         if (hash != null && hash.equals(expectedSha256, ignoreCase = true)) return true
         log.warn(
-            "Cached {} at {} is corrupt ({}); deleting it{}",
+            "Cached {} at {} is corrupt ({}){}",
             label,
             target,
             if (hash == null) "larger than 512 MiB" else "SHA-256 $hash, expected $expectedSha256",
-            if (allowDownload) " and downloading again" else "",
+            if (allowDownload) "; deleting it and downloading again" else " (read-only offline mode: not modified)",
         )
-        Files.deleteIfExists(target)
+        if (allowDownload) {
+            Files.deleteIfExists(target)
+        }
         return false
     }
 

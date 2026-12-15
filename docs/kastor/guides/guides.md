@@ -1,7 +1,5 @@
 # Guides hub
 
-{% include version-banner.md %}
-
 > **Documentation mode: Explanation (index)** — where to start among task guides. **Meta:** [How documentation fits together](../getting-started/documentation-guide.md).
 
 ## Problem

@@ -143,11 +143,24 @@ public class JenaProvider : RdfProvider {
     }
 
     public override fun serializeDataset(repository: RdfRepository, format: String, options: SerializationOptions): String {
-        // Get the underlying Jena Dataset if available
         val jenaRepo = repository as? JenaRepository
-            ?: throw UnsupportedOperationException("JenaProvider can only serialize Jena repositories")
-        // Serialize the same view that graph reads expose (including inferences for inference variants).
-        return jenaRepo.withRead { JenaBridge.serializeDataset(jenaRepo.queryDataset(), format, options) }
+        if (jenaRepo != null) {
+            // Serialize the same view that graph reads expose (including inferences for inference variants).
+            return jenaRepo.withRead { JenaBridge.serializeDataset(jenaRepo.queryDataset(), format, options) }
+        }
+        // Generic RdfRepository fallback (e.g. MemoryRepository or foreign provider): materialize into a transient Jena dataset.
+        val transient = org.apache.jena.query.DatasetFactory.createTxnMem()
+        try {
+            val defaultModel = transient.defaultModel
+            repository.defaultGraph.getTriplesSequence().forEach { defaultModel.graph.add(JenaTerms.toJenaTriple(it)) }
+            for (graphIri in repository.listGraphs()) {
+                val named = transient.getNamedModel(graphIri.value)
+                repository.getGraph(graphIri).getTriplesSequence().forEach { named.graph.add(JenaTerms.toJenaTriple(it)) }
+            }
+            return JenaBridge.serializeDataset(transient, format, options)
+        } finally {
+            transient.close()
+        }
     }
 
     public override fun parseGraph(inputStream: java.io.InputStream, format: String): MutableRdfGraph =
