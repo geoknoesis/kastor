@@ -152,6 +152,7 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) : Au
     }
 
     /** Exact O(1) / 1-hop `COUNT(*)` for any of the 8 triple patterns in [graph] (`null` = default graph). */
+    @JvmOverloads
     public fun count(
         subject: RdfResource? = null,
         predicate: Iri? = null,
@@ -170,6 +171,7 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) : Au
     }
 
     /** Direct 1-hop `{SPO, POS, OSP}` pattern query in [graph] (`null` = default graph). */
+    @JvmOverloads
     public fun find(
         subject: RdfResource? = null,
         predicate: Iri? = null,
@@ -181,6 +183,7 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) : Au
     }
 
     /** Returns embedded per-predicate cardinality statistics (`DICT_STATS`), or `null` if unavailable. */
+    @JvmOverloads
     public fun predicateStats(predicate: Iri, graph: RdfResource? = null): RdfbPredicateStats? {
         val g = resolveIndexedGraph(graph) ?: return null
         val ptid = lookupIriString(predicate.value) ?: return null
@@ -449,6 +452,8 @@ public class RdfbIndex private constructor(private val s: LoadedIndexState) : Au
 
     public companion object {
         /** Opens an **Indexed Profile (`0x02`)** RDF-B 1.2 binary document from a [ByteArray]. */
+        @JvmStatic
+        @JvmOverloads
         public fun fromBytes(
             bytes: ByteArray,
             limits: RdfbLimits = RdfbLimits.DEFAULT,

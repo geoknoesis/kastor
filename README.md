@@ -119,11 +119,13 @@ fun addPerson(rdf4jRepo: Repository) {
 
 **Bottom line**: Kastor is a **compatibility layer** that makes RDF programming easier in Kotlin. You keep your existing infrastructure and get a better developer experience.
 
-### Gradle dependency profiles (Jena / RDF4J)
+### Gradle dependency profiles (Jena / RDF4J / Starters)
 
-Use the [**kastor-bom**](bom/build.gradle.kts) when you want every published module pinned to one version. When trimming the classpath:
+Use the [**kastor-bom**](bom/build.gradle.kts) when you want every published Apache-2.0 module pinned to one version. Choose either a one-dependency starter or granular artifacts:
 
-- **Store only:** `implementation("com.geoknoesis.kastor:rdf-core")` plus **`rdf-jena`** or **`rdf-rdf4j`** (Maven artifact IDs).
+- **One-dependency starters:** `com.geoknoesis.kastor:kastor-jena-starter` or `com.geoknoesis.kastor:kastor-rdf4j-starter` (bundles `rdf-core`, the chosen store backend, `rdf-sparql`, `rdf-shacl-validation`, and static `KastorJena` / `KastorRdf4j` facades).
+- **Spring Boot 3 auto-configuration:** add `com.geoknoesis.kastor:kastor-spring-boot-starter` alongside any provider (for example `rdf-jena`, `rdf-rdf4j`, or a starter) for `kastor.*` properties, automatic `destroyMethod = "close"` lifecycle shutdown, and an optional Spring Boot Actuator `KastorHealthIndicator`.
+- **Minimal store only:** `implementation("com.geoknoesis.kastor:rdf-core")` plus **`rdf-jena`** or **`rdf-rdf4j`** (Maven artifact IDs).
 - **Reasoning SPI (`RdfReasoning`, `ReasonerRegistry`):** add `rdf-reasoning` and the adapter-specific **`rdf-jena-reasoning`** and/or **`rdf-rdf4j-reasoning`** artifacts (they are no longer pulled in transitively by the store adapters).
 
 See [Repository architecture — Dependency profiles](docs/kastor/concepts/architecture.md#dependency-profiles-gradle) for the full table.

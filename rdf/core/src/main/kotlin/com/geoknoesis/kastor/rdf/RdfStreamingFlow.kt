@@ -14,7 +14,7 @@ import java.io.InputStream
  * (for example `take` / `buffer` / `map` on the Flow) can apply backpressure and cancel cleanly.
  *
  * Collection owns and closes [inputStream]. Because an [InputStream] is single-use, prefer the
- * [openStream] supplier overload when the returned [Flow] may be collected more than once.
+ * `openStream` supplier overload when the returned [Flow] may be collected more than once.
  */
 public fun Rdf.parseStreamingFlow(inputStream: InputStream, format: RdfFormat): Flow<RdfTriple> =
     parseStreamingFlow(format) { inputStream }

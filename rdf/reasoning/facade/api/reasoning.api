@@ -150,9 +150,15 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig {
 	public static final field Companion Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Companion;
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJ)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJ)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;Ljava/util/Set;Ljava/time/Duration;ZLjava/util/List;Ljava/util/Map;ZJJZZJILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun default ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun defaults ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public fun equals (Ljava/lang/Object;)Z
+	public static final fun forLargeGraphs ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun forMemoryConstrained ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun forType (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public final fun getBatchSize ()J
 	public final fun getCacheResults ()Z
 	public final fun getCustomRules ()Ljava/util/List;
@@ -166,11 +172,37 @@ public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig {
 	public final fun getStreamingMode ()Z
 	public final fun getTimeout ()Ljava/time/Duration;
 	public fun hashCode ()I
+	public static final fun hermit ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun owlDl ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun owlEl ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public static final fun rdfs ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;)V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)V
+	public final fun batchSize (J)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public final fun cacheResults (Z)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun customRules (Ljava/util/List;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun enableIncrementalReasoning (Z)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun enabledRules (Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun includeAxioms (Z)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun materializationThreshold (J)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun maxMemoryUsage (J)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun parameter (Ljava/lang/String;Ljava/lang/Object;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun parameters (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun reasonerType (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun streamingMode (Z)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+	public final fun timeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
+}
+
 public final class com/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Companion {
+	public final fun builder (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig$Builder;
 	public final fun default ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
+	public final fun defaults ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public final fun forLargeGraphs ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public final fun forMemoryConstrained ()Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;
 	public final fun forType (Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerType;)Lcom/geoknoesis/kastor/rdf/reasoning/ReasonerConfig;

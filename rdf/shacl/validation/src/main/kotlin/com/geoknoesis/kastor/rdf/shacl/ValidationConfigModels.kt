@@ -55,6 +55,33 @@ public class CacheConfig(
 
     public override fun toString(): String =
         "CacheConfig(shapesGraphVersion=$shapesGraphVersion, shapesDigestMode=$shapesDigestMode)"
+
+    /** Returns a mutable [Builder] initialized from this cache configuration. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [CacheConfig]. */
+    public class Builder public constructor(source: CacheConfig = CacheConfig()) {
+        private var shapesGraphVersion: String? = source.shapesGraphVersion
+        private var shapesDigestMode: ShapesDigestMode = source.shapesDigestMode
+
+        /** Sets the optional shapes graph version tag for stale-cache detection. */
+        public fun shapesGraphVersion(value: String?): Builder = apply { shapesGraphVersion = value }
+
+        /** Sets the shapes digest algorithm. */
+        public fun shapesDigestMode(value: ShapesDigestMode): Builder = apply { shapesDigestMode = value }
+
+        /** Builds an immutable [CacheConfig]. */
+        public fun build(): CacheConfig = CacheConfig(
+            shapesGraphVersion = shapesGraphVersion,
+            shapesDigestMode = shapesDigestMode,
+        )
+    }
+
+    public companion object {
+        /** Returns a fresh [Builder] with default cache settings. */
+        @JvmStatic
+        public fun builder(): Builder = Builder()
+    }
 }
 
 /**
@@ -176,4 +203,47 @@ public class DatasetValidationConfig(
     public override fun toString(): String =
         "DatasetValidationConfig(shapesGraphNamedGraph=$shapesGraphNamedGraph, auxiliaryGraphs=$auxiliaryGraphs, " +
             "discoverShapesGraphFromData=$discoverShapesGraphFromData, validationDataset=$validationDataset)"
+
+    /** Returns a mutable [Builder] initialized from this dataset validation configuration. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [DatasetValidationConfig]. */
+    public class Builder public constructor(source: DatasetValidationConfig = DatasetValidationConfig()) {
+        private var shapesGraphNamedGraph: Iri? = source.shapesGraphNamedGraph
+        private val auxiliaryGraphs: MutableMap<Iri, RdfGraph> = LinkedHashMap(source.auxiliaryGraphs)
+        private var discoverShapesGraphFromData: Boolean = source.discoverShapesGraphFromData
+        private var validationDataset: Dataset? = source.validationDataset
+
+        /** Sets the named graph IRI from which shapes are loaded. */
+        public fun shapesGraphNamedGraph(value: Iri?): Builder = apply { shapesGraphNamedGraph = value }
+
+        /** Registers an offline auxiliary graph for `owl:imports` / `sh:shapesGraph` resolution. */
+        public fun auxiliaryGraph(iri: Iri, graph: RdfGraph): Builder = apply { auxiliaryGraphs[iri] = graph }
+
+        /** Replaces all offline auxiliary graphs. */
+        public fun auxiliaryGraphs(values: Map<Iri, RdfGraph>): Builder = apply {
+            auxiliaryGraphs.clear()
+            auxiliaryGraphs.putAll(values)
+        }
+
+        /** Sets whether `sh:shapesGraph` triples are discovered from the data graph. */
+        public fun discoverShapesGraphFromData(value: Boolean): Builder = apply { discoverShapesGraphFromData = value }
+
+        /** Sets the backing [Dataset] used to resolve named shapes graphs. */
+        public fun validationDataset(value: Dataset?): Builder = apply { validationDataset = value }
+
+        /** Builds an immutable [DatasetValidationConfig]. */
+        public fun build(): DatasetValidationConfig = DatasetValidationConfig(
+            shapesGraphNamedGraph = shapesGraphNamedGraph,
+            auxiliaryGraphs = LinkedHashMap(auxiliaryGraphs),
+            discoverShapesGraphFromData = discoverShapesGraphFromData,
+            validationDataset = validationDataset,
+        )
+    }
+
+    public companion object {
+        /** Returns a fresh [Builder] with default dataset validation settings. */
+        @JvmStatic
+        public fun builder(): Builder = Builder()
+    }
 }

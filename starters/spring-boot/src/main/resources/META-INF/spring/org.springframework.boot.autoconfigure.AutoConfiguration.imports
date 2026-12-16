@@ -1,0 +1,2 @@
+com.geoknoesis.kastor.starter.spring.KastorAutoConfiguration
+com.geoknoesis.kastor.starter.spring.KastorHealthIndicatorAutoConfiguration

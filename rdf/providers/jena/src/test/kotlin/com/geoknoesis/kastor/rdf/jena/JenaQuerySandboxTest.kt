@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.jena
 
+import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.LiteralValidation
 import com.geoknoesis.kastor.rdf.RdfConfig
 import com.geoknoesis.kastor.rdf.RdfQueryException
 import com.geoknoesis.kastor.rdf.RdfRepository
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfFormat
+import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.SandboxedAskQuery
+import com.geoknoesis.kastor.rdf.SandboxedConstructQuery
+import com.geoknoesis.kastor.rdf.SandboxedDescribeQuery
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
 import com.geoknoesis.kastor.rdf.sparql.internal.SandboxLimitException
@@ -309,5 +314,85 @@ class JenaQuerySandboxTest {
         val bigString = "9".repeat(40_000)
         val rows = plain("SELECT (STRLEN(\"$bigString\") AS ?n) WHERE {}")
         assertEquals("40000", rows.single().getString("n"))
+    }
+
+    @Test
+    fun `allowlisted SERVICE passes static check while unallowlisted SERVICE and java functions remain blocked`() {
+        val allowed = "https://sparql.example.org/allowed"
+        val evil = "https://sparql.example.org/evil"
+
+        // Static check permits concrete allowlisted SERVICE
+        JenaQuerySandbox.parseChecked(
+            "SELECT ?x WHERE { SERVICE SILENT <$allowed> { ?x <urn:p> ?o } }",
+            setOf(allowed),
+        )
+
+        // Unallowlisted SERVICE is still refused even when another endpoint is allowlisted
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.select(
+                SandboxedSelectQuery.withAllowedServiceEndpoints(
+                    "SELECT ?x WHERE { SERVICE <$evil> { ?x <urn:p> ?o } }",
+                    setOf(allowed),
+                ),
+            )
+        }
+
+        // Variable SERVICE is still refused even when endpoints are allowlisted
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.select(
+                SandboxedSelectQuery.withAllowedServiceEndpoints(
+                    "SELECT ?x WHERE { BIND(<$allowed> AS ?ep) SERVICE ?ep { ?x <urn:p> ?o } }",
+                    setOf(allowed),
+                ),
+            )
+        }
+
+        // java: extension function alongside allowlisted SERVICE is STILL blocked by the sandbox!
+        val probe = "java:" + SandboxProbeFunction::class.java.name
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.select(
+                SandboxedSelectQuery.withAllowedServiceEndpoints(
+                    "SELECT ?x WHERE { SERVICE SILENT <$allowed> { ?x <urn:p> ?o } BIND(<$probe>(?x) AS ?y) }",
+                    setOf(allowed),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `sandboxed ASK, CONSTRUCT, and DESCRIBE enforce SERVICE and java function blocks uniformly`() {
+        repository.editDefaultGraph().addTriple(RdfTriple(Iri("urn:sbx"), Iri("urn:sandboxCheck"), Literal("ok")))
+        val probe = "java:" + SandboxProbeFunction::class.java.name
+
+        assertTrue(repository.ask(SandboxedAskQuery("ASK { <urn:sbx> <urn:sandboxCheck> \"ok\" }")))
+        assertEquals(
+            1,
+            repository.construct(SandboxedConstructQuery("CONSTRUCT { ?s <urn:out> ?o } WHERE { ?s <urn:sandboxCheck> ?o }")).toList().size,
+        )
+        assertTrue(
+            repository.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { ?s <urn:sandboxCheck> ?o }")).toList().isNotEmpty(),
+        )
+
+        // Unallowlisted SERVICE refused on ASK, CONSTRUCT, and DESCRIBE
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.ask(SandboxedAskQuery("ASK { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.construct(SandboxedConstructQuery("CONSTRUCT { ?s ?p ?o } WHERE { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }")).toList()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }")).toList()
+        }
+
+        // java: extension function refused on ASK, CONSTRUCT, and DESCRIBE
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.ask(SandboxedAskQuery("ASK { <urn:a> <urn:p> ?o FILTER(<$probe>(?o) != \"\") }"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.construct(SandboxedConstructQuery("CONSTRUCT { ?s <urn:out> ?y } WHERE { ?s <urn:p> ?o BIND(<$probe>(?o) AS ?y) }")).toList()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { ?s <urn:p> ?o FILTER(<$probe>(?o) != \"\") }")).toList()
+        }
     }
 }

@@ -61,6 +61,9 @@ ktorclientapache5 = "3.6.1"
 ktorclientcore = "3.6.1"
 ktorserializationkotlinxjson = "3.6.1"
 kotlinLogging = "7.0.7"
+springBoot = "3.4.1"
+springFramework = "6.2.1"
+assertj = "3.26.3"
 
 [libraries]
 titanium-jsonld = { module = "com.apicatalog:titanium-json-ld", version.ref = "titaniumJsonld" }
@@ -166,6 +169,12 @@ ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx
 junit-api = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
 junit-engine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
 junit-params = { module = "org.junit.jupiter:junit-jupiter-params", version.ref = "junit" }
+spring-boot = { module = "org.springframework.boot:spring-boot", version.ref = "springBoot" }
+spring-boot-autoconfigure = { module = "org.springframework.boot:spring-boot-autoconfigure", version.ref = "springBoot" }
+spring-boot-actuator = { module = "org.springframework.boot:spring-boot-actuator", version.ref = "springBoot" }
+spring-boot-test = { module = "org.springframework.boot:spring-boot-test", version.ref = "springBoot" }
+spring-context = { module = "org.springframework:spring-context", version.ref = "springFramework" }
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }

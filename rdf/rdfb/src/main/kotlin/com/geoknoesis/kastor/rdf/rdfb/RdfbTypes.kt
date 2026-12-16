@@ -129,9 +129,54 @@ public data class RdfbLimits(
     public val maxNestingDepth: Int = 64,
     public val strictValidation: Boolean = true
 ) {
+    /** Returns a mutable [Builder] initialized from these limits. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [RdfbLimits]. */
+    public class Builder public constructor(source: RdfbLimits = DEFAULT) {
+        private var maxUncompressedBytes: Int = source.maxUncompressedBytes
+        private var maxDecompressionRatio: Int = source.maxDecompressionRatio
+        private var maxQuads: Long = source.maxQuads
+        private var maxListLength: Int = source.maxListLength
+        private var maxNestingDepth: Int = source.maxNestingDepth
+        private var strictValidation: Boolean = source.strictValidation
+
+        /** Sets the maximum uncompressed payload size in bytes. */
+        public fun maxUncompressedBytes(value: Int): Builder = apply { maxUncompressedBytes = value }
+
+        /** Sets the maximum allowed decompression expansion ratio. */
+        public fun maxDecompressionRatio(value: Int): Builder = apply { maxDecompressionRatio = value }
+
+        /** Sets the maximum quad count accepted from an input document. */
+        public fun maxQuads(value: Long): Builder = apply { maxQuads = value }
+
+        /** Sets the maximum RDF collection list length. */
+        public fun maxListLength(value: Int): Builder = apply { maxListLength = value }
+
+        /** Sets the maximum RDF 1.2 triple-term nesting depth. */
+        public fun maxNestingDepth(value: Int): Builder = apply { maxNestingDepth = value }
+
+        /** Sets whether strict structural validation is enabled. */
+        public fun strictValidation(value: Boolean): Builder = apply { strictValidation = value }
+
+        /** Builds an immutable [RdfbLimits]. */
+        public fun build(): RdfbLimits = RdfbLimits(
+            maxUncompressedBytes = maxUncompressedBytes,
+            maxDecompressionRatio = maxDecompressionRatio,
+            maxQuads = maxQuads,
+            maxListLength = maxListLength,
+            maxNestingDepth = maxNestingDepth,
+            strictValidation = strictValidation,
+        )
+    }
+
     public companion object {
         /** Default production-safe decoding limits. */
         public val DEFAULT: RdfbLimits = RdfbLimits()
+
+        /** Returns a fresh [Builder] initialized with [DEFAULT]. */
+        @JvmStatic
+        public fun builder(): Builder = Builder()
     }
 }
 
@@ -218,9 +263,49 @@ public data class RdfbCompactOptions(
     public val preset: RdfbPreset = RdfbPreset.W3C_CORE_V1,
     public val metadata: List<RdfbMetadataRecord> = emptyList()
 ) {
+    /** Returns a mutable [Builder] initialized from these options. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [RdfbCompactOptions]. */
+    public class Builder public constructor(source: RdfbCompactOptions = DEFAULT) {
+        private var codec: RdfbCodec = source.codec
+        private var canonical: Boolean = source.canonical
+        private var listSugar: Boolean = source.listSugar
+        private var preset: RdfbPreset = source.preset
+        private var metadata: List<RdfbMetadataRecord> = source.metadata.toList()
+
+        /** Sets the compression codec. */
+        public fun codec(value: RdfbCodec): Builder = apply { codec = value }
+
+        /** Sets whether canonical deterministic encoding is enabled. */
+        public fun canonical(value: Boolean): Builder = apply { canonical = value }
+
+        /** Sets whether RDF list sugar compression is enabled. */
+        public fun listSugar(value: Boolean): Builder = apply { listSugar = value }
+
+        /** Sets the vocabulary dictionary preset. */
+        public fun preset(value: RdfbPreset): Builder = apply { preset = value }
+
+        /** Sets the uncompressed header metadata records. */
+        public fun metadata(value: List<RdfbMetadataRecord>): Builder = apply { metadata = value.toList() }
+
+        /** Builds an immutable [RdfbCompactOptions]. */
+        public fun build(): RdfbCompactOptions = RdfbCompactOptions(
+            codec = codec,
+            canonical = canonical,
+            listSugar = listSugar,
+            preset = preset,
+            metadata = metadata,
+        )
+    }
+
     public companion object {
         /** Canonical uncompressed Compact Profile with W3C Core Preset v1. */
         public val DEFAULT: RdfbCompactOptions = RdfbCompactOptions()
+
+        /** Returns a fresh [Builder] initialized with [DEFAULT]. */
+        @JvmStatic
+        public fun builder(): Builder = Builder()
     }
 }
 
@@ -233,9 +318,54 @@ public data class RdfbIndexOptions(
     public val preset: RdfbPreset = RdfbPreset.W3C_CORE_V1,
     public val metadata: List<RdfbMetadataRecord> = emptyList()
 ) {
+    /** Returns a mutable [Builder] initialized from these options. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [RdfbIndexOptions]. */
+    public class Builder public constructor(source: RdfbIndexOptions = DEFAULT) {
+        private var codec: RdfbCodec = source.codec
+        private var indexMask: Int = source.indexMask
+        private var blockFanoutLog2: Int = source.blockFanoutLog2
+        private var canonical: Boolean = source.canonical
+        private var preset: RdfbPreset = source.preset
+        private var metadata: List<RdfbMetadataRecord> = source.metadata.toList()
+
+        /** Sets the compression codec. */
+        public fun codec(value: RdfbCodec): Builder = apply { codec = value }
+
+        /** Sets the permutation bitmask (see [RdfbIndexMask]). */
+        public fun indexMask(value: Int): Builder = apply { indexMask = value }
+
+        /** Sets the log2 block fanout for index pages. */
+        public fun blockFanoutLog2(value: Int): Builder = apply { blockFanoutLog2 = value }
+
+        /** Sets whether canonical deterministic encoding is enabled. */
+        public fun canonical(value: Boolean): Builder = apply { canonical = value }
+
+        /** Sets the vocabulary dictionary preset. */
+        public fun preset(value: RdfbPreset): Builder = apply { preset = value }
+
+        /** Sets the uncompressed header metadata records. */
+        public fun metadata(value: List<RdfbMetadataRecord>): Builder = apply { metadata = value.toList() }
+
+        /** Builds an immutable [RdfbIndexOptions]. */
+        public fun build(): RdfbIndexOptions = RdfbIndexOptions(
+            codec = codec,
+            indexMask = indexMask,
+            blockFanoutLog2 = blockFanoutLog2,
+            canonical = canonical,
+            preset = preset,
+            metadata = metadata,
+        )
+    }
+
     public companion object {
         /** Canonical full-cover `{SPO, POS, OSP, DICT_STATS}` Indexed Profile with W3C Core Preset v1. */
         public val DEFAULT: RdfbIndexOptions = RdfbIndexOptions()
+
+        /** Returns a fresh [Builder] initialized with [DEFAULT]. */
+        @JvmStatic
+        public fun builder(): Builder = Builder()
     }
 }
 
@@ -245,21 +375,28 @@ public data class RdfbIndexOptions(
  */
 public object Rdfb {
     /** Peeks the 32-byte Common Header and uncompressed Metadata TLVs in O(1) time. */
+    @JvmStatic
     public fun peekHeader(bytes: ByteArray): RdfbHeader = peekHeaderInternal(bytes).first
 
     /** Encodes an [RdfGraph] into **Compact Profile (`0x01`)** bytes. */
+    @JvmStatic
+    @JvmOverloads
     public fun encodeCompact(
         graph: RdfGraph,
         options: RdfbCompactOptions = RdfbCompactOptions.DEFAULT
     ): ByteArray = encodeCompactQuads(graph.getTriples().map { RdfbQuad(it, null) }, options)
 
     /** Encodes a list of RDF 1.2 quads into **Compact Profile (`0x01`)** bytes. */
+    @JvmStatic
+    @JvmOverloads
     public fun encodeCompact(
         quads: List<RdfbQuad>,
         options: RdfbCompactOptions = RdfbCompactOptions.DEFAULT
     ): ByteArray = encodeCompactQuads(quads, options)
 
     /** Decodes a **Compact Profile (`0x01`)** document into RDF 1.2 quads. */
+    @JvmStatic
+    @JvmOverloads
     public fun decodeCompactQuads(
         bytes: ByteArray,
         limits: RdfbLimits = RdfbLimits.DEFAULT,
@@ -267,6 +404,8 @@ public object Rdfb {
     ): List<RdfbQuad> = decodeCompactBytes(bytes, limits, customPresets)
 
     /** Decodes a **Compact Profile (`0x01`)** document into an [RdfbDataset]. */
+    @JvmStatic
+    @JvmOverloads
     public fun decodeCompactDataset(
         bytes: ByteArray,
         limits: RdfbLimits = RdfbLimits.DEFAULT,
@@ -274,18 +413,24 @@ public object Rdfb {
     ): RdfbDataset = quadsToDataset(decodeCompactBytes(bytes, limits, customPresets))
 
     /** Encodes an [RdfGraph] into a 64-byte-aligned **Indexed Profile (`0x02`)** binary database. */
+    @JvmStatic
+    @JvmOverloads
     public fun encodeIndexed(
         graph: RdfGraph,
         options: RdfbIndexOptions = RdfbIndexOptions.DEFAULT
     ): ByteArray = encodeIndexedQuads(graph.getTriples().map { RdfbQuad(it, null) }, options)
 
     /** Encodes RDF 1.2 quads into a 64-byte-aligned **Indexed Profile (`0x02`)** binary database. */
+    @JvmStatic
+    @JvmOverloads
     public fun encodeIndexed(
         quads: List<RdfbQuad>,
         options: RdfbIndexOptions = RdfbIndexOptions.DEFAULT
     ): ByteArray = encodeIndexedQuads(quads, options)
 
     /** Opens an **Indexed Profile (`0x02`)** binary database from bytes for direct querying. */
+    @JvmStatic
+    @JvmOverloads
     public fun openIndex(
         bytes: ByteArray,
         limits: RdfbLimits = RdfbLimits.DEFAULT,
@@ -293,6 +438,8 @@ public object Rdfb {
     ): RdfbIndex = RdfbIndex.fromBytes(bytes, limits, customPresets)
 
     /** Opens an **Indexed Profile (`0x02`)** binary database from a filesystem [Path]. */
+    @JvmStatic
+    @JvmOverloads
     public fun openIndex(
         path: Path,
         limits: RdfbLimits = RdfbLimits.DEFAULT,
@@ -300,6 +447,8 @@ public object Rdfb {
     ): RdfbIndex = RdfbIndex.open(path, limits, customPresets)
 
     /** Decodes any RDF-B 1.2 document (Compact or Indexed) into RDF 1.2 quads. */
+    @JvmStatic
+    @JvmOverloads
     public fun decodeAnyQuads(
         bytes: ByteArray,
         limits: RdfbLimits = RdfbLimits.DEFAULT,
@@ -313,6 +462,8 @@ public object Rdfb {
     }
 
     /** Decodes any RDF-B 1.2 document (Compact or Indexed) into an [RdfbDataset]. */
+    @JvmStatic
+    @JvmOverloads
     public fun decodeAnyDataset(
         bytes: ByteArray,
         limits: RdfbLimits = RdfbLimits.DEFAULT,

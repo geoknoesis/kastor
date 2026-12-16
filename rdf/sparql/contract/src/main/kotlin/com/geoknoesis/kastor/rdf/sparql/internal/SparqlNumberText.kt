@@ -44,6 +44,9 @@ public object SparqlNumberText {
 
     private class Scanner(private val text: String, private val limit: Int) {
         private var pos = 0
+        // High-water mark of the furthest index proven unreachable from any prefix colon (`:`),
+        // guaranteeing strictly O(N) scanning on long hyphenated or dotted non-prefixed tokens.
+        private var noPrefixColonUntil = -1
 
         fun scan(): Int {
             while (pos < text.length) {
@@ -239,16 +242,23 @@ public object SparqlNumberText {
 
         /** If the characters from [pos] form a SPARQL prefix tail ending in `:`, returns the index after `:`, else -1. */
         private fun findPrefixColon(): Int {
+            if (pos < noPrefixColonUntil) return -1
             val saved = pos
             while (pos < text.length) {
+                val before = pos
                 val c = readDecoded()
                 if (c == ':'.code) {
                     val after = pos
                     pos = saved
                     return after
                 }
-                if (!isPrefixChar(c)) break
+                if (!isPrefixChar(c)) {
+                    if (before > noPrefixColonUntil) noPrefixColonUntil = before
+                    pos = saved
+                    return -1
+                }
             }
+            noPrefixColonUntil = text.length
             pos = saved
             return -1
         }

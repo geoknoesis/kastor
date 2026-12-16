@@ -77,9 +77,9 @@ to substitute every renamed artifact automatically.
 
 ## 🚀 Quick Installation
 
-### 1. Add Dependencies (Recommended: `kastor-bom`)
+### 1. Add Dependencies (Recommended: `kastor-bom` & Starters)
 
-Add the `kastor-bom` platform to your `build.gradle.kts` so all 22 Apache-2.0 Kastor libraries share one pinned version:
+Add the `kastor-bom` platform to your `build.gradle.kts` so all 21 Apache-2.0 Kastor libraries share one pinned version. For zero-ceremony setup, use a one-dependency starter (`kastor-jena-starter`, `kastor-rdf4j-starter`, and/or `kastor-spring-boot-starter`), or pick individual modules:
 
 ```kotlin
 plugins {
@@ -90,18 +90,19 @@ dependencies {
     // Align all Apache-2.0 Kastor library artifacts to one version
     implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
 
-    // Core API (includes SparqlSelectQuery / UpdateQuery markers)
-    implementation("com.geoknoesis.kastor:rdf-core")
+    // Fastest start — one-dependency starter (bundles rdf-core, backend, rdf-sparql, rdf-shacl-validation):
+    implementation("com.geoknoesis.kastor:kastor-jena-starter")
+    // Or Eclipse RDF4J starter:
+    // implementation("com.geoknoesis.kastor:kastor-rdf4j-starter")
+    // Optional: Spring Boot 3 auto-configuration (`kastor.*` properties + Actuator health indicator):
+    // implementation("com.geoknoesis.kastor:kastor-spring-boot-starter")
 
-    // Choose your backend (at least one for SPARQL and parsing/serialization)
-    implementation("com.geoknoesis.kastor:rdf-jena")    // Apache Jena 6.2.0 backend
-    implementation("com.geoknoesis.kastor:rdf-rdf4j")   // Eclipse RDF4J 5.3.2 backend
-
-    // Optional: Kotlin SPARQL query DSL — omit if you only pass string SPARQL
+    // Or assemble granularly:
+    // implementation("com.geoknoesis.kastor:rdf-core")
+    // implementation("com.geoknoesis.kastor:rdf-jena")    // Apache Jena 6.2.0 backend
+    // implementation("com.geoknoesis.kastor:rdf-rdf4j")   // Eclipse RDF4J 5.3.2 backend
     // implementation("com.geoknoesis.kastor:rdf-sparql-lang")
-    // Optional: Kotlin SHACL shapes DSL (shacl {}) — pulls rdf-sparql-lang transitively
     // implementation("com.geoknoesis.kastor:rdf-shacl-dsl")
-    // Optional: Native SHACL 1.2 validator & reasoning facade
     // implementation("com.geoknoesis.kastor:rdf-shacl-validation")
     // implementation("com.geoknoesis.kastor:rdf-reasoning")
     // implementation("com.geoknoesis.kastor:rdf-jena-reasoning")

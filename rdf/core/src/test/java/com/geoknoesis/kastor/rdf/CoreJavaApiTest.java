@@ -159,9 +159,12 @@ class CoreJavaApiTest {
             RdfJava.readTransaction(repository, repo -> {
                 assertTrue(repo.ask(RdfJava.askQuery("ASK { <http://example.org/alice> <http://example.org/name> \"Alice\" }")));
                 assertEquals(1, repo.select(RdfJava.selectQuery("SELECT ?o WHERE { <http://example.org/alice> <http://example.org/name> ?o }")).count());
-                assertTrue(repo.construct(RdfJava.constructQuery("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }")).iterator().hasNext());
-                assertTrue(repo.describe(RdfJava.describeQuery("DESCRIBE <http://example.org/alice>")).iterator().hasNext());
+                assertFalse(RdfJava.construct(repo, RdfJava.constructQuery("CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }")).isEmpty());
+                assertFalse(RdfJava.describe(repo, RdfJava.describeQuery("DESCRIBE <http://example.org/alice>")).isEmpty());
+                assertTrue(RdfJava.withDescribeStream(repo, RdfJava.describeQuery("DESCRIBE <http://example.org/alice>"), s -> s.count()) >= 1L);
             });
+            assertEquals(Integer.valueOf(2), RdfJava.readTransactionResult(repository, repo -> repo.getDefaultGraph().size()));
+            assertEquals(Integer.valueOf(2), RdfJava.transactionResult(repository, repo -> repo.getDefaultGraph().size()));
 
             RdfJava.update(repository, "INSERT DATA { <http://example.org/alice> <http://example.org/age> 30 }");
             assertEquals(1, RdfJava.find(repository.getDefaultGraph(), subject, "http://example.org/age", age).size());

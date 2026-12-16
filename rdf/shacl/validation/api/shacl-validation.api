@@ -1,14 +1,30 @@
 public final class com/geoknoesis/kastor/rdf/shacl/CacheConfig {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;)V
 	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder;
 	public final fun copy (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;)Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getShapesDigestMode ()Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;
 	public final fun getShapesGraphVersion ()Ljava/lang/String;
 	public fun hashCode ()I
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;
+	public final fun shapesDigestMode (Lcom/geoknoesis/kastor/rdf/shacl/ShapesDigestMode;)Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder;
+	public final fun shapesGraphVersion (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder;
+}
+
+public final class com/geoknoesis/kastor/rdf/shacl/CacheConfig$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig$Builder;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/ConstraintType : java/lang/Enum {
@@ -68,9 +84,11 @@ public final class com/geoknoesis/kastor/rdf/shacl/ConstraintType : java/lang/En
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Companion;
 	public fun <init> ()V
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;Lcom/geoknoesis/kastor/rdf/Iri;Ljava/util/Map;ZLcom/geoknoesis/kastor/rdf/Dataset;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
 	public fun equals (Ljava/lang/Object;)Z
@@ -79,7 +97,24 @@ public final class com/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig {
 	public final fun getShapesGraphNamedGraph ()Lcom/geoknoesis/kastor/rdf/Iri;
 	public final fun getValidationDataset ()Lcom/geoknoesis/kastor/rdf/Dataset;
 	public fun hashCode ()I
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun auxiliaryGraph (Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
+	public final fun auxiliaryGraphs (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;
+	public final fun discoverShapesGraphFromData (Z)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
+	public final fun shapesGraphNamedGraph (Lcom/geoknoesis/kastor/rdf/Iri;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
+	public final fun validationDataset (Lcom/geoknoesis/kastor/rdf/Dataset;)Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
+}
+
+public final class com/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig$Builder;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/EnginePreference : java/lang/Enum {
@@ -353,10 +388,16 @@ public final class com/geoknoesis/kastor/rdf/shacl/ValidationConfig {
 	public fun <init> ()V
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;ZZILjava/time/Duration;ZZZLjava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/EnginePreference;ILcom/geoknoesis/kastor/rdf/shacl/CacheConfig;Lcom/geoknoesis/kastor/rdf/shacl/ImportConfig;Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;ZJLcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;ILjava/util/Set;Ljava/time/Duration;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;ZZILjava/time/Duration;ZZZLjava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/EnginePreference;ILcom/geoknoesis/kastor/rdf/shacl/CacheConfig;Lcom/geoknoesis/kastor/rdf/shacl/ImportConfig;Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;ZJLcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;ILjava/util/Set;Ljava/time/Duration;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;ZZILjava/time/Duration;ZZZLjava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/EnginePreference;ILcom/geoknoesis/kastor/rdf/shacl/CacheConfig;Lcom/geoknoesis/kastor/rdf/shacl/ImportConfig;Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;ZJLcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;ILjava/util/Set;Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;ZZILjava/time/Duration;ZZZLjava/lang/String;Lcom/geoknoesis/kastor/rdf/shacl/EnginePreference;ILcom/geoknoesis/kastor/rdf/shacl/CacheConfig;Lcom/geoknoesis/kastor/rdf/shacl/ImportConfig;Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;ZJLcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;ILjava/util/Set;Ljava/time/Duration;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun default ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun defaults ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun disallowsConformance (Lcom/geoknoesis/kastor/rdf/shacl/ValidationViolation;)Z
 	public fun equals (Ljava/lang/Object;)Z
+	public static final fun forFastValidation ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun forLargeGraphs ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun forMemoryConstrained ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun getAllowTripleTermsInShapeParameters ()Z
 	public final fun getCache ()Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;
 	public final fun getConformanceDisallows ()Ljava/util/Set;
@@ -378,19 +419,57 @@ public final class com/geoknoesis/kastor/rdf/shacl/ValidationConfig {
 	public final fun getUnsupportedFeatures ()Lcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;
 	public final fun getValidateClosedShapes ()Z
 	public fun hashCode ()I
+	public static final fun rdf4jUntrustedInputLimits ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun rdf4jUntrustedInputLimits (J)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun rdf4jUntrustedInputLimits (JI)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun shaclCore ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun shaclSparql ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public static final fun strict ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
 	public fun toString ()Ljava/lang/String;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/ValidationConfig$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
 	public final fun default ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public final fun defaults ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun forFastValidation ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun forLargeGraphs ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun forMemoryConstrained ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public final fun rdf4jUntrustedInputLimits ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public final fun rdf4jUntrustedInputLimits (J)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun rdf4jUntrustedInputLimits (JI)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public static synthetic fun rdf4jUntrustedInputLimits$default (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig$Companion;JIILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun shaclCore ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun shaclSparql ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
 	public final fun strict ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+}
+
+public final class com/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun allowTripleTermsInShapeParameters (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;
+	public final fun cache (Lcom/geoknoesis/kastor/rdf/shacl/CacheConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun conformanceDisallows (Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun dataset (Lcom/geoknoesis/kastor/rdf/shacl/DatasetValidationConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun enginePreference (Lcom/geoknoesis/kastor/rdf/shacl/EnginePreference;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun imports (Lcom/geoknoesis/kastor/rdf/shacl/ImportConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun includeWarnings (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun maxCombinedGraphTriples (J)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun maxPathValueNodes (I)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun maxRecursionDepth (I)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun maxViolations (I)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun parallelValidation (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun patternTimeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun profile (Lcom/geoknoesis/kastor/rdf/shacl/ValidationProfile;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun providerId (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun streamingMode (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun strictMode (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun timeout (Ljava/time/Duration;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun unsupportedFeatures (Lcom/geoknoesis/kastor/rdf/shacl/UnsupportedFeatureHandling;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
+	public final fun validateClosedShapes (Z)Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfigBuilder;
 }
 
 public final class com/geoknoesis/kastor/rdf/shacl/ValidationExplanation {

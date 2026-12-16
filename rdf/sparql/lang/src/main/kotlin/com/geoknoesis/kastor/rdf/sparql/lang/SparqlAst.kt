@@ -123,6 +123,9 @@ public data class AskQueryAst(
 
 /**
  * CONSTRUCT query AST.
+ *
+ * Supports optional `GROUP BY` ([groupBy] and [groupByExpressions]), `HAVING` ([having]),
+ * `ORDER BY`, `LIMIT`, and `OFFSET` solution modifiers per SPARQL 1.1/1.2.
  */
 public data class ConstructQueryAst(
     public val template: List<TriplePatternAst>,
@@ -134,7 +137,39 @@ public data class ConstructQueryAst(
     public val orderBy: List<OrderClauseAst> = emptyList(),
     public val limit: Int? = null,
     public val offset: Int? = null,
-) : SparqlQueryAst
+    public val groupBy: List<Var> = emptyList(),
+    public val having: List<FilterExpressionAst> = emptyList(),
+    public val groupByExpressions: List<GroupConditionAst> = emptyList(),
+) : SparqlQueryAst {
+    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
+    public constructor(
+        template: List<TriplePatternAst>,
+        version: String? = null,
+        prefixes: List<PrefixDeclaration> = emptyList(),
+        where: GraphPatternAst? = null,
+        from: List<Iri> = emptyList(),
+        fromNamed: List<Iri> = emptyList(),
+        orderBy: List<OrderClauseAst> = emptyList(),
+        limit: Int? = null,
+        offset: Int? = null,
+    ) : this(template, version, prefixes, where, from, fromNamed, orderBy, limit, offset, emptyList(), emptyList(), emptyList())
+
+    @Deprecated(BINARY_COMPATIBILITY, level = DeprecationLevel.HIDDEN)
+    @JvmName("copy")
+    public fun copyWithoutGrouping(
+        template: List<TriplePatternAst> = this.template,
+        version: String? = this.version,
+        prefixes: List<PrefixDeclaration> = this.prefixes,
+        where: GraphPatternAst? = this.where,
+        from: List<Iri> = this.from,
+        fromNamed: List<Iri> = this.fromNamed,
+        orderBy: List<OrderClauseAst> = this.orderBy,
+        limit: Int? = this.limit,
+        offset: Int? = this.offset,
+    ): ConstructQueryAst = ConstructQueryAst(
+        template, version, prefixes, where, from, fromNamed, orderBy, limit, offset, groupBy, having, groupByExpressions,
+    )
+}
 
 /**
  * DESCRIBE query AST.

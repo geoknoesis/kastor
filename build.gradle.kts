@@ -117,6 +117,7 @@ abstract class NormalizeCycloneDxSbomTask : DefaultTask() {
       "org.codehaus.woodstox:stax2-api" to "BSD-2-Clause",
       "gnu.getopt:java-getopt" to "LGPL-2.1-or-later",
       "jaxen:jaxen" to "BSD-3-Clause",
+      "com.google.re2j:re2j" to "BSD-3-Clause",
     )
   }
 
@@ -542,6 +543,9 @@ val coverageFloors = mapOf(
   ":kastor-gen:runtime" to "0.78", // measured 84.0% after predicate-write and property-delegate contract tests
   ":kastor-gen:validation-jena" to "0.83",
   ":kastor-gen:validation-rdf4j" to "0.85",
+  ":starters:jena-starter" to "0.85",
+  ":starters:rdf4j-starter" to "0.85",
+  ":starters:spring-boot-starter" to "0.85",
   ":tools:onto-quality" to "0.85",
   ":tools:onto-quality-metrics" to "0.80",
   // Offline download, resource-budget, and similarity tests measured 66.2%.
@@ -576,6 +580,9 @@ val branchCoverageFloors = mapOf(
   ":kastor-gen:runtime" to "0.68",
   ":kastor-gen:validation-jena" to "0.65", // measured 68.9%
   ":kastor-gen:validation-rdf4j" to "0.69", // measured 72.8%
+  ":starters:jena-starter" to "0.60",
+  ":starters:rdf4j-starter" to "0.60",
+  ":starters:spring-boot-starter" to "0.70",
   ":tools:onto-quality" to "0.70",
   ":tools:onto-quality-metrics" to "0.65",
   ":tools:onto-quality-embed" to "0.51", // measured 54.4%
@@ -1014,6 +1021,9 @@ subprojects {
               ":kastor-gen:gradle-plugin" to "Kastor Gen Gradle plugin generating domain models, wrappers, vocabularies, and DSLs from SHACL shapes and JSON-LD contexts.",
               ":kastor-gen:validation-jena" to "Apache Jena SHACL validation adapter for Kastor Gen domain wrappers.",
               ":kastor-gen:validation-rdf4j" to "Eclipse RDF4J SHACL validation adapter for Kastor Gen domain wrappers.",
+              ":starters:jena-starter" to "One-dependency Kastor RDF starter bundling Core, Apache Jena (memory/RDFS/TDB2), hardened SPARQL HTTP endpoints, and native SHACL 1.2 validation.",
+              ":starters:rdf4j-starter" to "One-dependency Kastor RDF starter bundling Core, Eclipse RDF4J (memory/RDFS/native), hardened SPARQL HTTP endpoints, and native SHACL 1.2 validation.",
+              ":starters:spring-boot-starter" to "Spring Boot 3 auto-configuration starter for Kastor RDF repositories (`kastor.*` properties, lifecycle shutdown, and optional Actuator health indicator).",
               ":tools:onto-quality" to "Experimental Kastor ontology quality checker evaluating OWL/SKOS/RDF ontologies against curated SHACL pitfall catalogs.",
               ":tools:onto-quality-metrics" to "Experimental OQuaRE and structural vocabulary metrics calculator for OWL/SKOS ontologies.",
               ":tools:onto-quality-embed" to "Experimental local ONNX MiniLM embedding and semantic similarity enrichment for ontology quality checks.",

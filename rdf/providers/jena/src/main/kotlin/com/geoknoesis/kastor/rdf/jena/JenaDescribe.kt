@@ -2,8 +2,10 @@
 package com.geoknoesis.kastor.rdf.jena
 
 import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.SandboxedSparqlQuery
 import org.apache.jena.graph.Node
 import org.apache.jena.query.Dataset
+import org.apache.jena.query.QueryExecution
 import org.apache.jena.query.QueryExecutionFactory
 import org.apache.jena.query.QueryFactory
 import org.apache.jena.rdf.model.ModelFactory
@@ -24,15 +26,36 @@ import org.apache.jena.rdf.model.ModelFactory
 internal object JenaDescribe {
 
     /** The description of the `DESCRIBE` query [sparql] over [dataset], read inside the caller's read transaction. */
-    fun describe(sparql: String, dataset: Dataset): Sequence<RdfTriple> {
-        val parsed = QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql))
+    fun describe(
+        sparql: String,
+        dataset: Dataset,
+        sandbox: SandboxedSparqlQuery? = null,
+        clock: () -> Long = System::nanoTime,
+    ): Sequence<RdfTriple> {
+        val bounded = JenaLiteralBounds.requireBoundedQuery(sparql, sandboxed = sandbox != null)
+        val parsed = QueryFactory.create(bounded)
         if (!parsed.isDescribeType) throw IllegalArgumentException("Not a DESCRIBE query")
+        if (sandbox != null) JenaQuerySandbox.check(parsed, sandbox.allowedServiceEndpoints)
         val resources = LinkedHashSet<Node>()
         if (parsed.queryPattern != null) {
             // The same query as a SELECT of the described variables (DESCRIBE * selects every variable).
-            val select = QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql)).apply { setQuerySelectType() }
-            QueryExecutionFactory.create(select, dataset).use { exec ->
-                val rows = exec.execSelect()
+            val select = QueryFactory.create(bounded).apply { setQuerySelectType() }
+            if (sandbox != null) JenaQuerySandbox.check(select, sandbox.allowedServiceEndpoints)
+            val exec = if (sandbox != null) {
+                JenaQuerySandbox.restrict(
+                    QueryExecution.dataset(dataset).query(select),
+                    sandbox.functions,
+                    0,
+                    Long.MAX_VALUE,
+                    clock,
+                    allowedServiceEndpoints = sandbox.allowedServiceEndpoints,
+                ).build()
+            } else {
+                QueryExecutionFactory.create(select, dataset)
+            }
+            exec.use { qexec ->
+                val rows = qexec.execSelect()
+                if (sandbox != null) JenaQuerySandbox.requireBounded(qexec)
                 val names = rows.resultVars
                 rows.forEachRemaining { row -> names.forEach { name -> row.get(name)?.asNode()?.let(resources::add) } }
             }

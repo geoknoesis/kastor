@@ -234,15 +234,28 @@ public class ValidationConfig(
             "maxPathValueNodes=$maxPathValueNodes, conformanceDisallows=$conformanceDisallows, " +
             "patternTimeout=$patternTimeout)"
 
+    /** Returns a mutable [ValidationConfigBuilder] initialized from this configuration. */
+    public fun toBuilder(): ValidationConfigBuilder = ValidationConfigBuilder(this)
+
     public companion object {
+        /** Returns a fresh [ValidationConfigBuilder] with default settings. */
+        @JvmStatic
+        public fun builder(): ValidationConfigBuilder = ValidationConfigBuilder()
+
+        /** Java-friendly alias for [default] (`default` is a reserved keyword in Java). */
+        @JvmStatic
+        public fun defaults(): ValidationConfig = default()
+
         /**
          * Create a default configuration.
          */
+        @JvmStatic
         public fun default(): ValidationConfig = ValidationConfig()
 
         /**
          * Create a configuration for SHACL Core validation.
          */
+        @JvmStatic
         public fun shaclCore(): ValidationConfig = ValidationConfig(
             profile = ValidationProfile.SHACL_CORE
         )
@@ -250,6 +263,7 @@ public class ValidationConfig(
         /**
          * Create a configuration for SHACL SPARQL validation.
          */
+        @JvmStatic
         public fun shaclSparql(): ValidationConfig = ValidationConfig(
             profile = ValidationProfile.SHACL_SPARQL
         )
@@ -257,6 +271,7 @@ public class ValidationConfig(
         /**
          * Create a configuration for strict validation.
          */
+        @JvmStatic
         public fun strict(): ValidationConfig = ValidationConfig(
             strictMode = true,
             validateClosedShapes = true,
@@ -265,6 +280,7 @@ public class ValidationConfig(
         /**
          * Create a configuration for large graphs.
          */
+        @JvmStatic
         public fun forLargeGraphs(): ValidationConfig = ValidationConfig(
             streamingMode = false,
             parallelValidation = false,
@@ -274,6 +290,7 @@ public class ValidationConfig(
         /**
          * Create a configuration for fast validation.
          */
+        @JvmStatic
         public fun forFastValidation(): ValidationConfig = ValidationConfig(
             includeWarnings = false,
             timeout = Duration.ofMinutes(1)
@@ -283,6 +300,8 @@ public class ValidationConfig(
          * Tighter caps for validating **untrusted** RDF: limits combined triples and violation collection.
          * Applies to the RDF4J and native (`kastor`) providers.
          */
+        @JvmStatic
+        @JvmOverloads
         public fun rdf4jUntrustedInputLimits(
             maxCombinedGraphTriples: Long = 500_000L,
             maxViolations: Int = 1_000,
@@ -295,6 +314,7 @@ public class ValidationConfig(
         /**
          * Create a configuration for memory-constrained environments.
          */
+        @JvmStatic
         public fun forMemoryConstrained(): ValidationConfig = ValidationConfig(
             streamingMode = false,
             maxCombinedGraphTriples = 100_000,

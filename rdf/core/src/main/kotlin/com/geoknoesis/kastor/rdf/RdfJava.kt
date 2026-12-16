@@ -104,17 +104,56 @@ public object RdfJava {
     @JvmStatic
     public fun selectQuery(sparql: String): SparqlSelect = SparqlSelectQuery(sparql)
 
+    /** Wraps untrusted SPARQL SELECT text as a [SandboxedSelectQuery] denying all `SERVICE` and `java:` calls. */
+    @JvmStatic
+    public fun sandboxedSelectQuery(sparql: String): SandboxedSelectQuery = SandboxedSelectQuery(sparql)
+
+    /**
+     * Wraps untrusted SPARQL SELECT text as a [SandboxedSelectQuery] permitting `SERVICE` clauses targeting only
+     * [allowedServiceEndpoints] while keeping all other sandbox guarantees strictly enforced.
+     */
+    @JvmStatic
+    public fun sandboxedSelectQuery(sparql: String, allowedServiceEndpoints: Set<String>): SandboxedSelectQuery =
+        SandboxedSelectQuery.withAllowedServiceEndpoints(sparql, allowedServiceEndpoints)
+
     /** Wraps raw SPARQL ASK text as a [SparqlAsk]. */
     @JvmStatic
     public fun askQuery(sparql: String): SparqlAsk = SparqlAskQuery(sparql)
+
+    /** Wraps untrusted SPARQL ASK text as a [SandboxedAskQuery] denying all `SERVICE` and `java:` calls. */
+    @JvmStatic
+    public fun sandboxedAskQuery(sparql: String): SandboxedAskQuery = SandboxedAskQuery(sparql)
+
+    /** Wraps untrusted SPARQL ASK text as a [SandboxedAskQuery] permitting only [allowedServiceEndpoints]. */
+    @JvmStatic
+    public fun sandboxedAskQuery(sparql: String, allowedServiceEndpoints: Set<String>): SandboxedAskQuery =
+        SandboxedAskQuery.withAllowedServiceEndpoints(sparql, allowedServiceEndpoints)
 
     /** Wraps raw SPARQL CONSTRUCT text as a [SparqlConstruct]. */
     @JvmStatic
     public fun constructQuery(sparql: String): SparqlConstruct = SparqlConstructQuery(sparql)
 
+    /** Wraps untrusted SPARQL CONSTRUCT text as a [SandboxedConstructQuery] denying all `SERVICE` and `java:` calls. */
+    @JvmStatic
+    public fun sandboxedConstructQuery(sparql: String): SandboxedConstructQuery = SandboxedConstructQuery(sparql)
+
+    /** Wraps untrusted SPARQL CONSTRUCT text as a [SandboxedConstructQuery] permitting only [allowedServiceEndpoints]. */
+    @JvmStatic
+    public fun sandboxedConstructQuery(sparql: String, allowedServiceEndpoints: Set<String>): SandboxedConstructQuery =
+        SandboxedConstructQuery.withAllowedServiceEndpoints(sparql, allowedServiceEndpoints)
+
     /** Wraps raw SPARQL DESCRIBE text as a [SparqlDescribe]. */
     @JvmStatic
     public fun describeQuery(sparql: String): SparqlDescribe = SparqlDescribeQuery(sparql)
+
+    /** Wraps untrusted SPARQL DESCRIBE text as a [SandboxedDescribeQuery] denying all `SERVICE` and `java:` calls. */
+    @JvmStatic
+    public fun sandboxedDescribeQuery(sparql: String): SandboxedDescribeQuery = SandboxedDescribeQuery(sparql)
+
+    /** Wraps untrusted SPARQL DESCRIBE text as a [SandboxedDescribeQuery] permitting only [allowedServiceEndpoints]. */
+    @JvmStatic
+    public fun sandboxedDescribeQuery(sparql: String, allowedServiceEndpoints: Set<String>): SandboxedDescribeQuery =
+        SandboxedDescribeQuery.withAllowedServiceEndpoints(sparql, allowedServiceEndpoints)
 
     /** Adds a triple with an [Iri] predicate to [graph]. */
     @JvmStatic
@@ -227,6 +266,16 @@ public object RdfJava {
         return result as T
     }
 
+    /**
+     * Executes [operations] inside a write transaction on [repository] and returns its computed result.
+     *
+     * Unambiguous Java 21 overload for single-expression returning lambdas (e.g. `tx -> tx.getDefaultGraph().size()`).
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun <T> transactionResult(repository: RdfRepository, operations: Function<RdfRepository, T>): T =
+        transaction(repository, operations)
+
     /** Executes [operations] inside a read-only transaction on [repository]. */
     @JvmStatic
     @Throws(RdfException::class)
@@ -243,6 +292,16 @@ public object RdfJava {
         @Suppress("UNCHECKED_CAST")
         return result as T
     }
+
+    /**
+     * Executes [operations] inside a read-only transaction on [repository] and returns its computed result.
+     *
+     * Unambiguous Java 21 overload for single-expression returning lambdas (e.g. `tx -> tx.getDefaultGraph().size()`).
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun <T> readTransactionResult(repository: RdfRepository, operations: Function<RdfRepository, T>): T =
+        readTransaction(repository, operations)
 
     /**
      * Executes a SPARQL SELECT query and passes a Java [Stream] of [BindingSet] rows to [consume]
@@ -273,6 +332,47 @@ public object RdfJava {
     ): T = queryable.withSelectRows(query, bindings, timeout) { rows ->
         consume.apply(toJavaStream(rows))
     }
+
+    /**
+     * Executes a SPARQL CONSTRUCT query and returns the resulting triples as an immutable Java [List].
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun construct(queryable: SparqlQueryable, query: SparqlConstruct): List<RdfTriple> =
+        queryable.withConstructTriples(query) { triples -> triples.toList() }
+
+    /**
+     * Executes a SPARQL CONSTRUCT query and passes a Java [Stream] of [RdfTriple] results to [consume]
+     * inside the query's resource scope. Do not retain the stream after [consume] returns.
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun <T> withConstructStream(
+        queryable: SparqlQueryable,
+        query: SparqlConstruct,
+        consume: Function<Stream<RdfTriple>, T>,
+    ): T = queryable.withConstructTriples(query) { triples ->
+        consume.apply(toJavaStream(triples))
+    }
+
+    /**
+     * Executes a SPARQL DESCRIBE query and returns the resulting triples as an immutable Java [List].
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun describe(queryable: SparqlQueryable, query: SparqlDescribe): List<RdfTriple> =
+        queryable.describe(query).toList()
+
+    /**
+     * Executes a SPARQL DESCRIBE query and passes a Java [Stream] of [RdfTriple] results to [consume].
+     */
+    @JvmStatic
+    @Throws(RdfException::class)
+    public fun <T> withDescribeStream(
+        queryable: SparqlQueryable,
+        query: SparqlDescribe,
+        consume: Function<Stream<RdfTriple>, T>,
+    ): T = consume.apply(toJavaStream(queryable.describe(query)))
 
     private fun <E> toJavaStream(sequence: Sequence<E>): Stream<E> =
         StreamSupport.stream(Spliterators.spliteratorUnknownSize(sequence.iterator(), Spliterator.ORDERED), false)

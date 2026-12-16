@@ -165,7 +165,14 @@ public class UrlLoadOptions @JvmOverloads public constructor(
     /** A copy with [addressPolicy] replaced. */
     public fun withAddressPolicy(addressPolicy: UrlAddressPolicy): UrlLoadOptions = copy(addressPolicy = addressPolicy)
 
+    /** Returns a mutable [UrlLoadOptionsBuilder] initialized from these options. */
+    public fun toBuilder(): UrlLoadOptionsBuilder = UrlLoadOptionsBuilder(this)
+
     public companion object {
+        /** Returns a fresh [UrlLoadOptionsBuilder] initialized with [DEFAULT]. */
+        @JvmStatic
+        public fun builder(): UrlLoadOptionsBuilder = UrlLoadOptionsBuilder()
+
         /** Default body size limit: 64 MiB. */
         public const val DEFAULT_MAX_BYTES: Long = 64L * 1024 * 1024
 

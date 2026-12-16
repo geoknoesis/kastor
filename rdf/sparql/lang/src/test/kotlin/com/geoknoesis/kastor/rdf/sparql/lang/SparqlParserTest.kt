@@ -148,4 +148,40 @@ internal class SparqlParserTest {
         assertEquals(1, badPrefix.line)
         assertTrue(badPrefix.message!!.contains("Undeclared prefix 'unknown:'"), badPrefix.message)
     }
+
+    @Test
+    fun `parses and renders CONSTRUCT with GROUP BY and HAVING plus standalone property paths`() {
+        val sparql = """
+            PREFIX ex: <http://example.org/>
+            CONSTRUCT { ?s ex:seen true }
+            WHERE { ?s ex:p ?o }
+            GROUP BY ?s
+            HAVING (COUNT(?o) > 1)
+            ORDER BY ?s
+            LIMIT 10
+        """.trimIndent()
+        val construct = assertIs<ConstructQueryAst>(SparqlParser.parse(sparql))
+        assertEquals(listOf(Var("s")), construct.groupBy)
+        assertEquals(1, construct.having.size)
+        assertEquals(10, construct.limit)
+        val rendered = SparqlRenderer.render(construct)
+        assertTrue(rendered.contains("GROUP BY ?s"), rendered)
+        assertTrue(rendered.contains("HAVING"), rendered)
+        assertEquals(construct, SparqlParser.parse(rendered))
+
+        val seq = assertIs<SequencePathAst>(SparqlParser.parsePropertyPath("<urn:a>/<urn:b>"))
+        assertEquals(BasicPathAst(Iri("urn:a")), seq.left)
+        assertEquals(BasicPathAst(Iri("urn:b")), seq.right)
+
+        val inv = assertIs<InversePathAst>(SparqlParser.parsePropertyPath("^ex:p", mapOf("ex" to "http://example.org/")))
+        assertEquals(BasicPathAst(Iri("http://example.org/p")), inv.path)
+
+        val alt = assertIs<AlternativePathAst>(SparqlParser.parsePropertyPath("<urn:a>|<urn:b>"))
+        assertEquals(BasicPathAst(Iri("urn:a")), alt.left)
+        assertEquals(BasicPathAst(Iri("urn:b")), alt.right)
+
+        assertFailsWith<SparqlParseException> {
+            SparqlParser.parsePropertyPath("<urn:a> trailing")
+        }
+    }
 }

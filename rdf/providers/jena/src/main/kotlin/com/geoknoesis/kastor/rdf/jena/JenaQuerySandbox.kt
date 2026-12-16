@@ -8,6 +8,7 @@ import com.geoknoesis.kastor.rdf.sparql.internal.SandboxMemoryBudget
 import org.apache.jena.graph.Node
 import org.apache.jena.query.Dataset
 import org.apache.jena.query.Query
+import org.apache.jena.query.QueryExecException
 import org.apache.jena.query.QueryExecution
 import org.apache.jena.query.QueryExecutionDatasetBuilder
 import org.apache.jena.query.QueryFactory
@@ -68,10 +69,12 @@ import org.apache.jena.sparql.util.MappedLoader
 internal object JenaQuerySandbox {
 
     /** Parses the text of a sandboxed query (see [parseSelect]) and [check]s it. */
-    fun parseChecked(sparql: String): Query =
-        QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql, sandboxed = true)).also { check(it) }
+    fun parseChecked(sparql: String, allowedServiceEndpoints: Set<String> = emptySet()): Query =
+        QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql, sandboxed = true))
+            .also { check(it, allowedServiceEndpoints) }
 
-    fun check(query: Query) = check(Algebra.compile(query))
+    fun check(query: Query, allowedServiceEndpoints: Set<String> = emptySet()) =
+        check(Algebra.compile(query), allowedServiceEndpoints)
 
     /**
      * Parses [query] once with [parse], so a [SandboxedSelectQuery] is checked on the very query that is executed. A
@@ -79,7 +82,7 @@ internal object JenaQuerySandbox {
      */
     fun parseSelect(query: SparqlSelect, parse: () -> Query): Query {
         val parsed = parse()
-        if (query is SandboxedSelectQuery) check(parsed)
+        if (query is SandboxedSelectQuery) check(parsed, query.allowedServiceEndpoints)
         return parsed
     }
 
@@ -90,7 +93,7 @@ internal object JenaQuerySandbox {
     fun execution(dataset: Dataset, query: SparqlSelect, parsed: Query, deadline: Long, clock: () -> Long): QueryExecutionDatasetBuilder {
         val builder = QueryExecution.dataset(dataset).query(parsed)
         return if (query is SandboxedSelectQuery) {
-            restrict(builder, query.functions, 0, deadline, clock)
+            restrict(builder, query.functions, 0, deadline, clock, allowedServiceEndpoints = query.allowedServiceEndpoints)
         } else {
             builder
         }
@@ -122,15 +125,28 @@ internal object JenaQuerySandbox {
         deadline: Long,
         clock: () -> Long,
         memory: SandboxMemoryBudget = SandboxMemoryBudget(),
+        allowedServiceEndpoints: Set<String> = emptySet(),
     ): QueryExecutionDatasetBuilder {
         val budget = JenaSandboxBudget(deadline, clock, memory)
         return builder
             .set(ARQConstants.registryFunctions, SandboxFunctions(FunctionRegistry.get(), functions, depth, deadline, clock, memory))
             .set(ARQConstants.registryPropertyFunctions, NoPropertyFunctions())
-            .set(ARQConstants.registryServiceExecutors, ServiceExecutorRegistry())
+            .set(ARQConstants.registryServiceExecutors, serviceExecutorRegistry(allowedServiceEndpoints))
             .set(ARQConstants.sysOptimizerFactory, JenaSandboxRewrite(budget))
             .set(ARQConstants.sysOpExecutorFactory, JenaSandboxPaths(budget))
             .set(ARQ.optimization, true)
+    }
+
+    private fun serviceExecutorRegistry(allowedServiceEndpoints: Set<String>): ServiceExecutorRegistry {
+        if (allowedServiceEndpoints.isEmpty()) return ServiceExecutorRegistry()
+        val allowed = allowedServiceEndpoints.toSet()
+        return ServiceExecutorRegistry().add { opExec, opOrig, binding, execCxt ->
+            val node = opExec.service
+            if (!node.isURI || node.uri !in allowed) {
+                throw QueryExecException("A sandboxed query may not use SERVICE <$node>")
+            }
+            ServiceExecutorRegistry.httpService.createExecution(opExec, opOrig, binding, execCxt)
+        }
     }
 
     /** Fails a sandboxed execution whose plan was not bounded; see [JenaSandboxBounds.requireBounded]. */
@@ -167,7 +183,7 @@ internal object JenaQuerySandbox {
         override fun isRegistered(uri: String): Boolean = false
     }
 
-    private fun check(op: Op) {
+    private fun check(op: Op, allowedServiceEndpoints: Set<String> = emptySet()) {
         val exprs = object : JenaSandboxBounds.ExprVisitorAdapter() {
             override fun function(func: ExprFunction) {
                 when {
@@ -186,7 +202,12 @@ internal object JenaQuerySandbox {
             }
         }
         val ops = object : OpVisitorBase() {
-            override fun visit(opService: OpService) = refuse("SERVICE <${opService.service}>")
+            override fun visit(opService: OpService) {
+                val node = opService.service
+                if (!node.isURI || node.uri !in allowedServiceEndpoints) {
+                    refuse("SERVICE <$node>")
+                }
+            }
             override fun visit(opBGP: OpBGP) = opBGP.pattern.forEach { predicate(it.predicate) }
             override fun visit(opTriple: OpTriple) = predicate(opTriple.triple.predicate)
             override fun visit(opGroup: OpGroup) = opGroup.aggregators.forEach { aggregate(it.aggregator) }

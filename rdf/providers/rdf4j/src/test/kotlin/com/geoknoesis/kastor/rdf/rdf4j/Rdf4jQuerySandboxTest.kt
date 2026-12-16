@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.rdf4j
 
+import com.geoknoesis.kastor.rdf.Iri
+import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.LiteralValidation
 import com.geoknoesis.kastor.rdf.Rdf
 import com.geoknoesis.kastor.rdf.RdfConfig
 import com.geoknoesis.kastor.rdf.RdfFormat
 import com.geoknoesis.kastor.rdf.RdfQueryException
 import com.geoknoesis.kastor.rdf.RdfRepository
+import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.SandboxedAskQuery
+import com.geoknoesis.kastor.rdf.SandboxedConstructQuery
+import com.geoknoesis.kastor.rdf.SandboxedDescribeQuery
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
 import com.geoknoesis.kastor.rdf.SparqlAskQuery
 import com.geoknoesis.kastor.rdf.SparqlConstructQuery
@@ -120,5 +126,59 @@ class Rdf4jQuerySandboxTest {
         val bigString = "9".repeat(40_000)
         val rows = plain("SELECT (STRLEN(\"$bigString\") AS ?n) WHERE {}")
         assertEquals("40000", rows.single().getString("n"))
+    }
+
+    @Test
+    fun `allowlisted SERVICE passes static check while unallowlisted SERVICE and variable SERVICE remain blocked`() {
+        val allowed = "https://sparql.example.org/allowed"
+        val evil = "https://sparql.example.org/evil"
+
+        val parsedAllowed = org.eclipse.rdf4j.query.parser.sparql.SPARQLParser().parseQuery(
+            "SELECT ?x WHERE { SERVICE SILENT <$allowed> { ?x <urn:p> ?o } }",
+            null,
+        )
+        Rdf4jQuerySandbox.check(parsedAllowed, setOf(allowed))
+
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.select(
+                SandboxedSelectQuery.withAllowedServiceEndpoints(
+                    "SELECT ?x WHERE { SERVICE <$evil> { ?x <urn:p> ?o } }",
+                    setOf(allowed),
+                ),
+            )
+        }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.select(
+                SandboxedSelectQuery.withAllowedServiceEndpoints(
+                    "SELECT ?x WHERE { BIND(<$allowed> AS ?ep) SERVICE ?ep { ?x <urn:p> ?o } }",
+                    setOf(allowed),
+                ),
+            )
+        }
+    }
+
+    @Test
+    fun `sandboxed ASK, CONSTRUCT, and DESCRIBE enforce SERVICE refusal uniformly`() {
+        repository.editDefaultGraph().addTriple(RdfTriple(Iri("urn:sbx"), Iri("urn:sandboxCheck"), Literal("ok")))
+
+        assertTrue(repository.ask(SandboxedAskQuery("ASK { <urn:sbx> <urn:sandboxCheck> \"ok\" }")))
+        assertEquals(
+            1,
+            repository.construct(SandboxedConstructQuery("CONSTRUCT { ?s <urn:out> ?o } WHERE { ?s <urn:sandboxCheck> ?o }")).toList().size,
+        )
+        assertTrue(
+            repository.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { ?s <urn:sandboxCheck> ?o }")).toList().isNotEmpty(),
+        )
+
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.ask(SandboxedAskQuery("ASK { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }"))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.construct(SandboxedConstructQuery("CONSTRUCT { ?s ?p ?o } WHERE { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }")).toList()
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            repository.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { SERVICE <http://evil.invalid/sparql> { ?s ?p ?o } }")).toList()
+        }
     }
 }

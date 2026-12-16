@@ -6,6 +6,7 @@ import com.geoknoesis.kastor.rdf.Literal
 import com.geoknoesis.kastor.rdf.MapBindingSet
 import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.RdfTriple
+import com.geoknoesis.kastor.rdf.SandboxedSparqlQuery
 import com.geoknoesis.kastor.rdf.SparqlAsk
 import com.geoknoesis.kastor.rdf.SparqlConstruct
 import com.geoknoesis.kastor.rdf.SparqlDescribe
@@ -64,24 +65,65 @@ internal fun <T> JenaRepository.executeSelectRowsWithBindings(
 }
 
 internal fun JenaRepository.executeAsk(query: SparqlAsk): Boolean = withRead {
-    jenaQueryOperation(query.sparql, null) {
-        QueryExecutionFactory.create(QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(query.sparql)), queryDataset())
-            .use { it.execAsk() }
+    val sandbox = query as? SandboxedSparqlQuery
+    val parsed = parseOther(query.sparql, sandbox)
+    val exec = jenaQueryOperation(query.sparql, null) {
+        val builder = QueryExecution.dataset(queryDataset()).query(parsed)
+        if (sandbox != null) {
+            JenaQuerySandbox.restrict(
+                builder, sandbox.functions, 0, Long.MAX_VALUE, { hooks.clock() },
+                allowedServiceEndpoints = sandbox.allowedServiceEndpoints,
+            ).build()
+        } else {
+            builder.build()
+        }
+    }
+    exec.use {
+        val answer = jenaQueryOperation(query.sparql, null) { it.execAsk() }
+        if (sandbox != null) JenaQuerySandbox.requireBounded(it)
+        answer
     }
 }
 
 internal fun <T> JenaRepository.executeConstructTriples(query: SparqlConstruct, consume: (Sequence<RdfTriple>) -> T): T = withRead {
+    val sandbox = query as? SandboxedSparqlQuery
+    val parsed = parseOther(query.sparql, sandbox)
     val exec = jenaQueryOperation(query.sparql, null) {
-        QueryExecutionFactory.create(QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(query.sparql)), queryDataset())
+        val builder = QueryExecution.dataset(queryDataset()).query(parsed)
+        if (sandbox != null) {
+            JenaQuerySandbox.restrict(
+                builder, sandbox.functions, 0, Long.MAX_VALUE, { hooks.clock() },
+                allowedServiceEndpoints = sandbox.allowedServiceEndpoints,
+            ).build()
+        } else {
+            builder.build()
+        }
     }
     exec.use {
         val triples = jenaQueryOperation(query.sparql, null) { it.execConstructTriples() }
+        if (sandbox != null) JenaQuerySandbox.requireBounded(it)
         consume(triples.asSequence().map(JenaTerms::fromJenaTriple).guardedBy(query.sparql, null) { hooks.clock() })
     }
 }
 
 internal fun JenaRepository.executeDescribe(query: SparqlDescribe): Sequence<RdfTriple> = withRead {
-    jenaQueryOperation(query.sparql, null) { JenaDescribe.describe(query.sparql, queryDataset()) }
+    val sandbox = query as? SandboxedSparqlQuery
+    if (sandbox != null) {
+        // Validate sandbox statically outside jenaQueryOperation so IllegalArgumentException propagates directly.
+        val parsed = parseOther(query.sparql, sandbox)
+        if (!parsed.isDescribeType) throw IllegalArgumentException("Not a DESCRIBE query")
+    }
+    jenaQueryOperation(query.sparql, null) {
+        JenaDescribe.describe(query.sparql, queryDataset(), sandbox) { hooks.clock() }
+    }
+}
+
+private fun parseOther(sparql: String, sandbox: SandboxedSparqlQuery?): Query {
+    val parsed = jenaQueryOperation(sparql, null) {
+        QueryFactory.create(JenaLiteralBounds.requireBoundedQuery(sparql, sandboxed = sandbox != null))
+    }
+    if (sandbox != null) JenaQuerySandbox.check(parsed, sandbox.allowedServiceEndpoints)
+    return parsed
 }
 
 internal fun JenaRepository.executeUpdate(query: UpdateQuery): Unit = withWrite {

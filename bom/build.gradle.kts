@@ -45,6 +45,9 @@ val bomProjects = listOf(
     ":kastor-gen:runtime",
     ":kastor-gen:validation-jena",
     ":kastor-gen:validation-rdf4j",
+    ":starters:jena-starter",
+    ":starters:rdf4j-starter",
+    ":starters:spring-boot-starter",
 )
 
 dependencies {

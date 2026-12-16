@@ -2,36 +2,218 @@
 package com.geoknoesis.kastor.rdf
 
 /**
- * A SELECT query whose text comes from an untrusted source, such as a SHACL shapes graph. A provider evaluates it only
- * after parsing it with the parser that executes it, and refuses it with [IllegalArgumentException] when the parsed
- * query would contact another service (`SERVICE`) or load code by name (Jena's `java:` functions and property
- * functions). A provider that cannot check the query itself, such as a remote endpoint, refuses it with
+ * Common contract for untrusted SPARQL queries (`SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`) executed inside a
+ * provider-enforced sandbox.
+ *
+ * A provider evaluates a [SandboxedSparqlQuery] only after parsing it with its own parser, refusing unallowlisted
+ * `SERVICE` endpoints, `java:` / script / extension functions, property functions, and custom aggregates with
+ * [IllegalArgumentException], and holding expression/path evaluation to strict resource bounds. A provider that
+ * cannot inspect and enforce the sandbox locally (such as a remote SPARQL HTTP endpoint) refuses it with
  * [UnsupportedOperationException].
+ */
+public interface SandboxedSparqlQuery : SparqlQuery {
+    /** Custom SPARQL functions visible exclusively to this query execution. */
+    public val functions: SparqlFunctionLibrary
+
+    /** Explicit immutable allowlist of concrete `SERVICE` endpoint IRIs permitted for this execution (empty by default). */
+    public val allowedServiceEndpoints: Set<String>
+}
+
+private fun validateAllowedServiceEndpoints(allowedServiceEndpoints: Set<String>): Set<String> =
+    java.util.Collections.unmodifiableSet(
+        LinkedHashSet<String>(allowedServiceEndpoints.size).apply {
+            for (endpoint in allowedServiceEndpoints) {
+                require(endpoint.isNotBlank() && isValidIri(endpoint)) {
+                    "Allowed SERVICE endpoint must be a valid non-blank IRI: '$endpoint'"
+                }
+                add(endpoint)
+            }
+        }
+    )
+
+/**
+ * A SELECT query whose text comes from an untrusted source, such as a SHACL shapes graph or an LLM/lens query. A
+ * provider evaluates it only after parsing it with the parser that executes it, and refuses it with
+ * [IllegalArgumentException] when the parsed query would contact an unallowlisted service (`SERVICE`) or load code by
+ * name (Jena's `java:` functions and property functions). A provider that cannot check the query itself, such as a remote
+ * endpoint, refuses it with [UnsupportedOperationException].
  *
  * [functions] are custom SPARQL functions that are visible to this one execution only; a provider never registers
  * them globally. The same refusal of `SERVICE` and `java:` code applies to every query a function body runs.
  *
- * Two queries are equal when their [sparql] is equal and their [functions] are the same library instance.
+ * [allowedServiceEndpoints] is an optional explicit allowlist of concrete `SERVICE` endpoint IRIs permitted for this
+ * single query execution (empty by default, denying all `SERVICE` clauses). Even when allowlisted `SERVICE` endpoints
+ * are configured, every other sandbox guard (function allowlist, `java:`/script refusal, property-function refusal,
+ * RE2/J regex bounds, path limits, and execution deadlines) remains strictly enforced.
+ *
+ * Two queries are equal when their [sparql] and [allowedServiceEndpoints] are equal and their [functions] are the same
+ * library instance.
  */
-public class SandboxedSelectQuery(
+public class SandboxedSelectQuery public constructor(
     public override val sparql: String,
-    public val functions: SparqlFunctionLibrary,
+    public override val functions: SparqlFunctionLibrary,
     /**
      * How [sparql] was written from a template, so that a provider may parse the template once for many executions
      * (see [SparqlIriSubstitution]); null when the text was not, or the provider is to parse it. Not part of equality:
      * it does not change what the query means.
      */
     public val substitution: SparqlIriSubstitution?,
-) : SparqlSelect {
+    allowedServiceEndpoints: Set<String> = emptySet(),
+) : SparqlSelect, SandboxedSparqlQuery {
+    /** Explicit immutable allowlist of concrete `SERVICE` endpoint IRIs permitted for this execution (empty by default). */
+    public override val allowedServiceEndpoints: Set<String> = validateAllowedServiceEndpoints(allowedServiceEndpoints)
+
+    public constructor(
+        sparql: String,
+        functions: SparqlFunctionLibrary,
+        substitution: SparqlIriSubstitution?,
+    ) : this(sparql, functions, substitution, emptySet())
+
     @JvmOverloads
-    public constructor(sparql: String, functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY) : this(sparql, functions, null)
+    public constructor(
+        sparql: String,
+        functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+    ) : this(sparql, functions, null, emptySet())
 
     public override fun equals(other: Any?): Boolean =
-        other is SandboxedSelectQuery && sparql == other.sparql && functions === other.functions
+        other is SandboxedSelectQuery &&
+            sparql == other.sparql &&
+            functions === other.functions &&
+            allowedServiceEndpoints == other.allowedServiceEndpoints
 
-    public override fun hashCode(): Int = 31 * sparql.hashCode() + System.identityHashCode(functions)
+    public override fun hashCode(): Int {
+        var result = sparql.hashCode()
+        result = 31 * result + System.identityHashCode(functions)
+        result = 31 * result + allowedServiceEndpoints.hashCode()
+        return result
+    }
 
     public override fun toString(): String = "SandboxedSelectQuery(sparql=$sparql)"
+
+    public companion object {
+        /**
+         * Creates a [SandboxedSelectQuery] that permits `SERVICE` clauses targeting only [allowedServiceEndpoints]
+         * while keeping all other sandbox guarantees strictly enforced.
+         */
+        @JvmStatic
+        @JvmOverloads
+        public fun withAllowedServiceEndpoints(
+            sparql: String,
+            allowedServiceEndpoints: Set<String>,
+            functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+        ): SandboxedSelectQuery = SandboxedSelectQuery(sparql, functions, null, allowedServiceEndpoints)
+    }
+}
+
+/**
+ * An untrusted SPARQL `ASK` query executed under the full provider-level sandbox (see [SandboxedSparqlQuery]).
+ */
+public class SandboxedAskQuery @JvmOverloads public constructor(
+    public override val sparql: String,
+    public override val functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+    allowedServiceEndpoints: Set<String> = emptySet(),
+) : SparqlAsk, SandboxedSparqlQuery {
+    public override val allowedServiceEndpoints: Set<String> = validateAllowedServiceEndpoints(allowedServiceEndpoints)
+
+    public override fun equals(other: Any?): Boolean =
+        other is SandboxedAskQuery &&
+            sparql == other.sparql &&
+            functions === other.functions &&
+            allowedServiceEndpoints == other.allowedServiceEndpoints
+
+    public override fun hashCode(): Int {
+        var result = sparql.hashCode()
+        result = 31 * result + System.identityHashCode(functions)
+        result = 31 * result + allowedServiceEndpoints.hashCode()
+        return result
+    }
+
+    public override fun toString(): String = "SandboxedAskQuery(sparql=$sparql)"
+
+    public companion object {
+        /** Creates a [SandboxedAskQuery] permitting `SERVICE` clauses targeting only [allowedServiceEndpoints]. */
+        @JvmStatic
+        @JvmOverloads
+        public fun withAllowedServiceEndpoints(
+            sparql: String,
+            allowedServiceEndpoints: Set<String>,
+            functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+        ): SandboxedAskQuery = SandboxedAskQuery(sparql, functions, allowedServiceEndpoints)
+    }
+}
+
+/**
+ * An untrusted SPARQL `CONSTRUCT` query executed under the full provider-level sandbox (see [SandboxedSparqlQuery]).
+ */
+public class SandboxedConstructQuery @JvmOverloads public constructor(
+    public override val sparql: String,
+    public override val functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+    allowedServiceEndpoints: Set<String> = emptySet(),
+) : SparqlConstruct, SandboxedSparqlQuery {
+    public override val allowedServiceEndpoints: Set<String> = validateAllowedServiceEndpoints(allowedServiceEndpoints)
+
+    public override fun equals(other: Any?): Boolean =
+        other is SandboxedConstructQuery &&
+            sparql == other.sparql &&
+            functions === other.functions &&
+            allowedServiceEndpoints == other.allowedServiceEndpoints
+
+    public override fun hashCode(): Int {
+        var result = sparql.hashCode()
+        result = 31 * result + System.identityHashCode(functions)
+        result = 31 * result + allowedServiceEndpoints.hashCode()
+        return result
+    }
+
+    public override fun toString(): String = "SandboxedConstructQuery(sparql=$sparql)"
+
+    public companion object {
+        /** Creates a [SandboxedConstructQuery] permitting `SERVICE` clauses targeting only [allowedServiceEndpoints]. */
+        @JvmStatic
+        @JvmOverloads
+        public fun withAllowedServiceEndpoints(
+            sparql: String,
+            allowedServiceEndpoints: Set<String>,
+            functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+        ): SandboxedConstructQuery = SandboxedConstructQuery(sparql, functions, allowedServiceEndpoints)
+    }
+}
+
+/**
+ * An untrusted SPARQL `DESCRIBE` query executed under the full provider-level sandbox (see [SandboxedSparqlQuery]).
+ */
+public class SandboxedDescribeQuery @JvmOverloads public constructor(
+    public override val sparql: String,
+    public override val functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+    allowedServiceEndpoints: Set<String> = emptySet(),
+) : SparqlDescribe, SandboxedSparqlQuery {
+    public override val allowedServiceEndpoints: Set<String> = validateAllowedServiceEndpoints(allowedServiceEndpoints)
+
+    public override fun equals(other: Any?): Boolean =
+        other is SandboxedDescribeQuery &&
+            sparql == other.sparql &&
+            functions === other.functions &&
+            allowedServiceEndpoints == other.allowedServiceEndpoints
+
+    public override fun hashCode(): Int {
+        var result = sparql.hashCode()
+        result = 31 * result + System.identityHashCode(functions)
+        result = 31 * result + allowedServiceEndpoints.hashCode()
+        return result
+    }
+
+    public override fun toString(): String = "SandboxedDescribeQuery(sparql=$sparql)"
+
+    public companion object {
+        /** Creates a [SandboxedDescribeQuery] permitting `SERVICE` clauses targeting only [allowedServiceEndpoints]. */
+        @JvmStatic
+        @JvmOverloads
+        public fun withAllowedServiceEndpoints(
+            sparql: String,
+            allowedServiceEndpoints: Set<String>,
+            functions: SparqlFunctionLibrary = SparqlFunctionLibrary.EMPTY,
+        ): SandboxedDescribeQuery = SandboxedDescribeQuery(sparql, functions, allowedServiceEndpoints)
+    }
 }
 
 /**

@@ -34,7 +34,31 @@ public object SparqlParser {
         parse(sparql) as? AskQueryAst
             ?: throw SparqlParseException(1, 1, "Expected an ASK query", sparql)
 
-    private class QueryParserState(source: String, tokens: List<SparqlToken>) : SparqlParserBase(source, tokens) {
+    /**
+     * Parses a standalone SPARQL 1.1/1.2 property path expression (e.g. `<urn:a>/<urn:b>`, `^<urn:p>`,
+     * `<urn:a>|<urn:b>`, `rdf:type+`) with optional [prefixes] for prefixed names.
+     */
+    @JvmStatic
+    @JvmOverloads
+    public fun parsePropertyPath(path: String, prefixes: Map<String, String> = emptyMap()): PropertyPathAst {
+        val tokens = SparqlLexer(path).tokenize()
+        return QueryParserState(path, tokens, prefixes).parseStandalonePropertyPath()
+    }
+
+    private class QueryParserState(
+        source: String,
+        tokens: List<SparqlToken>,
+        initialPrefixes: Map<String, String> = emptyMap(),
+    ) : SparqlParserBase(source, tokens) {
+        init {
+            prefixes.putAll(initialPrefixes)
+        }
+
+        fun parseStandalonePropertyPath(): PropertyPathAst {
+            val result = parsePathAlternative()
+            if (!at(SparqlTokenKind.EOF)) fail("Unexpected trailing token '${cur().text}' in property path")
+            return result
+        }
         fun parseQuery(): SparqlQueryAst {
             parsePrologue()
             val query = when {
@@ -171,6 +195,9 @@ public object SparqlParser {
                     orderBy = mods.orderBy,
                     limit = mods.limit,
                     offset = mods.offset,
+                    groupBy = mods.groupByVars,
+                    having = mods.having,
+                    groupByExpressions = mods.groupByExprs,
                 )
             }
             expect(SparqlTokenKind.LBRACE, "'{' for CONSTRUCT template")
@@ -198,6 +225,9 @@ public object SparqlParser {
                 orderBy = mods.orderBy,
                 limit = mods.limit,
                 offset = mods.offset,
+                groupBy = mods.groupByVars,
+                having = mods.having,
+                groupByExpressions = mods.groupByExprs,
             )
         }
 

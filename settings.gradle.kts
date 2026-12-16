@@ -20,6 +20,7 @@ include(
   ":rdf:holon",
   ":rdf:rdfb",
   ":kastor-gen:runtime", ":kastor-gen:processor", ":kastor-gen:gradle-plugin", ":kastor-gen:validation-jena", ":kastor-gen:validation-rdf4j",
+  ":starters:jena-starter", ":starters:rdf4j-starter", ":starters:spring-boot-starter",
   ":examples:dcat-us",
   ":examples:dcat-catalog-workshop",
   ":examples:hello-world",
@@ -53,4 +54,7 @@ project(":tools:onto-quality-embed").projectDir = file("tools/onto-quality/embed
 project(":tools:onto-quality-llm-koog").projectDir = file("tools/onto-quality/llm-koog")
 project(":benchmarks:shacl").projectDir = file("benchmarks/shacl/jmh")
 project(":benchmarks:shacl-era-cli").projectDir = file("benchmarks/shacl/era-cli")
+project(":starters:jena-starter").projectDir = file("starters/jena")
+project(":starters:rdf4j-starter").projectDir = file("starters/rdf4j")
+project(":starters:spring-boot-starter").projectDir = file("starters/spring-boot")
 

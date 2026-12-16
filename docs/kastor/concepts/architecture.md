@@ -118,6 +118,8 @@ Typical combinations (coordinates use the Kastor BOM or matching versions):
 
 | Goal | Gradle modules / artifacts |
 |------|---------------------------|
+| **One-dependency starter** | **`starters:jena-starter`** (`kastor-jena-starter`) or **`starters:rdf4j-starter`** (`kastor-rdf4j-starter`) — bundles `rdf-core`, backend, `rdf-sparql`, and `rdf-shacl-validation` |
+| **Spring Boot 3 auto-configuration** | add **`starters:spring-boot-starter`** (`kastor-spring-boot-starter`) alongside any backend (`kastor.*` properties + Actuator health indicator) |
 | **Minimal store + Kastor API** | `rdf:core` + `rdf:jena` *or* `rdf:rdf4j` |
 | **+ SPARQL query DSL / `select {}`** | add **`rdf:sparql-lang`** (**`api`** **`rdf:core`**). |
 | **+ SHACL shapes DSL (`shacl {}`, `Rdf.shacl`)** | add **`rdf:shacl-dsl`** (Maven **`rdf-shacl-dsl`**); **`api`** **`rdf-sparql-lang`** for embedded SPARQL constraints — you usually **do not** add **`rdf-sparql-lang`** separately. |
@@ -164,6 +166,8 @@ The root build applies the [**Dependency Analysis Gradle plugin**](https://githu
 | **`rdf:testkit`** | Test helpers (e.g. isomorphism, golden Turtle). |
 | **`rdf:conformance`** | W3C RDF 1.2 syntax harness (Jena + RDF4J); full corpus fetched via `scripts/fetch-conformance-data.py`. |
 | **`rdf:cli`** | Small command-line utilities around Kastor RDF. |
+| **`rdf:rdfb`** | Pure-Kotlin RDF-B 1.2 compact binary serialization and directly queryable indexed triple store (`rdf-rdfb`). |
+| **`starters:*`** | Convenience starters (`kastor-jena-starter`, `kastor-rdf4j-starter`, `kastor-spring-boot-starter`). |
 | **`kastor-gen:*`** | KSP processors, runtime support, Gradle plugin, validation bridges. |
 | **`tools:onto-quality*`** | Ontology quality SHACL catalogues, metrics, embeddings, LLM explanations, CLI. |
 | **`examples:*`** | Runnable tutorials and workshop code. |

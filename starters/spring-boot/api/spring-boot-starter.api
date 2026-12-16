@@ -1,0 +1,55 @@
+public class com/geoknoesis/kastor/starter/spring/KastorAutoConfiguration {
+	public fun <init> ()V
+	public fun kastorRdfRepository (Lcom/geoknoesis/kastor/starter/spring/KastorProperties;)Lcom/geoknoesis/kastor/rdf/RdfRepository;
+}
+
+public class com/geoknoesis/kastor/starter/spring/KastorHealthIndicator : org/springframework/boot/actuate/health/HealthIndicator {
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfRepository;)V
+	public fun health ()Lorg/springframework/boot/actuate/health/Health;
+}
+
+public class com/geoknoesis/kastor/starter/spring/KastorHealthIndicatorAutoConfiguration {
+	public fun <init> ()V
+	public fun kastorHealthIndicator (Lcom/geoknoesis/kastor/rdf/RdfRepository;)Lcom/geoknoesis/kastor/starter/spring/KastorHealthIndicator;
+}
+
+public class com/geoknoesis/kastor/starter/spring/KastorProperties {
+	public fun <init> ()V
+	public final fun getEnabled ()Z
+	public final fun getEndpointUrl ()Ljava/lang/String;
+	public final fun getHealth ()Lcom/geoknoesis/kastor/starter/spring/KastorProperties$HealthProperties;
+	public final fun getLocation ()Ljava/lang/String;
+	public final fun getMode ()Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public final fun getOptions ()Ljava/util/Map;
+	public final fun getProvider ()Ljava/lang/String;
+	public final fun getUpdateUrl ()Ljava/lang/String;
+	public final fun getVariant ()Ljava/lang/String;
+	public final fun setEnabled (Z)V
+	public final fun setEndpointUrl (Ljava/lang/String;)V
+	public final fun setHealth (Lcom/geoknoesis/kastor/starter/spring/KastorProperties$HealthProperties;)V
+	public final fun setLocation (Ljava/lang/String;)V
+	public final fun setMode (Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;)V
+	public final fun setOptions (Ljava/util/Map;)V
+	public final fun setProvider (Ljava/lang/String;)V
+	public final fun setUpdateUrl (Ljava/lang/String;)V
+	public final fun setVariant (Ljava/lang/String;)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public class com/geoknoesis/kastor/starter/spring/KastorProperties$HealthProperties {
+	public fun <init> ()V
+	public final fun getEnabled ()Z
+	public final fun setEnabled (Z)V
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/starter/spring/KastorRepositoryMode : java/lang/Enum {
+	public static final field MEMORY Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public static final field MEMORY_INFERENCE Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public static final field PERSISTENT Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public static final field SPARQL_ENDPOINT Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+	public static fun values ()[Lcom/geoknoesis/kastor/starter/spring/KastorRepositoryMode;
+}
+

@@ -11,7 +11,7 @@ KASTOR_GROUP = "com.geoknoesis.kastor"
 GENERIC_FALLBACK_DESCRIPTION = "Kastor Kotlin RDF and ontology tools"
 EXPECTED_VCS_URL = "https://github.com/geoknoesis/kastor"
 # Artifact naming scheme for the com.geoknoesis.kastor group (plugin markers use their own group).
-ARTIFACT_ID = re.compile(r"rdf-[a-z0-9-]+|kastor-bom|kastor-gen-[a-z0-9-]+|onto-quality(-[a-z0-9-]+)?")
+ARTIFACT_ID = re.compile(r"rdf-[a-z0-9-]+|kastor-bom|kastor-[a-z0-9-]+-starter|kastor-gen-[a-z0-9-]+|onto-quality(-[a-z0-9-]+)?")
 KASTOR_PURL_ARTIFACT = re.compile(r"^pkg:maven/com\.geoknoesis\.kastor/([^@?]+)@")
 
 

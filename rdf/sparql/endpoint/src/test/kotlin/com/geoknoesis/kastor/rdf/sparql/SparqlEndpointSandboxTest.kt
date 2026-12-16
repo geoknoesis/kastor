@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 package com.geoknoesis.kastor.rdf.sparql
 
+import com.geoknoesis.kastor.rdf.SandboxedAskQuery
+import com.geoknoesis.kastor.rdf.SandboxedConstructQuery
+import com.geoknoesis.kastor.rdf.SandboxedDescribeQuery
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
 import com.geoknoesis.kastor.rdf.SparqlSelectQuery
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -32,6 +35,19 @@ class SparqlEndpointSandboxTest {
     @Test
     fun `bound and timed withSelectRows refuses a sandboxed query without a request`() =
         assertRefusedWithoutRequest { repo -> repo.withSelectRows(federated, emptyMap(), Duration.ofSeconds(5)) { it.toList() } }
+
+    @Test
+    fun `ask, construct, and describe refuse sandboxed queries without a request`() {
+        assertRefusedWithoutRequest {
+            it.ask(SandboxedAskQuery("ASK { SERVICE <http://169.254.169.254/> { ?s ?p ?o } }"))
+        }
+        assertRefusedWithoutRequest {
+            it.construct(SandboxedConstructQuery("CONSTRUCT { ?s ?p ?o } WHERE { SERVICE <http://169.254.169.254/> { ?s ?p ?o } }"))
+        }
+        assertRefusedWithoutRequest {
+            it.describe(SandboxedDescribeQuery("DESCRIBE ?s WHERE { SERVICE <http://169.254.169.254/> { ?s ?p ?o } }"))
+        }
+    }
 
     @Test
     fun `an ordinary select is still sent`() {

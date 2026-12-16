@@ -48,7 +48,7 @@ public data class VersionDeclaration(public val version: String) {
 public data class Var(public val name: String) : RdfTerm {
     init { 
         require(name.isNotBlank()) { "Variable name must not be blank" }
-        require(name[0].isLetterOrDigit()) { "Variable name must start with letter or digit" }
+        require(name[0].isLetterOrDigit() || name[0] == '_') { "Variable name must start with letter, digit, or underscore" }
     }
     public override fun toString(): String = "?$name"
 }

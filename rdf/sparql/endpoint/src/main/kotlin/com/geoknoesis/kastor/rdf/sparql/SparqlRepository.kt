@@ -243,12 +243,12 @@ public class SparqlRepository internal constructor(
     }
 
     /**
-     * The endpoint evaluates queries itself, so it cannot be held to [SandboxedSelectQuery]'s guarantees (no `SERVICE`):
-     * such a query is refused with [UnsupportedOperationException] and is never sent. Every entry point that takes a
-     * [SparqlSelect] ([select] and both [withSelectRows] overloads) calls this before anything else.
+     * The endpoint evaluates queries itself, so it cannot be held to [SandboxedSparqlQuery]'s guarantees (no `SERVICE`,
+     * no server-side extension functions): such a query is refused with [UnsupportedOperationException] and is never
+     * sent. Every query entry point ([select], [withSelectRows], [ask], [construct], [describe]) calls this first.
      */
-    private fun refuseSandboxed(query: SparqlSelect) {
-        if (query is SandboxedSelectQuery) {
+    private fun refuseSandboxed(query: SparqlQuery) {
+        if (query is SandboxedSparqlQuery) {
             throw UnsupportedOperationException("A remote SPARQL endpoint cannot be restricted to sandboxed queries")
         }
     }
@@ -296,6 +296,7 @@ public class SparqlRepository internal constructor(
     }
 
     public override fun ask(query: SparqlAsk): Boolean {
+        refuseSandboxed(query)
         ensureOpen()
         val startTime = System.currentTimeMillis()
         try {
@@ -327,16 +328,20 @@ public class SparqlRepository internal constructor(
      * provider (e.g. `:rdf:jena` or `:rdf:rdf4j`) on the classpath; otherwise throws
      * [UnsupportedOperationException].
      */
-    public override fun construct(query: SparqlConstruct): Sequence<RdfTriple> =
-        graphQuery("CONSTRUCT", query.sparql)
+    public override fun construct(query: SparqlConstruct): Sequence<RdfTriple> {
+        refuseSandboxed(query)
+        return graphQuery("CONSTRUCT", query.sparql)
+    }
 
     /**
      * Executes a DESCRIBE query requesting an RDF graph serialization and parses the response via
      * [Rdf.parseFromInputStream]. Requires an RDF parsing provider on the classpath; otherwise
      * throws [UnsupportedOperationException].
      */
-    public override fun describe(query: SparqlDescribe): Sequence<RdfTriple> =
-        graphQuery("DESCRIBE", query.sparql)
+    public override fun describe(query: SparqlDescribe): Sequence<RdfTriple> {
+        refuseSandboxed(query)
+        return graphQuery("DESCRIBE", query.sparql)
+    }
 
     private fun graphQuery(operation: String, sparql: String): Sequence<RdfTriple> {
         ensureOpen()

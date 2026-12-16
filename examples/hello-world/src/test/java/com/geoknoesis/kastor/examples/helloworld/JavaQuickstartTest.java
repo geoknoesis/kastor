@@ -13,7 +13,6 @@ import com.geoknoesis.kastor.rdf.Literal;
 import com.geoknoesis.kastor.rdf.MutableRdfGraph;
 import com.geoknoesis.kastor.rdf.Rdf;
 import com.geoknoesis.kastor.rdf.RdfFormat;
-import com.geoknoesis.kastor.rdf.RdfGraphExtensionsKt;
 import com.geoknoesis.kastor.rdf.RdfJava;
 import com.geoknoesis.kastor.rdf.RdfRepository;
 import com.geoknoesis.kastor.rdf.RdfResource;
@@ -21,7 +20,6 @@ import com.geoknoesis.kastor.rdf.SandboxedSelectQuery;
 import com.geoknoesis.kastor.rdf.SerializationOptions;
 import com.geoknoesis.kastor.rdf.SparqlQueryResult;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -92,7 +90,7 @@ class JavaQuickstartTest {
         options.prefix("dcterms", "http://purl.org/dc/terms/");
         options.setPrettyPrint(true);
 
-        String serializedTurtle = RdfGraphExtensionsKt.serialize(parsed, RdfFormat.TURTLE, options.build());
+        String serializedTurtle = RdfJava.serialize(parsed, RdfFormat.TURTLE, options.build());
         MutableRdfGraph reparsedTurtle = Rdf.parse(serializedTurtle, RdfFormat.TURTLE);
         assertEquals(2, reparsedTurtle.size());
         assertEquals(
@@ -105,7 +103,7 @@ class JavaQuickstartTest {
             ).size()
         );
 
-        String serializedJsonLd = RdfGraphExtensionsKt.serialize(parsed, RdfFormat.JSON_LD);
+        String serializedJsonLd = RdfJava.serialize(parsed, RdfFormat.JSON_LD);
         MutableRdfGraph reparsedJsonLd = Rdf.parse(serializedJsonLd, RdfFormat.JSON_LD);
         assertEquals(2, reparsedJsonLd.size());
         assertEquals(
@@ -148,29 +146,37 @@ class JavaQuickstartTest {
                 assertEquals(Integer.valueOf(4200), first.getInt("count"));
             });
 
-            SandboxedSelectQuery safeQuery = new SandboxedSelectQuery("""
+            SandboxedSelectQuery safeQuery = RdfJava.sandboxedSelectQuery("""
                 PREFIX dcterms: <http://purl.org/dc/terms/>
                 SELECT ?title WHERE { ?target dcterms:title ?title }
                 """);
-            List<String> titles = repository.withSelectRows(
+            List<String> titles = RdfJava.withSelectStream(
+                repository,
                 safeQuery,
                 Map.of("target", dataset),
                 Duration.ofSeconds(5),
-                rows -> {
-                    List<String> collected = new ArrayList<>();
-                    var iterator = rows.iterator();
-                    while (iterator.hasNext()) {
-                        collected.add(iterator.next().getString("title"));
-                    }
-                    return collected;
-                }
+                stream -> stream.map(row -> row.getString("title")).toList()
             );
             assertEquals(List.of("Watershed Observations"), titles);
 
-            SandboxedSelectQuery unsafeFederation = new SandboxedSelectQuery(
+            assertTrue(repository.ask(RdfJava.sandboxedAskQuery(
+                "ASK { <urn:kastor:demo:dataset:hydrology> <http://purl.org/dc/terms/title> \"Watershed Observations\" }"
+            )));
+            assertEquals(1, RdfJava.withConstructStream(
+                repository,
+                RdfJava.sandboxedConstructQuery(
+                    "PREFIX dcterms: <http://purl.org/dc/terms/> CONSTRUCT { ?s dcterms:title ?t } WHERE { ?s dcterms:title ?t }"
+                ),
+                stream -> stream.toList()
+            ).size());
+
+            SandboxedSelectQuery unsafeFederation = RdfJava.sandboxedSelectQuery(
                 "SELECT * WHERE { SERVICE <http://example.org/sparql> { ?s ?p ?o } }"
             );
             assertThrows(IllegalArgumentException.class, () -> repository.select(unsafeFederation));
+            assertThrows(IllegalArgumentException.class, () -> repository.ask(RdfJava.sandboxedAskQuery(
+                "ASK { SERVICE <http://example.org/sparql> { ?s ?p ?o } }"
+            )));
 
             RdfJava.update(
                 repository,

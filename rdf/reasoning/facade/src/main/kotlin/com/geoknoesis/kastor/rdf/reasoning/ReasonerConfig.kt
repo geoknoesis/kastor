@@ -100,12 +100,118 @@ public class ReasonerConfig(
             "enableIncrementalReasoning=$enableIncrementalReasoning, cacheResults=$cacheResults, " +
             "materializationThreshold=$materializationThreshold)"
 
+    /** Returns a mutable [Builder] initialized from this configuration. */
+    public fun toBuilder(): Builder = Builder(this)
+
+    /** ABI-safe fluent builder for [ReasonerConfig], suitable for both Java 21 and Kotlin callers. */
+    public class Builder {
+        private var reasonerType: ReasonerType
+        private var enabledRules: Set<ReasoningRule>
+        private var timeout: Duration
+        private var includeAxioms: Boolean
+        private var customRules: List<CustomRule>
+        private var parameters: MutableMap<String, Any>
+        private var streamingMode: Boolean
+        private var batchSize: Long
+        private var maxMemoryUsage: Long
+        private var enableIncrementalReasoning: Boolean
+        private var cacheResults: Boolean
+        private var materializationThreshold: Long
+
+        /** Creates a builder initialized with defaults for [reasonerType]. */
+        public constructor(reasonerType: ReasonerType) : this(ReasonerConfig(reasonerType = reasonerType))
+
+        /** Creates a builder initialized from an existing [source] configuration. */
+        public constructor(source: ReasonerConfig) {
+            this.reasonerType = source.reasonerType
+            this.enabledRules = source.enabledRules.toSet()
+            this.timeout = source.timeout
+            this.includeAxioms = source.includeAxioms
+            this.customRules = source.customRules.toList()
+            this.parameters = LinkedHashMap(source.parameters)
+            this.streamingMode = source.streamingMode
+            this.batchSize = source.batchSize
+            this.maxMemoryUsage = source.maxMemoryUsage
+            this.enableIncrementalReasoning = source.enableIncrementalReasoning
+            this.cacheResults = source.cacheResults
+            this.materializationThreshold = source.materializationThreshold
+        }
+
+        /** Sets the reasoner profile/type. */
+        public fun reasonerType(value: ReasonerType): Builder = apply { reasonerType = value }
+
+        /** Sets the enabled reasoning rules. */
+        public fun enabledRules(value: Set<ReasoningRule>): Builder = apply { enabledRules = value.toSet() }
+
+        /** Sets the maximum reasoning timeout. */
+        public fun timeout(value: Duration): Builder = apply { timeout = value }
+
+        /** Sets whether ontology axioms are included in inferred output. */
+        public fun includeAxioms(value: Boolean): Builder = apply { includeAxioms = value }
+
+        /** Sets custom reasoning rules. */
+        public fun customRules(value: List<CustomRule>): Builder = apply { customRules = value.toList() }
+
+        /** Adds or updates a single provider parameter. */
+        public fun parameter(key: String, value: Any): Builder = apply { parameters[key] = value }
+
+        /** Replaces all provider parameters. */
+        public fun parameters(value: Map<String, Any>): Builder = apply {
+            parameters.clear()
+            parameters.putAll(value)
+        }
+
+        /** Sets whether streaming mode is enabled. */
+        public fun streamingMode(value: Boolean): Builder = apply { streamingMode = value }
+
+        /** Sets the streaming batch size. */
+        public fun batchSize(value: Long): Builder = apply { batchSize = value }
+
+        /** Sets the maximum memory budget in bytes. */
+        public fun maxMemoryUsage(value: Long): Builder = apply { maxMemoryUsage = value }
+
+        /** Sets whether incremental reasoning is enabled. */
+        public fun enableIncrementalReasoning(value: Boolean): Builder = apply { enableIncrementalReasoning = value }
+
+        /** Sets whether reasoning results are cached. */
+        public fun cacheResults(value: Boolean): Builder = apply { cacheResults = value }
+
+        /** Sets the triple threshold for materialization. */
+        public fun materializationThreshold(value: Long): Builder = apply { materializationThreshold = value }
+
+        /** Builds a validated, immutable [ReasonerConfig]. */
+        public fun build(): ReasonerConfig = ReasonerConfig(
+            reasonerType = reasonerType,
+            enabledRules = enabledRules,
+            timeout = timeout,
+            includeAxioms = includeAxioms,
+            customRules = customRules,
+            parameters = LinkedHashMap(parameters),
+            streamingMode = streamingMode,
+            batchSize = batchSize,
+            maxMemoryUsage = maxMemoryUsage,
+            enableIncrementalReasoning = enableIncrementalReasoning,
+            cacheResults = cacheResults,
+            materializationThreshold = materializationThreshold,
+        )
+    }
+
     public companion object {
+        /** Returns a fresh [Builder] initialized with defaults for [reasonerType]. */
+        @JvmStatic
+        public fun builder(reasonerType: ReasonerType): Builder = Builder(reasonerType)
+
+        /** Java-friendly alias for [default] (`default` is a reserved keyword in Java). */
+        @JvmStatic
+        public fun defaults(): ReasonerConfig = default()
+
+        @JvmStatic
         public fun default(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.RDFS,
             enabledRules = ReasoningRule.entries.toSet()
         )
 
+        @JvmStatic
         public fun rdfs(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.RDFS,
             enabledRules = setOf(
@@ -116,10 +222,12 @@ public class ReasonerConfig(
             )
         )
 
+        @JvmStatic
         public fun owlEl(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.OWL_EL
         )
 
+        @JvmStatic
         public fun owlDl(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.OWL_DL,
             streamingMode = false,
@@ -127,12 +235,14 @@ public class ReasonerConfig(
         )
 
         /** Recommended configuration for [type]; used by `RdfReasoning.reasoner(type)`. */
+        @JvmStatic
         public fun forType(type: ReasonerType): ReasonerConfig = when (type) {
             ReasonerType.HERMIT -> hermit()
             ReasonerType.OWL_DL -> owlDl()
             else -> ReasonerConfig(reasonerType = type)
         }
 
+        @JvmStatic
         public fun hermit(): ReasonerConfig =
             ReasonerConfig(
                 reasonerType = ReasonerType.HERMIT,
@@ -140,6 +250,7 @@ public class ReasonerConfig(
                 timeout = Duration.ofMinutes(10),
             )
 
+        @JvmStatic
         public fun forLargeGraphs(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.RDFS,
             streamingMode = true,
@@ -150,6 +261,7 @@ public class ReasonerConfig(
             materializationThreshold = 100_000L
         )
 
+        @JvmStatic
         public fun forMemoryConstrained(): ReasonerConfig = ReasonerConfig(
             reasonerType = ReasonerType.RDFS,
             streamingMode = true,

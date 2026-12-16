@@ -1,0 +1,64 @@
+{
+  "groups": [
+    {
+      "name": "kastor",
+      "type": "com.geoknoesis.kastor.starter.spring.KastorProperties",
+      "description": "Kastor RDF repository auto-configuration properties."
+    },
+    {
+      "name": "kastor.health",
+      "type": "com.geoknoesis.kastor.starter.spring.KastorProperties$HealthProperties",
+      "description": "Kastor RDF Spring Boot Actuator health indicator properties."
+    }
+  ],
+  "properties": [
+    {
+      "name": "kastor.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable Kastor RDF Spring Boot auto-configuration.",
+      "defaultValue": true
+    },
+    {
+      "name": "kastor.mode",
+      "type": "com.geoknoesis.kastor.starter.spring.KastorRepositoryMode",
+      "description": "Repository provisioning mode (memory, memory-inference, persistent, or sparql-endpoint).",
+      "defaultValue": "memory"
+    },
+    {
+      "name": "kastor.provider",
+      "type": "java.lang.String",
+      "description": "Explicit Kastor RDF provider identifier (for example jena, rdf4j, sparql, or grit)."
+    },
+    {
+      "name": "kastor.variant",
+      "type": "java.lang.String",
+      "description": "Explicit Kastor RDF provider variant identifier (for example memory, tdb2, native, or memory-rdfs)."
+    },
+    {
+      "name": "kastor.location",
+      "type": "java.lang.String",
+      "description": "Storage directory path for persistent repositories (defaults to 'data')."
+    },
+    {
+      "name": "kastor.endpoint-url",
+      "type": "java.lang.String",
+      "description": "Remote SPARQL query endpoint URL used when kastor.mode=sparql-endpoint."
+    },
+    {
+      "name": "kastor.update-url",
+      "type": "java.lang.String",
+      "description": "Optional remote SPARQL update endpoint URL used when kastor.mode=sparql-endpoint."
+    },
+    {
+      "name": "kastor.options",
+      "type": "java.util.Map<java.lang.String,java.lang.String>",
+      "description": "Additional provider-specific options forwarded to Rdf.repository { ... }."
+    },
+    {
+      "name": "kastor.health.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Register KastorHealthIndicator when Spring Boot Actuator is on the classpath.",
+      "defaultValue": true
+    }
+  ]
+}

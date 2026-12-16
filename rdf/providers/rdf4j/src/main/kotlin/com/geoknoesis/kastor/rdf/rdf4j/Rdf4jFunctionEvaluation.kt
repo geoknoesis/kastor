@@ -75,6 +75,7 @@ internal object Rdf4jFunctionScope {
         val nested: Rdf4jNestedQueries,
         val dataset: Dataset?,
         val memory: SandboxMemoryBudget? = null,
+        val allowedServiceEndpoints: Set<String> = emptySet(),
     )
 
     private val pending = ThreadLocal<Scope?>()
@@ -92,10 +93,11 @@ internal object Rdf4jFunctionScope {
         clock: () -> Long,
         nested: Rdf4jNestedQueries,
         dataset: Dataset?,
+        allowedServiceEndpoints: Set<String> = emptySet(),
         block: () -> T,
     ): T {
         val previous = pending.get()
-        val scope = Scope(functions, depth, deadline, clock, nested, dataset, SandboxMemoryBudget())
+        val scope = Scope(functions, depth, deadline, clock, nested, dataset, SandboxMemoryBudget(), allowedServiceEndpoints)
         pending.set(scope)
         try {
             val result = block()
@@ -224,7 +226,7 @@ internal class KastorEvaluationStrategy(
 
     override fun optimize(expr: TupleExpr, evaluationStatistics: EvaluationStatistics, bindings: org.eclipse.rdf4j.query.BindingSet): TupleExpr {
         if (scope != null) {
-            Rdf4jQuerySandbox.refusal(expr)?.let { throw QueryEvaluationException(it) }
+            Rdf4jQuerySandbox.refusal(expr, scope.allowedServiceEndpoints)?.let { throw QueryEvaluationException(it) }
             // No expression is evaluated while the query is optimized: constant folding would compute it unbounded.
             val standard = StandardQueryOptimizerPipeline(this, tripleSource, evaluationStatistics)
             setOptimizerPipeline { standard.optimizers.filterNot { it is ConstantOptimizer } }
@@ -279,7 +281,12 @@ internal class KastorEvaluationStrategy(
     }
 
     override fun prepare(service: Service, context: QueryEvaluationContext): QueryEvaluationStep {
-        if (scope != null) throw QueryEvaluationException("A sandboxed query may not use SERVICE")
+        if (scope != null) {
+            val iri = (service.serviceRef.value as? IRI)?.stringValue()
+            if (iri == null || iri !in scope.allowedServiceEndpoints) {
+                throw QueryEvaluationException("A sandboxed query may not use SERVICE ${iri?.let { "<$it>" } ?: "?" + service.serviceRef.name}")
+            }
+        }
         return super.prepare(service, context)
     }
 
@@ -289,7 +296,9 @@ internal class KastorEvaluationStrategy(
     }
 
     override fun getService(serviceUrl: String): FederatedService {
-        if (scope != null) throw QueryEvaluationException("A sandboxed query may not use SERVICE <$serviceUrl>")
+        if (scope != null && serviceUrl !in scope.allowedServiceEndpoints) {
+            throw QueryEvaluationException("A sandboxed query may not use SERVICE <$serviceUrl>")
+        }
         return super.getService(serviceUrl)
     }
 

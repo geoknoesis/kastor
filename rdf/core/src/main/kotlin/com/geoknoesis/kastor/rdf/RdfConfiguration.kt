@@ -47,7 +47,14 @@ public class RdfConfig(
 
     public fun variantIdTyped(): VariantId? = variantId?.let(::VariantId)
 
+    /** Returns a mutable [RdfConfigBuilder] initialized from this configuration. */
+    public fun toBuilder(): RdfConfigBuilder = RdfConfigBuilder(this)
+
     public companion object {
+        /** Returns a fresh [RdfConfigBuilder] with default settings. */
+        @JvmStatic
+        public fun builder(): RdfConfigBuilder = RdfConfigBuilder()
+
         @JvmStatic
         @JvmOverloads
         public fun of(
@@ -167,6 +174,15 @@ public class ProviderRequirements(
             "supportsTransactions=$supportsTransactions, supportsNamedGraphs=$supportsNamedGraphs, " +
             "supportsUpdates=$supportsUpdates, supportsRdfStar=$supportsRdfStar, " +
             "supportsFederation=$supportsFederation, supportsServiceDescription=$supportsServiceDescription)"
+
+    /** Returns a mutable [ProviderRequirementsBuilder] initialized from these requirements. */
+    public fun toBuilder(): ProviderRequirementsBuilder = ProviderRequirementsBuilder(this)
+
+    public companion object {
+        /** Returns a fresh [ProviderRequirementsBuilder] with all criteria unconstrained. */
+        @JvmStatic
+        public fun builder(): ProviderRequirementsBuilder = ProviderRequirementsBuilder()
+    }
 }
 
 /**

@@ -552,9 +552,11 @@ public final class com/geoknoesis/kastor/rdf/ProviderRegistry$DefaultImpls {
 }
 
 public final class com/geoknoesis/kastor/rdf/ProviderRequirements {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/ProviderRequirements$Companion;
 	public fun <init> ()V
 	public fun <init> (Lcom/geoknoesis/kastor/rdf/ProviderCategory;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)V
 	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/ProviderCategory;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
 	public final fun copy (Lcom/geoknoesis/kastor/rdf/ProviderCategory;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirements;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/ProviderRequirements;Lcom/geoknoesis/kastor/rdf/ProviderCategory;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;Ljava/lang/Boolean;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/ProviderRequirements;
 	public fun equals (Ljava/lang/Object;)Z
@@ -567,7 +569,27 @@ public final class com/geoknoesis/kastor/rdf/ProviderRequirements {
 	public final fun getSupportsTransactions ()Ljava/lang/Boolean;
 	public final fun getSupportsUpdates ()Ljava/lang/Boolean;
 	public fun hashCode ()I
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
 	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/geoknoesis/kastor/rdf/ProviderRequirements$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+}
+
+public final class com/geoknoesis/kastor/rdf/ProviderRequirementsBuilder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/ProviderRequirements;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/ProviderRequirements;
+	public final fun providerCategory (Lcom/geoknoesis/kastor/rdf/ProviderCategory;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsFederation (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsInference (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsNamedGraphs (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsRdfStar (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsServiceDescription (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsTransactions (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
+	public final fun supportsUpdates (Ljava/lang/Boolean;)Lcom/geoknoesis/kastor/rdf/ProviderRequirementsBuilder;
 }
 
 public final class com/geoknoesis/kastor/rdf/ProviderSelection {
@@ -689,6 +711,7 @@ public final class com/geoknoesis/kastor/rdf/RdfConfig {
 	public fun <init> ()V
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/RdfConfig;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public fun equals (Ljava/lang/Object;)Z
@@ -702,16 +725,32 @@ public final class com/geoknoesis/kastor/rdf/RdfConfig {
 	public static final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public static final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public final fun providerIdTyped ()Lcom/geoknoesis/kastor/rdf/ProviderId;
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
 	public fun toString ()Ljava/lang/String;
 	public final fun variantIdTyped ()Lcom/geoknoesis/kastor/rdf/VariantId;
 }
 
 public final class com/geoknoesis/kastor/rdf/RdfConfig$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
 	public final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public final fun of (Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
 	public static synthetic fun of$default (Lcom/geoknoesis/kastor/rdf/RdfConfig$Companion;Lcom/geoknoesis/kastor/rdf/ProviderId;Lcom/geoknoesis/kastor/rdf/VariantId;Ljava/util/Map;Lcom/geoknoesis/kastor/rdf/ProviderRequirements;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/RdfConfig;
+}
+
+public final class com/geoknoesis/kastor/rdf/RdfConfigBuilder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/RdfConfig;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/RdfConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/RdfConfig;
+	public final fun option (Ljava/lang/String;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun options (Ljava/util/Map;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun providerId (Lcom/geoknoesis/kastor/rdf/ProviderId;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun providerId (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun requirements (Lcom/geoknoesis/kastor/rdf/ProviderRequirements;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun variantId (Lcom/geoknoesis/kastor/rdf/VariantId;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
+	public final fun variantId (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfConfigBuilder;
 }
 
 public final class com/geoknoesis/kastor/rdf/RdfConfigurationException : com/geoknoesis/kastor/rdf/RdfException {
@@ -939,8 +978,10 @@ public final class com/geoknoesis/kastor/rdf/RdfJava {
 	public static final fun blankNode (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/BlankNode;
 	public static final fun blankNodeId (Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/lang/String;
 	public static final fun blankNodeIdOfSkolemGraph (Ljava/lang/String;)Ljava/lang/String;
+	public static final fun construct (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlConstruct;)Ljava/util/List;
 	public static final fun constructQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SparqlConstruct;
 	public static final fun createGraph (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/RdfGraph;
+	public static final fun describe (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlDescribe;)Ljava/util/List;
 	public static final fun describeQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SparqlDescribe;
 	public static final fun editGraph (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/MutableRdfGraph;
 	public static final fun find (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Ljava/util/List;
@@ -964,17 +1005,29 @@ public final class com/geoknoesis/kastor/rdf/RdfJava {
 	public static final fun predicateIri (Lcom/geoknoesis/kastor/rdf/RdfTriple;)Ljava/lang/String;
 	public static final fun readTransaction (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Consumer;)V
 	public static final fun readTransaction (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Function;)Ljava/lang/Object;
+	public static final fun readTransactionResult (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Function;)Ljava/lang/Object;
 	public static final fun removeGraph (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/lang/String;)Z
+	public static final fun sandboxedAskQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+	public static final fun sandboxedAskQuery (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+	public static final fun sandboxedConstructQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+	public static final fun sandboxedConstructQuery (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+	public static final fun sandboxedDescribeQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+	public static final fun sandboxedDescribeQuery (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+	public static final fun sandboxedSelectQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+	public static final fun sandboxedSelectQuery (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
 	public static final fun selectQuery (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/SparqlSelect;
 	public static final fun serialize (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfFormat;)Ljava/lang/String;
 	public static final fun serialize (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfFormat;Lcom/geoknoesis/kastor/rdf/SerializationOptions;)Ljava/lang/String;
 	public static final fun transaction (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Consumer;)V
 	public static final fun transaction (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Function;)Ljava/lang/Object;
+	public static final fun transactionResult (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/util/function/Function;)Ljava/lang/Object;
 	public static final fun triple (Lcom/geoknoesis/kastor/rdf/RdfResource;Lcom/geoknoesis/kastor/rdf/Iri;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/rdf/RdfTriple;
 	public static final fun triple (Lcom/geoknoesis/kastor/rdf/RdfResource;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/rdf/RdfTriple;
 	public static final fun triple (Ljava/lang/String;Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/RdfTerm;)Lcom/geoknoesis/kastor/rdf/RdfTriple;
 	public static final fun tripleTerm (Lcom/geoknoesis/kastor/rdf/RdfTriple;)Lcom/geoknoesis/kastor/rdf/TripleTerm;
 	public static final fun update (Lcom/geoknoesis/kastor/rdf/RdfRepository;Ljava/lang/String;)V
+	public static final fun withConstructStream (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlConstruct;Ljava/util/function/Function;)Ljava/lang/Object;
+	public static final fun withDescribeStream (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlDescribe;Ljava/util/function/Function;)Ljava/lang/Object;
 	public static final fun withSelectStream (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlSelect;Ljava/util/Map;Ljava/time/Duration;Ljava/util/function/Function;)Ljava/lang/Object;
 	public static final fun withSelectStream (Lcom/geoknoesis/kastor/rdf/SparqlQueryable;Lcom/geoknoesis/kastor/rdf/SparqlSelect;Ljava/util/function/Function;)Ljava/lang/Object;
 }
@@ -1270,17 +1323,100 @@ public final class com/geoknoesis/kastor/rdf/RdfVariant {
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/geoknoesis/kastor/rdf/SandboxedSelectQuery : com/geoknoesis/kastor/rdf/SparqlSelect {
+public final class com/geoknoesis/kastor/rdf/SandboxedAskQuery : com/geoknoesis/kastor/rdf/SandboxedSparqlQuery, com/geoknoesis/kastor/rdf/SparqlAsk {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAllowedServiceEndpoints ()Ljava/util/Set;
+	public fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
+	public fun getSparql ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedAskQuery$Companion {
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+	public static synthetic fun withAllowedServiceEndpoints$default (Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery$Companion;Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/SandboxedAskQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedConstructQuery : com/geoknoesis/kastor/rdf/SandboxedSparqlQuery, com/geoknoesis/kastor/rdf/SparqlConstruct {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAllowedServiceEndpoints ()Ljava/util/Set;
+	public fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
+	public fun getSparql ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedConstructQuery$Companion {
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+	public static synthetic fun withAllowedServiceEndpoints$default (Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery$Companion;Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/SandboxedConstructQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedDescribeQuery : com/geoknoesis/kastor/rdf/SandboxedSparqlQuery, com/geoknoesis/kastor/rdf/SparqlDescribe {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery$Companion;
+	public fun <init> (Ljava/lang/String;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public fun getAllowedServiceEndpoints ()Ljava/util/Set;
+	public fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
+	public fun getSparql ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedDescribeQuery$Companion {
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+	public static synthetic fun withAllowedServiceEndpoints$default (Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery$Companion;Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/SandboxedDescribeQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedSelectQuery : com/geoknoesis/kastor/rdf/SandboxedSparqlQuery, com/geoknoesis/kastor/rdf/SparqlSelect {
+	public static final field Companion Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery$Companion;
 	public fun <init> (Ljava/lang/String;)V
 	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)V
 	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Lcom/geoknoesis/kastor/rdf/SparqlIriSubstitution;)V
+	public fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Lcom/geoknoesis/kastor/rdf/SparqlIriSubstitution;Ljava/util/Set;)V
+	public synthetic fun <init> (Ljava/lang/String;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;Lcom/geoknoesis/kastor/rdf/SparqlIriSubstitution;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
+	public fun getAllowedServiceEndpoints ()Ljava/util/Set;
+	public fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
 	public fun getSparql ()Ljava/lang/String;
 	public final fun getSubstitution ()Lcom/geoknoesis/kastor/rdf/SparqlIriSubstitution;
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+	public static final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+}
+
+public final class com/geoknoesis/kastor/rdf/SandboxedSelectQuery$Companion {
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+	public final fun withAllowedServiceEndpoints (Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+	public static synthetic fun withAllowedServiceEndpoints$default (Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery$Companion;Ljava/lang/String;Ljava/util/Set;Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/SandboxedSelectQuery;
+}
+
+public abstract interface class com/geoknoesis/kastor/rdf/SandboxedSparqlQuery : com/geoknoesis/kastor/rdf/SparqlQuery {
+	public abstract fun getAllowedServiceEndpoints ()Ljava/util/Set;
+	public abstract fun getFunctions ()Lcom/geoknoesis/kastor/rdf/SparqlFunctionLibrary;
 }
 
 public final class com/geoknoesis/kastor/rdf/SerializationOptions {
@@ -1583,6 +1719,7 @@ public final class com/geoknoesis/kastor/rdf/UrlLoadOptions {
 	public fun <init> (Ljava/util/Set;JIIJLcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;)V
 	public fun <init> (Ljava/util/Set;JIIJLcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;)V
 	public synthetic fun <init> (Ljava/util/Set;JIIJLcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public static final fun builder ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
 	public final fun copy (Ljava/util/Set;JIIJLcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
 	public static synthetic fun copy$default (Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;Ljava/util/Set;JIIJLcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
 	public fun equals (Ljava/lang/Object;)Z
@@ -1594,6 +1731,7 @@ public final class com/geoknoesis/kastor/rdf/UrlLoadOptions {
 	public final fun getRedirectPolicy ()Lcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;
 	public final fun getTotalTimeoutMillis ()J
 	public fun hashCode ()I
+	public final fun toBuilder ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
 	public fun toString ()Ljava/lang/String;
 	public final fun withAddressPolicy (Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
 	public final fun withAllowedSchemes (Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
@@ -1605,6 +1743,21 @@ public final class com/geoknoesis/kastor/rdf/UrlLoadOptions {
 }
 
 public final class com/geoknoesis/kastor/rdf/UrlLoadOptions$Companion {
+	public final fun builder ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+}
+
+public final class com/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder {
+	public fun <init> ()V
+	public fun <init> (Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;)V
+	public synthetic fun <init> (Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun addressPolicy (Lcom/geoknoesis/kastor/rdf/UrlAddressPolicy;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun allowedSchemes (Ljava/util/Set;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun build ()Lcom/geoknoesis/kastor/rdf/UrlLoadOptions;
+	public final fun connectTimeoutMillis (I)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun maxBytes (J)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun readTimeoutMillis (I)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun redirectPolicy (Lcom/geoknoesis/kastor/rdf/UrlRedirectPolicy;)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
+	public final fun totalTimeoutMillis (J)Lcom/geoknoesis/kastor/rdf/UrlLoadOptionsBuilder;
 }
 
 public abstract interface class com/geoknoesis/kastor/rdf/UrlRedirectPolicy {

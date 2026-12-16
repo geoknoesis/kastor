@@ -1,0 +1,16 @@
+public final class com/geoknoesis/kastor/starter/rdf4j/KastorRdf4j {
+	public static final field INSTANCE Lcom/geoknoesis/kastor/starter/rdf4j/KastorRdf4j;
+	public static final fun memory ()Lcom/geoknoesis/kastor/rdf/RdfRepository;
+	public static final fun memoryWithRdfs ()Lcom/geoknoesis/kastor/rdf/RdfRepository;
+	public static final fun persistent (Ljava/nio/file/Path;)Lcom/geoknoesis/kastor/rdf/RdfRepository;
+	public static final fun provider ()Lcom/geoknoesis/kastor/rdf/rdf4j/Rdf4jProvider;
+	public static final fun remoteEndpoint (Lcom/geoknoesis/kastor/rdf/sparql/SparqlEndpointConfig;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlRepository;
+	public static final fun remoteEndpoint (Ljava/lang/String;)Lcom/geoknoesis/kastor/rdf/sparql/SparqlRepository;
+	public static final fun validate (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfGraph;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationReport;
+	public static final fun validate (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationReport;
+	public static synthetic fun validate$default (Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/RdfGraph;Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/ValidationReport;
+	public static final fun validator ()Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
+	public static final fun validator (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;)Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
+	public static synthetic fun validator$default (Lcom/geoknoesis/kastor/rdf/shacl/ValidationConfig;ILjava/lang/Object;)Lcom/geoknoesis/kastor/rdf/shacl/ShaclValidator;
+}
+

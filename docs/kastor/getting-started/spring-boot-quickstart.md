@@ -2,7 +2,7 @@
 
 > **Snapshot status:** `0.3.0-SNAPSHOT` is not yet published on Maven Central. Build from source with `./gradlew publishToMavenLocal` and enable `mavenLocal()`, or configure a composite build ([Installation](installation.md#consume-the-development-source)). Tagged releases publish via [Maven Central Portal](https://central.sonatype.com/).
 
-This guide shows how to embed a Kastor `RdfRepository` in a **Spring Boot 3** web application running on **JDK 21** (in either Java 21 or Kotlin): bean configuration for Jena TDB2 or in-memory backends, clean lifecycle shutdown, REST content negotiation (`text/turtle` and `application/ld+json`), atomic transactional writes, and sandboxed SPARQL query safety.
+This guide shows how to embed a Kastor `RdfRepository` in a **Spring Boot 3** web application running on **JDK 21** (in either Java 21 or Kotlin) using **`kastor-spring-boot-starter`** auto-configuration (with optional Actuator health checks and automatic shutdown cleanup), REST content negotiation (`text/turtle` and `application/ld+json`), atomic transactional writes, and 4-form sandboxed SPARQL query safety.
 
 ## 1. Dependencies
 
@@ -11,7 +11,7 @@ This guide shows how to embed a Kastor `RdfRepository` in a **Spring Boot 3** we
 ```kotlin
 plugins {
     java // or kotlin("jvm") version "2.4.21"
-    id("org.springframework.boot") version "3.4.0"
+    id("org.springframework.boot") version "3.4.1"
     id("io.spring.dependency-management") version "1.1.7"
 }
 
@@ -28,27 +28,47 @@ repositories {
 
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-web")
+    // Optional: enables KastorHealthIndicator automatically under /actuator/health
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
 
     implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
-    implementation("com.geoknoesis.kastor:rdf-core")
-    implementation("com.geoknoesis.kastor:rdf-jena")
-    // Optional: SHACL validation before committing writes
-    implementation("com.geoknoesis.kastor:rdf-shacl-validation")
+    implementation("com.geoknoesis.kastor:kastor-spring-boot-starter")
+    // Pair with a one-dependency backend starter (or individual rdf-jena / rdf-rdf4j / rdf-sparql modules):
+    implementation("com.geoknoesis.kastor:kastor-jena-starter")
 }
 ```
 
 ### Configuration Properties (`application.yml`)
 
+`kastor-spring-boot-starter` auto-configures a lifecycle-managed `RdfRepository` (`destroyMethod = "close"`) and an optional Spring Boot Actuator `KastorHealthIndicator` directly from `kastor.*` properties (with bundled IDE autocomplete metadata):
+
 ```yaml
 kastor:
-  rdf:
-    provider: jena
-    # Use "tdb2" for persistent disk storage or "memory" for ephemeral / test runs
-    variant: tdb2
-    location: ./data/tdb2
+  enabled: true
+  # Modes: memory | memory-inference | persistent | sparql-endpoint
+  mode: persistent
+  provider: jena
+  variant: tdb2
+  location: ./data/tdb2
+  health:
+    enabled: true
 ```
 
-## 2. `@Configuration` Bean Wiring and Lifecycle Cleanup
+For a remote SPARQL endpoint instead of a local store:
+
+```yaml
+kastor:
+  mode: sparql-endpoint
+  endpoint-url: https://sparql.example.org/query
+  update-url: https://sparql.example.org/update
+  options:
+    queryMethod: POST
+    requestTimeoutMillis: "30000"
+```
+
+## 2. Custom `@Configuration` Override (Optional)
+
+When you use `kastor-spring-boot-starter`, **no `@Configuration` class is required** — Spring Boot automatically creates and closes the `RdfRepository` bean (`@ConditionalOnMissingBean`). Only add your own `@Bean RdfRepository` if you need custom multi-repository wiring or non-standard shutdown hooks (defining your own bean automatically makes `KastorAutoConfiguration` back off while still attaching `KastorHealthIndicator` unless `kastor.health.enabled=false`).
 
 A persistent Jena TDB2 (or RDF4J Native Store) `RdfRepository` holds open storage files and must be closed cleanly when the Spring application context shuts down — **outside any active transaction**. Registering a `@Bean(destroyMethod = "close")` or wrapping the repository in a `DisposableBean` / `@PreDestroy` lifecycle bean guarantees deterministic release.
 
@@ -302,18 +322,18 @@ public class CatalogController {
 
 ## 5. Sandboxed Query Safety for HTTP SPARQL Endpoints
 
-If your Spring controller exposes a SPARQL query endpoint accepting caller-provided `SELECT` strings:
+If your Spring controller exposes a SPARQL query endpoint accepting caller-provided `SELECT`, `ASK`, `CONSTRUCT`, or `DESCRIBE` strings:
 
-1. **Always wrap untrusted SPARQL in `SandboxedSelectQuery`.** Local providers (Jena, RDF4J) parse the query with their own parser and reject `SERVICE` clauses (preventing SSRF/federation) and Jena `java:` custom functions with `IllegalArgumentException`.
-2. **Always bound execution time and cursor lifetime** with `repository.withSelectRows(query, bindings, timeout, consumer)`, and cap returned rows so large responses cannot exhaust heap.
-3. **Never return the `Sequence<BindingSet>` out of the callback** — backend cursors close as soon as the callback returns.
+1. **Always wrap untrusted SPARQL in the matching `Sandboxed*Query` type** (`RdfJava.sandboxedSelectQuery`, `RdfJava.sandboxedAskQuery`, `RdfJava.sandboxedConstructQuery`, `RdfJava.sandboxedDescribeQuery`). Local providers (Jena, RDF4J) parse the query with their own parser and reject `SERVICE` clauses (preventing SSRF/federation unless explicitly allowlisted via `withAllowedServiceEndpoints`), Jena `java:` custom functions, and unbounded queries with `IllegalArgumentException`. Remote `SparqlRepository` refuses all 4 sandboxed forms fail-closed before issuing any HTTP request.
+2. **Always bound execution time and cursor lifetime** with `RdfJava.withSelectStream(repository, query, bindings, timeout, stream -> ...)` (or Kotlin `repository.withSelectRows(...)`), and cap returned rows so large responses cannot exhaust heap.
+3. **Never return the `Stream<BindingSet>` (or `Sequence<BindingSet>`) out of the callback** — backend cursors close as soon as the callback returns.
 
 ```java
 import com.geoknoesis.kastor.rdf.BindingSet;
+import com.geoknoesis.kastor.rdf.RdfJava;
 import com.geoknoesis.kastor.rdf.RdfRepository;
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -340,25 +360,20 @@ public class SandboxedSparqlController {
     @PostMapping(consumes = "application/sparql-query", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> executeSandboxedSelect(@RequestBody String sparql) {
         try {
-            SandboxedSelectQuery query = new SandboxedSelectQuery(sparql);
-            List<Map<String, String>> rows = repository.withSelectRows(
+            SandboxedSelectQuery query = RdfJava.sandboxedSelectQuery(sparql);
+            List<Map<String, String>> rows = RdfJava.withSelectStream(
+                repository,
                 query,
                 Map.of(),
                 QUERY_TIMEOUT,
-                sequence -> {
-                    List<Map<String, String>> out = new ArrayList<>();
-                    var it = sequence.iterator();
-                    while (it.hasNext() && out.size() < MAX_ROWS) {
-                        BindingSet binding = it.next();
-                        Map<String, String> row = new LinkedHashMap<>();
-                        for (String varName : binding.getVariableNames()) {
-                            var term = binding.get(varName);
-                            row.put(varName, term == null ? null : term.toString());
-                        }
-                        out.add(row);
+                stream -> stream.limit(MAX_ROWS).map(binding -> {
+                    Map<String, String> row = new LinkedHashMap<>();
+                    for (String varName : binding.getVariableNames()) {
+                        var term = binding.get(varName);
+                        row.put(varName, term == null ? null : term.toString());
                     }
-                    return out;
-                }
+                    return row;
+                }).toList()
             );
             return ResponseEntity.ok(Map.of("count", rows.size(), "rows", rows));
         } catch (IllegalArgumentException rejected) {
@@ -374,7 +389,7 @@ public class SandboxedSparqlController {
 
 ## 6. Testing with Spring Boot
 
-Use `kastor.rdf.variant=memory` in `src/test/resources/application-test.yml` (or a `@TestConfiguration` bean returning `Rdf.memory()`) so integration tests run entirely in memory without creating TDB2 directories on disk.
+Use `kastor.mode=memory` in `src/test/resources/application-test.yml` (or a `@TestConfiguration` bean returning `Rdf.memory()`) so integration tests run entirely in memory without creating TDB2 directories on disk.
 
 ## Next Steps
 

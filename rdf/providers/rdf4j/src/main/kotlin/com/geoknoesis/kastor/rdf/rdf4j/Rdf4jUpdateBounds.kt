@@ -113,6 +113,7 @@ internal object Rdf4jUpdateBounds {
                 repo.clock,
                 { _, _, _ -> throw IllegalStateException("SPARQL UPDATE has no custom functions") },
                 dataset,
+                emptySet(),
                 run,
             )
         } else {

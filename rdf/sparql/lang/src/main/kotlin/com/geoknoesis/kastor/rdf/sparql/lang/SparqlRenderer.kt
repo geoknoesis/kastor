@@ -104,6 +104,16 @@ public object SparqlRenderer {
         append("WHERE ")
         append(renderGroup(query.where ?: EMPTY_GROUP, 0))
         append("\n")
+        if (query.groupBy.isNotEmpty() || query.groupByExpressions.isNotEmpty()) {
+            append("GROUP BY ")
+            append((query.groupBy.map { SparqlSyntax.variable(it) } + query.groupByExpressions.map { renderGroupCondition(it) }).joinToString(" "))
+            append("\n")
+        }
+        if (query.having.isNotEmpty()) {
+            append("HAVING ")
+            append(query.having.joinToString(" ") { "(${SparqlExpressionRenderer.renderExpression(it)})" })
+            append("\n")
+        }
         if (query.orderBy.isNotEmpty()) {
             append("ORDER BY ")
             append(query.orderBy.joinToString(" ") { SparqlExpressionRenderer.renderOrderClause(it) })

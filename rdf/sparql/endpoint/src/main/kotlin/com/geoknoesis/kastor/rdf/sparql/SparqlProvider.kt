@@ -60,7 +60,7 @@ public class SparqlProvider : RdfProvider {
             limitations = listOf(
                 "CONSTRUCT and DESCRIBE require an RDF parsing provider (such as Jena or RDF4J) on the classpath",
                 "No transactions",
-                "Sandboxed (untrusted) SELECT queries are refused: the endpoint, not Kastor, evaluates them",
+                "Sandboxed (untrusted) SPARQL queries (SELECT, ASK, CONSTRUCT, DESCRIBE) are refused: the endpoint, not Kastor, evaluates them",
             ),
         )
     }

@@ -11,9 +11,11 @@ import com.geoknoesis.kastor.rdf.RdfResource
 import com.geoknoesis.kastor.rdf.RdfTerm
 import com.geoknoesis.kastor.rdf.RdfTriple
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery
+import com.geoknoesis.kastor.rdf.SandboxedSparqlQuery
 import com.geoknoesis.kastor.rdf.SparqlAsk
 import com.geoknoesis.kastor.rdf.SparqlConstruct
 import com.geoknoesis.kastor.rdf.SparqlDescribe
+import com.geoknoesis.kastor.rdf.SparqlQuery
 import com.geoknoesis.kastor.rdf.SparqlSelect
 import org.eclipse.rdf4j.model.BNode
 import org.eclipse.rdf4j.model.IRI
@@ -42,7 +44,7 @@ internal fun <T> Rdf4jRepository.executeSelectRows(query: SparqlSelect, consume:
         val prepared = rdf4jQueryOperation(query.sparql) {
             conn.prepareTupleQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(query.sparql, sandboxed))
         }
-        val declared = if (sandboxed) checkSandboxed(prepared, query.sparql).dataset else null
+        val declared = if (query is SandboxedSelectQuery) checkSandboxed(prepared, query.sparql, query.allowedServiceEndpoints).dataset else null
         val result = withFunctions(query, Long.MAX_VALUE, declared, conn) {
             rdf4jQueryOperation(query.sparql) { applyKastorDataset(prepared, conn).evaluate() }
         }
@@ -63,7 +65,7 @@ internal fun <T> Rdf4jRepository.executeSelectRowsWithBindings(
         val prepared = rdf4jQueryOperation(sparql) {
             conn.prepareTupleQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(sparql, sandboxed))
         }
-        val declared = if (sandboxed) checkSandboxed(prepared, sparql).dataset else null
+        val declared = if (query is SandboxedSelectQuery) checkSandboxed(prepared, sparql, query.allowedServiceEndpoints).dataset else null
         val deadline = Rdf4jQuerySandbox.deadlineAfter(clock(), timeout)
         val timeLimit = if (deadline == Long.MAX_VALUE) null else Rdf4jTimeLimit(timeout, deadline, clock)
         val result = withFunctions(query, deadline, declared, conn) {
@@ -81,58 +83,70 @@ internal fun <T> Rdf4jRepository.executeSelectRowsWithBindings(
 }
 
 internal fun <T> Rdf4jRepository.executeConstructTriples(query: SparqlConstruct, consume: (Sequence<RdfTriple>) -> T): T =
-    withConnection { conn ->
-        val result = rdf4jQueryOperation(query.sparql) {
-            applyKastorDataset(
-                conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(query.sparql)),
-                conn,
-            ).evaluate()
+    refusingUnsandboxable(query).withConnection { conn ->
+        val sandbox = query as? SandboxedSparqlQuery
+        val prepared = rdf4jQueryOperation(query.sparql) {
+            conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(query.sparql, sandbox != null))
+        }
+        val declared = if (sandbox != null) checkSandboxed(prepared, query.sparql, sandbox.allowedServiceEndpoints).dataset else null
+        val result = withFunctions(query, Long.MAX_VALUE, declared, conn) {
+            rdf4jQueryOperation(query.sparql) { applyKastorDataset(prepared, conn).evaluate() }
         }
         result.use { consume(it.viewTriples(hashedReifiersRead, constructReifiesWindow).guardedBy(query.sparql)) }
     }
 
-internal fun Rdf4jRepository.executeAsk(query: SparqlAsk): Boolean = withConnection { conn ->
+internal fun Rdf4jRepository.executeAsk(query: SparqlAsk): Boolean = refusingUnsandboxable(query).withConnection { conn ->
     val startTime = System.currentTimeMillis()
+    val sandbox = query as? SandboxedSparqlQuery
     val prepared = rdf4jQueryOperation(query.sparql, "Failed to prepare SPARQL ASK query", "ASK") {
-        applyKastorDataset(
-            conn.prepareBooleanQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(query.sparql)),
-            conn,
-        )
+        conn.prepareBooleanQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(query.sparql, sandbox != null))
     }
-    val result = rdf4jQueryOperation(query.sparql, "Failed to execute SPARQL ASK query", "ASK") { prepared.evaluate() }
+    val declared = if (sandbox != null) checkSandboxed(prepared, query.sparql, sandbox.allowedServiceEndpoints).dataset else null
+    val result = withFunctions(query, Long.MAX_VALUE, declared, conn) {
+        rdf4jQueryOperation(query.sparql, "Failed to execute SPARQL ASK query", "ASK") {
+            applyKastorDataset(prepared, conn).evaluate()
+        }
+    }
     RdfDebug.logQueryTrace("ASK", query.sparql, null, System.currentTimeMillis() - startTime, if (result) 1 else 0)
     result
 }
 
-internal fun Rdf4jRepository.executeConstruct(query: SparqlConstruct): Sequence<RdfTriple> = withConnection { conn ->
-    val sparql = query.sparql
-    val startTime = System.currentTimeMillis()
-    val prepared = rdf4jQueryOperation(sparql, "Failed to prepare SPARQL CONSTRUCT query", "CONSTRUCT") {
-        applyKastorDataset(
-            conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(sparql)),
-            conn,
-        )
+internal fun Rdf4jRepository.executeConstruct(query: SparqlConstruct): Sequence<RdfTriple> =
+    refusingUnsandboxable(query).withConnection { conn ->
+        val sparql = query.sparql
+        val startTime = System.currentTimeMillis()
+        val sandbox = query as? SandboxedSparqlQuery
+        val prepared = rdf4jQueryOperation(sparql, "Failed to prepare SPARQL CONSTRUCT query", "CONSTRUCT") {
+            conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(sparql, sandbox != null))
+        }
+        val declared = if (sandbox != null) checkSandboxed(prepared, sparql, sandbox.allowedServiceEndpoints).dataset else null
+        val triples = withFunctions(query, Long.MAX_VALUE, declared, conn) {
+            rdf4jQueryOperation(sparql, "Failed to execute SPARQL CONSTRUCT query", "CONSTRUCT") {
+                applyKastorDataset(prepared, conn).evaluate().use { it.viewTriples(hashedReifiersRead).toList() }
+            }
+        }
+        RdfDebug.logQueryTrace("CONSTRUCT", sparql, null, System.currentTimeMillis() - startTime, triples.size)
+        triples.asSequence()
     }
-    val triples = rdf4jQueryOperation(sparql, "Failed to execute SPARQL CONSTRUCT query", "CONSTRUCT") {
-        prepared.evaluate().use { it.viewTriples(hashedReifiersRead).toList() }
-    }
-    RdfDebug.logQueryTrace("CONSTRUCT", sparql, null, System.currentTimeMillis() - startTime, triples.size)
-    triples.asSequence()
-}
 
-internal fun Rdf4jRepository.executeDescribe(query: SparqlDescribe): Sequence<RdfTriple> = withConnection { conn ->
-    val sparql = query.sparql
-    val startTime = System.currentTimeMillis()
-    val prepared = rdf4jQueryOperation(sparql, "Failed to prepare SPARQL DESCRIBE query", "DESCRIBE") {
-        conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(sparql))
+internal fun Rdf4jRepository.executeDescribe(query: SparqlDescribe): Sequence<RdfTriple> =
+    refusingUnsandboxable(query).withConnection { conn ->
+        val sparql = query.sparql
+        val startTime = System.currentTimeMillis()
+        val sandbox = query as? SandboxedSparqlQuery
+        val prepared = rdf4jQueryOperation(sparql, "Failed to prepare SPARQL DESCRIBE query", "DESCRIBE") {
+            conn.prepareGraphQuery(QueryLanguage.SPARQL, Rdf4jLiteralChecks.requireBoundedQuery(sparql, sandbox != null))
+        }
+        val declared = if (sandbox != null) checkSandboxed(prepared, sparql, sandbox.allowedServiceEndpoints).dataset else null
+        val triples = withFunctions(query, Long.MAX_VALUE, declared, conn) {
+            rdf4jQueryOperation(sparql, "Failed to execute SPARQL DESCRIBE query", "DESCRIBE") {
+                boundedDescription(conn, sparql, prepared)
+                    ?: applyKastorDataset(prepared, conn).evaluate().use { it.viewTriples(hashedReifiersRead).toList() }
+            }
+        }
+        RdfDebug.logQueryTrace("DESCRIBE", sparql, null, System.currentTimeMillis() - startTime, triples.size)
+        triples.asSequence()
     }
-    val triples = rdf4jQueryOperation(sparql, "Failed to execute SPARQL DESCRIBE query", "DESCRIBE") {
-        boundedDescription(conn, sparql, prepared)
-            ?: applyKastorDataset(prepared, conn).evaluate().use { it.viewTriples(hashedReifiersRead).toList() }
-    }
-    RdfDebug.logQueryTrace("DESCRIBE", sparql, null, System.currentTimeMillis() - startTime, triples.size)
-    triples.asSequence()
-}
 
 private fun Rdf4jRepository.boundedDescription(conn: RepositoryConnection, sparql: String, prepared: GraphQuery): List<RdfTriple>? {
     val parsed = (prepared as? SailQuery)?.parsedQuery ?: return null
@@ -192,32 +206,42 @@ private fun Rdf4jRepository.boundedDescription(conn: RepositoryConnection, sparq
 }
 
 private fun <T> Rdf4jRepository.withFunctions(
-    query: SparqlSelect,
+    query: SparqlQuery,
     deadline: Long,
     declared: Dataset?,
     conn: RepositoryConnection,
     block: () -> T,
 ): T =
-    if (query !is SandboxedSelectQuery) block()
-    else Rdf4jQuerySandbox.NestedParses(::checkSandboxed).let { parses ->
+    if (query !is SandboxedSparqlQuery) block()
+    else Rdf4jQuerySandbox.NestedParses({ checkSandboxed(it) }).let { parses ->
         Rdf4jFunctionScope.with(
             query.functions, 0, deadline, clock,
             { nested, bindings, caller -> Rdf4jQuerySandbox.prepareNested(nested, bindings, caller, parses::get) { kastorDataset(it, conn) } },
-            declared, block,
+            declared,
+            query.allowedServiceEndpoints,
+            block,
         )
     }
 
-private fun Rdf4jRepository.refusingUnsandboxable(query: SparqlSelect): Rdf4jRepository = also {
-    if (query is SandboxedSelectQuery && !sandboxCapable) throw UnsupportedOperationException(Rdf4jQuerySandbox.FOREIGN_STORE)
+private fun Rdf4jRepository.refusingUnsandboxable(query: SparqlQuery): Rdf4jRepository = also {
+    if (query is SandboxedSparqlQuery && !sandboxCapable) throw UnsupportedOperationException(Rdf4jQuerySandbox.FOREIGN_STORE)
 }
 
-private fun checkSandboxed(sparql: String): ParsedQuery =
-    Rdf4jQuerySandbox.check(rdf4jQueryOperation(sparql) {
-        SPARQLParser().parseQuery(Rdf4jLiteralChecks.requireBoundedQuery(sparql, sandboxed = true), null)
-    })
+private fun checkSandboxed(sparql: String, allowedServiceEndpoints: Set<String> = emptySet()): ParsedQuery =
+    Rdf4jQuerySandbox.check(
+        rdf4jQueryOperation(sparql) {
+            SPARQLParser().parseQuery(Rdf4jLiteralChecks.requireBoundedQuery(sparql, sandboxed = true), null)
+        },
+        allowedServiceEndpoints,
+    )
 
-private fun checkSandboxed(prepared: Query, sparql: String): ParsedQuery =
-    (prepared as? SailQuery)?.parsedQuery?.let(Rdf4jQuerySandbox::check) ?: checkSandboxed(sparql)
+private fun checkSandboxed(
+    prepared: Query,
+    sparql: String,
+    allowedServiceEndpoints: Set<String> = emptySet(),
+): ParsedQuery =
+    (prepared as? SailQuery)?.parsedQuery?.let { Rdf4jQuerySandbox.check(it, allowedServiceEndpoints) }
+        ?: checkSandboxed(sparql, allowedServiceEndpoints)
 
 private fun TupleQueryResult.rows(
     sparql: String,

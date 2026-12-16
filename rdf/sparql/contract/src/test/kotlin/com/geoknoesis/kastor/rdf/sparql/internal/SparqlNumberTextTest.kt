@@ -52,4 +52,17 @@ class SparqlNumberTextTest {
         assertEquals(-1, SparqlNumberText.numberLongerThan("\"${"𝟏".repeat(5)}\"^^xsd:integer", 5))
         assertEquals(1, SparqlNumberText.numberLongerThan("\"${"𝟏".repeat(6)}\"^^xsd:integer", 5))
     }
+
+    @Test
+    fun `scans long hyphenated and dotted non-prefixed tokens in strictly linear time`() {
+        val longHyphenated = "a-".repeat(50_000) + "a"
+        val longDotted = "a.".repeat(50_000) + "a"
+        val startNanos = System.nanoTime()
+        assertEquals(-1, SparqlNumberText.numberLongerThan("SELECT * WHERE { FILTER($longHyphenated) }", 10))
+        assertEquals(-1, SparqlNumberText.numberLongerThan("SELECT * WHERE { FILTER($longDotted) }", 10))
+        val numberIdx = SparqlNumberText.numberLongerThan("$longHyphenated 12345678901", 10)
+        assertEquals(longHyphenated.length + 1, numberIdx)
+        val elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000L
+        kotlin.test.assertTrue(elapsedMillis < 2_000L, "Expected strictly linear scan (<2s), took ${elapsedMillis}ms")
+    }
 }

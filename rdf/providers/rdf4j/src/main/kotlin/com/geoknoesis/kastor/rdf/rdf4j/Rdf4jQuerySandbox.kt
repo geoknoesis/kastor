@@ -44,8 +44,11 @@ internal object Rdf4jQuerySandbox {
      * ([refusal]): it fails both, and calls only RDF4J's own built-in functions ([Rdf4jSandboxFunctions]) besides the
      * query's custom ones.
      */
-    fun check(parsed: org.eclipse.rdf4j.query.parser.ParsedQuery): org.eclipse.rdf4j.query.parser.ParsedQuery {
-        refusal(parsed.tupleExpr)?.let { throw IllegalArgumentException(it) }
+    fun check(
+        parsed: org.eclipse.rdf4j.query.parser.ParsedQuery,
+        allowedServiceEndpoints: Set<String> = emptySet(),
+    ): org.eclipse.rdf4j.query.parser.ParsedQuery {
+        refusal(parsed.tupleExpr, allowedServiceEndpoints)?.let { throw IllegalArgumentException(it) }
         return parsed
     }
 
@@ -63,14 +66,22 @@ internal object Rdf4jQuerySandbox {
     const val MAX_TRIPLE_TERMS: Int = 16
 
     /** Why a sandboxed query whose algebra is [expr] is refused (see [check]); null when it is not. */
-    fun refusal(expr: org.eclipse.rdf4j.query.algebra.QueryModelNode): String? {
+    fun refusal(
+        expr: org.eclipse.rdf4j.query.algebra.QueryModelNode,
+        allowedServiceEndpoints: Set<String> = emptySet(),
+    ): String? {
         var refused: String? = null
         var closures = 0
         var tripleTerms = 0
         expr.visit(object : org.eclipse.rdf4j.query.algebra.helpers.AbstractQueryModelVisitor<RuntimeException>() {
             override fun meet(node: org.eclipse.rdf4j.query.algebra.Service) {
                 val ref = node.serviceRef
-                refused = refused ?: "A sandboxed query may not use SERVICE ${ref.value?.stringValue()?.let { "<$it>" } ?: "?" + ref.name}"
+                val iri = (ref.value as? org.eclipse.rdf4j.model.IRI)?.stringValue()
+                if (iri == null || iri !in allowedServiceEndpoints) {
+                    refused = refused ?: "A sandboxed query may not use SERVICE ${ref.value?.stringValue()?.let { "<$it>" } ?: "?" + ref.name}"
+                } else {
+                    super.meet(node)
+                }
             }
 
             override fun meet(node: org.eclipse.rdf4j.query.algebra.AggregateFunctionCall) {

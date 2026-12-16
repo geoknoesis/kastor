@@ -28,10 +28,11 @@ repositories {
 
 dependencies {
     implementation(platform("com.geoknoesis.kastor:kastor-bom:0.3.0-SNAPSHOT"))
-    implementation("com.geoknoesis.kastor:rdf-core")
-    implementation("com.geoknoesis.kastor:rdf-jena")
-    // Optional: native SHACL 1.2 validation
-    implementation("com.geoknoesis.kastor:rdf-shacl-validation")
+    // One-dependency starter (bundles rdf-core, rdf-jena, rdf-sparql, rdf-shacl-validation, and KastorJena):
+    implementation("com.geoknoesis.kastor:kastor-jena-starter")
+    // Or swap in Eclipse RDF4J:
+    // implementation("com.geoknoesis.kastor:kastor-rdf4j-starter")
+    // Or declare granular modules (rdf-core + rdf-jena / rdf-rdf4j + rdf-shacl-validation) individually.
 }
 ```
 
@@ -136,13 +137,13 @@ try (RdfRepository diskRepo = builder.build()) {
 
 ## 3. Parsing and Serializing Turtle and JSON-LD
 
-Parse RDF payloads with `Rdf.parse(...)` (or `Rdf.parseFromInputStream(...)`) and serialize graphs via `RdfGraphExtensionsKt.serialize(...)`:
+Parse RDF payloads with `Rdf.parse(...)` (or `Rdf.parseFromInputStream(...)`) and serialize graphs via `RdfJava.serialize(...)`:
 
 ```java
 import com.geoknoesis.kastor.rdf.MutableRdfGraph;
 import com.geoknoesis.kastor.rdf.Rdf;
 import com.geoknoesis.kastor.rdf.RdfFormat;
-import com.geoknoesis.kastor.rdf.RdfGraphExtensionsKt;
+import com.geoknoesis.kastor.rdf.RdfJava;
 import com.geoknoesis.kastor.rdf.SerializationOptions;
 
 String inputTurtle = """
@@ -159,18 +160,18 @@ opts.prefix("dcat", "http://www.w3.org/ns/dcat#");
 opts.prefix("dcterms", "http://purl.org/dc/terms/");
 opts.setPrettyPrint(true);
 
-String prettyTurtle = RdfGraphExtensionsKt.serialize(parsed, RdfFormat.TURTLE, opts.build());
-String jsonLd = RdfGraphExtensionsKt.serialize(parsed, RdfFormat.JSON_LD);
+String prettyTurtle = RdfJava.serialize(parsed, RdfFormat.TURTLE, opts.build());
+String jsonLd = RdfJava.serialize(parsed, RdfFormat.JSON_LD);
 MutableRdfGraph reparsedFromJsonLd = Rdf.parse(jsonLd, RdfFormat.JSON_LD);
 ```
 
-> **Stream ownership:** `Rdf.parseFromInputStream(stream, RdfFormat.TURTLE)` reads from `stream` without closing it and declares checked `IOException` alongside unchecked `RdfException`. For large streams where the parser should close the input on early stop, wrap `TripleStreamKt.openTripleStream(Rdf.INSTANCE, stream, RdfFormat.TURTLE)` in `try-with-resources`.
+> **Stream ownership:** `Rdf.parseFromInputStream(stream, RdfFormat.TURTLE)` reads from `stream` without closing it and declares checked `IOException` alongside unchecked `RdfException`. For large streams where the parser should close the input on early stop, wrap `RdfJava.openTripleStream(stream, RdfFormat.TURTLE)` in `try-with-resources`.
 
 ## 4. Executing Trusted and Sandboxed SPARQL Queries
 
-Use `RdfJava.selectQuery`, `RdfJava.askQuery`, and `RdfJava.update` for trusted queries. When query text comes from external callers or shapes graphs, wrap it in **`SandboxedSelectQuery`**, which parses the query with the executing backend and throws `IllegalArgumentException` if the query attempts `SERVICE` federation or Jena `java:` extension calls.
+Use `RdfJava.selectQuery`, `RdfJava.askQuery`, `RdfJava.constructQuery`, `RdfJava.describeQuery`, and `RdfJava.update` for trusted queries. When query text comes from external callers or shapes graphs, wrap it in **`RdfJava.sandboxedSelectQuery`**, **`RdfJava.sandboxedAskQuery`**, **`RdfJava.sandboxedConstructQuery`**, or **`RdfJava.sandboxedDescribeQuery`** (all implementing `SandboxedSparqlQuery`), which parse the query with the executing backend and throw `IllegalArgumentException` if the query attempts `SERVICE` federation (outside an explicit allowlist) or Jena `java:` extension calls.
 
-Pass initial variable bindings and a deadline to `withSelectRows(query, bindings, timeout, consumer)` so cursors close deterministically when the callback finishes:
+Pass initial variable bindings and a deadline to `RdfJava.withSelectStream(repository, query, bindings, timeout, stream -> ...)` so cursors close deterministically when the callback finishes and Java callers work directly with `java.util.stream.Stream`:
 
 ```java
 import com.geoknoesis.kastor.rdf.BindingSet;
@@ -181,7 +182,6 @@ import com.geoknoesis.kastor.rdf.RdfResource;
 import com.geoknoesis.kastor.rdf.SandboxedSelectQuery;
 import com.geoknoesis.kastor.rdf.SparqlQueryResult;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -207,24 +207,18 @@ try (RdfRepository repository = Rdf.memory()) {
         }
     });
 
-    // Sandboxed, bound, and timed SELECT for untrusted query text
-    SandboxedSelectQuery sandboxed = new SandboxedSelectQuery("""
+    // Sandboxed, bound, and timed SELECT for untrusted query text using java.util.stream.Stream
+    SandboxedSelectQuery sandboxed = RdfJava.sandboxedSelectQuery("""
         PREFIX dcterms: <http://purl.org/dc/terms/>
         SELECT ?title WHERE { ?target dcterms:title ?title }
         """);
 
-    List<String> titles = repository.withSelectRows(
+    List<String> titles = RdfJava.withSelectStream(
+        repository,
         sandboxed,
         Map.of("target", dataset),
         Duration.ofSeconds(5),
-        sequence -> {
-            List<String> out = new ArrayList<>();
-            var it = sequence.iterator();
-            while (it.hasNext()) {
-                out.add(it.next().getString("title"));
-            }
-            return out;
-        }
+        stream -> stream.map(row -> row.getString("title")).toList()
     );
     System.out.println("Sandboxed titles: " + titles);
 }

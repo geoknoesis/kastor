@@ -117,7 +117,7 @@ import com.geoknoesis.kastor.rdf.vocab.XSD as KXSD
  */
 @OptIn(KastorGenInternalApi::class)
 public class JenaValidation private constructor(
-  private val fixedShapes: Shapes?,
+  private val fixedShapesHolder: Any?,
   /** Maximum number of data graphs whose converted copy is kept. */
   public val maxCachedGraphs: Int,
   /** Whether graphs without a modification stamp are assumed not to change while this validator lives. */
@@ -126,8 +126,10 @@ public class JenaValidation private constructor(
   private val trustEmbeddedShapes: Boolean = false,
 ) : ValidationContext {
 
+  private val fixedShapes: Shapes? get() = fixedShapesHolder as Shapes?
+
   /** Validates against SHACL shapes found in the data graph passed to [validate]. */
-  public constructor() : this(null as Shapes?, configuredMaxCachedGraphs(), false)
+  public constructor() : this(null, configuredMaxCachedGraphs(), false)
 
   /** Validates against the SHACL shapes in [shapes] (copied and parsed once). */
   public constructor(shapes: RdfGraph) : this(parseShapes(copyOf(JenaBridge.toJenaGraph(shapes))), configuredMaxCachedGraphs(), false)

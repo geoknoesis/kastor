@@ -10,16 +10,25 @@ internal object SparqlQueries {
     /** [query] itself when [sparql] is its text; otherwise a query of the same kind with [sparql] as its text. */
     fun retarget(query: SparqlSelect, sparql: String): SparqlSelect = when {
         sparql == query.sparql -> query
-        query is SandboxedSelectQuery -> SandboxedSelectQuery(sparql, query.functions)
+        query is SandboxedSelectQuery -> SandboxedSelectQuery(sparql, query.functions, null, query.allowedServiceEndpoints)
         else -> SparqlSelectQuery(sparql)
     }
 
-    fun retarget(query: SparqlAsk, sparql: String): SparqlAsk =
-        if (sparql == query.sparql) query else SparqlAskQuery(sparql)
+    fun retarget(query: SparqlAsk, sparql: String): SparqlAsk = when {
+        sparql == query.sparql -> query
+        query is SandboxedAskQuery -> SandboxedAskQuery(sparql, query.functions, query.allowedServiceEndpoints)
+        else -> SparqlAskQuery(sparql)
+    }
 
-    fun retarget(query: SparqlConstruct, sparql: String): SparqlConstruct =
-        if (sparql == query.sparql) query else SparqlConstructQuery(sparql)
+    fun retarget(query: SparqlConstruct, sparql: String): SparqlConstruct = when {
+        sparql == query.sparql -> query
+        query is SandboxedConstructQuery -> SandboxedConstructQuery(sparql, query.functions, query.allowedServiceEndpoints)
+        else -> SparqlConstructQuery(sparql)
+    }
 
-    fun retarget(query: SparqlDescribe, sparql: String): SparqlDescribe =
-        if (sparql == query.sparql) query else SparqlDescribeQuery(sparql)
+    fun retarget(query: SparqlDescribe, sparql: String): SparqlDescribe = when {
+        sparql == query.sparql -> query
+        query is SandboxedDescribeQuery -> SandboxedDescribeQuery(sparql, query.functions, query.allowedServiceEndpoints)
+        else -> SparqlDescribeQuery(sparql)
+    }
 }
